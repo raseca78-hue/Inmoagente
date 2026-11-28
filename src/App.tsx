@@ -1,0 +1,51 @@
+import { useEffect } from 'react';
+import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { BottomNav, NotFound } from './components/Layout';
+import { UpdateBar } from './components/UpdateBar';
+import Home from './screens/Home';
+import Properties from './screens/Properties';
+import PropertyForm from './screens/PropertyForm';
+import PropertyDetail from './screens/PropertyDetail';
+import EncargoFlow from './screens/EncargoFlow';
+import Buyers from './screens/Buyers';
+import BuyerForm from './screens/BuyerForm';
+import BuyerDetail from './screens/BuyerDetail';
+import VisitaFlow from './screens/VisitaFlow';
+import DocumentView from './screens/DocumentView';
+import Settings from './screens/Settings';
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
+export default function App() {
+  return (
+    <HashRouter>
+      <ScrollToTop />
+      <div className="app">
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/pisos" element={<Properties />} />
+          <Route path="/pisos/nuevo" element={<PropertyForm />} />
+          <Route path="/pisos/:id" element={<PropertyDetail />} />
+          <Route path="/pisos/:id/editar" element={<PropertyForm />} />
+          <Route path="/pisos/:id/encargo" element={<EncargoFlow />} />
+          <Route path="/compradores" element={<Buyers />} />
+          <Route path="/compradores/nuevo" element={<BuyerForm />} />
+          <Route path="/compradores/:id" element={<BuyerDetail />} />
+          <Route path="/compradores/:id/editar" element={<BuyerForm />} />
+          <Route path="/visitas/nueva" element={<VisitaFlow />} />
+          <Route path="/documentos/:id" element={<DocumentView />} />
+          <Route path="/ajustes" element={<Settings />} />
+          <Route path="*" element={<NotFound what="Esta página" back="/" />} />
+        </Routes>
+        <BottomNav />
+      </div>
+      <UpdateBar />
+    </HashRouter>
+  );
+}

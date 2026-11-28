@@ -1,0 +1,98 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Link } from 'react-router-dom';
+import { db } from '../db/db';
+import { agentReady, getSettings } from '../db/repo';
+import { Loading, Screen } from '../components/Layout';
+import { formatShort } from '../lib/dates';
+import { IconPlus } from '../components/icons';
+import { expiringEncargos } from '../lib/audit';
+
+export default function Home() {
+  const data = useLiveQuery(async () => {
+    const nowIso = new Date().toISOString();
+    const [settings, pisos, compradores, firmados, proximas] = await Promise.all([
+      getSettings(db),
+      db.properties.count(),
+      db.buyers.count(),
+      db.documents.count(),
+      db.documents.where('visitAt').aboveOrEqual(nowIso).limit(5).toArray(),
+    ]);
+    const recientes = await db.documents.orderBy('signedAt').reverse().limit(5).toArray();
+    const vencen = expiringEncargos(await db.documents.where('kind').equals('encargo').toArray(), nowIso);
+    const ids = new Set([...proximas, ...recientes, ...vencen.map((v) => v.doc)].map((d) => d.propertyId));
+    const props = await db.properties.bulkGet([...ids]);
+    const titles = new Map(props.filter(Boolean).map((p) => [p!.id, p!.titulo]));
+    return { settings, pisos, compradores, firmados, proximas, recientes, vencen, titles };
+  });
+
+  if (!data) return <Screen title="Inicio"><Loading /></Screen>;
+  const { settings, pisos, compradores, firmados, proximas, recientes, vencen, titles } = data;
+  const name = settings.titular.trim().split(/\s+/)[0];
+
+  return (
+    <Screen title={name ? `Hola, ${name}` : 'InmoAgente'}>
+      {!agentReady(settings) && (
+        <div className="alert warn">
+          Antes de firmar documentos, completa tus datos de agente. <Link to="/ajustes">Ir a Ajustes</Link>
+        </div>
+      )}
+      <div className="stats">
+        <Link to="/pisos" className="stat"><span className="muted small">Pisos</span><strong>{pisos}</strong></Link>
+        <Link to="/compradores" className="stat"><span className="muted small">Compradores</span><strong>{compradores}</strong></Link>
+        <div className="stat"><span className="muted small">Documentos firmados</span><strong>{firmados}</strong></div>
+        <div className="stat"><span className="muted small">Próximas visitas</span><strong>{proximas.length}</strong></div>
+      </div>
+      <Link to="/pisos/nuevo" className="btn dark block"><IconPlus />Captar piso nuevo</Link>
+      <Link to="/visitas/nueva" className="btn secondary block">Nueva hoja de visita</Link>
+
+      {vencen.length > 0 && (
+        <section className="list" aria-label="Encargos que vencen">
+          <h2>Encargos que vencen</h2>
+          {vencen.map(({ doc, diasRestantes }) => (
+            <Link key={doc.id} to={`/pisos/${doc.propertyId}`} className="card-link">
+              <div className="card">
+                <div className="row">
+                  <strong>{titles.get(doc.propertyId) ?? 'Piso borrado'}</strong>
+                  <span className="badge warn">
+                    {diasRestantes < 0 ? `Vencido hace ${-diasRestantes} d` : diasRestantes === 0 ? 'Vence hoy' : `Vence en ${diasRestantes} d`}
+                  </span>
+                </div>
+                <span className="muted small">Propietario: {doc.firmante.nombre} · renueva el encargo a tiempo</span>
+              </div>
+            </Link>
+          ))}
+        </section>
+      )}
+
+      {proximas.length > 0 && (
+        <section className="list" aria-label="Próximas visitas">
+          <h2>Próximas visitas</h2>
+          {proximas.map((d) => (
+            <Link key={d.id} to={`/documentos/${d.id}`} className="card-link">
+              <div className="card">
+                <strong>{titles.get(d.propertyId) ?? 'Piso borrado'}</strong>
+                <span className="muted small">{formatShort(d.visitAt!)} · {d.firmante.nombre}</span>
+              </div>
+            </Link>
+          ))}
+        </section>
+      )}
+
+      <section className="list" aria-label="Últimos documentos firmados">
+        <h2>Últimos documentos firmados</h2>
+        {recientes.length === 0 && <p className="muted">Aún no hay documentos firmados.</p>}
+        {recientes.map((d) => (
+          <Link key={d.id} to={`/documentos/${d.id}`} className="card-link">
+            <div className="card">
+              <div className="row">
+                <strong>{d.kind === 'encargo' ? 'Nota de encargo' : 'Hoja de visita'}</strong>
+                <span className="badge ok">Firmado</span>
+              </div>
+              <span className="muted small">{titles.get(d.propertyId) ?? 'Piso borrado'} · {d.firmante.nombre} · {formatShort(d.signedAt)}</span>
+            </div>
+          </Link>
+        ))}
+      </section>
+    </Screen>
+  );
+}

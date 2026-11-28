@@ -1,0 +1,63 @@
+# InmoAgente — Especificación v0.1
+
+## Objetivo
+App móvil para un agente inmobiliario independiente (primer usuario: RSC Inmobiliaria) que registra pisos, compradores y visitas, y recoge en el móvil la **firma** de la nota de encargo y de la hoja de visita, generando un PDF de cada documento firmado.
+
+## Usuarios
+- **Agente** (único usuario en esta versión). Los datos se guardan solo en su dispositivo.
+- **Propietario** y **comprador** solo firman en el móvil del agente; no usan la app.
+
+## Historias de usuario y criterios de aceptación
+
+### H1. Datos del agente
+Como agente quiero guardar mis datos profesionales para que salgan en los documentos.
+- Dado que abro Ajustes, cuando guardo nombre comercial, titular, NIF, dirección, teléfono y email, entonces aparecen en la cabecera de los PDF.
+- Dado que faltan nombre comercial o titular, cuando intento crear un documento, entonces la app me avisa y me lleva a Ajustes.
+
+### H2. Alta de un piso
+Como agente quiero dar de alta un piso con su propietario y fotos para tenerlo todo junto.
+- Dado el formulario de alta, cuando relleno título y dirección (obligatorios) y guardo, entonces el piso aparece en la lista de pisos.
+- Puedo indicar tipo, precio, m², habitaciones, baños, descripción y datos del propietario (nombre, DNI/NIE, teléfono, email).
+- Puedo añadir fotos desde la cámara o galería; se reducen a un máximo de 1600 px para no llenar el móvil, y puedo borrarlas.
+- Un precio o m² negativos o no numéricos se rechazan con un mensaje claro.
+- Puedo editar el piso y borrarlo solo tras confirmar.
+
+### H3. Nota de encargo firmada
+Como agente quiero que el propietario firme la nota de encargo en mi móvil para tener el encargo por escrito.
+- Dado un piso con propietario (nombre y DNI), cuando abro «Nota de encargo», indico precio de salida, honorarios (% o importe fijo, + IVA), exclusiva sí/no y duración en meses, entonces veo el texto del documento con esos datos.
+- El propietario firma con el dedo; «Borrar» limpia la firma; no se puede firmar con el lienzo vacío.
+- Debe marcarse la casilla de aceptación del tratamiento de datos.
+- Al firmar se guarda el documento con fecha y hora, el texto exacto firmado y la imagen de la firma; ya no se puede modificar.
+- Puedo descargar o compartir (WhatsApp, correo…) el PDF firmado.
+
+### H4. Compradores
+Como agente quiero apuntar compradores y lo que buscan.
+- Nombre obligatorio; teléfono, email, DNI/NIE, zonas, habitaciones mínimas, presupuesto máximo y notas opcionales.
+- Puedo editar y borrar (con confirmación).
+
+### H5. Hoja de visita firmada
+Como agente quiero que el comprador firme que le enseñé el piso para proteger mi comisión.
+- Dado un piso y un comprador, cuando creo la visita con fecha y hora, entonces se muestra el texto de la hoja de visita.
+- El comprador firma y acepta el tratamiento de datos; se guarda con fecha y hora y no se puede modificar.
+- Después puedo apuntar su impresión (nota privada, no sale en el PDF).
+- Puedo descargar o compartir el PDF firmado.
+- La visita aparece en la ficha del piso y en la del comprador.
+
+### H6. Panel
+Como agente quiero ver de un vistazo mi actividad.
+- El inicio muestra nº de pisos, compradores, documentos firmados y las próximas visitas.
+
+### H7. Copia de seguridad
+Como agente no quiero perder mis datos.
+- Puedo exportar todo (incluidas fotos y firmas) a un archivo JSON y volver a importarlo. Importar pide confirmación porque sustituye los datos actuales.
+
+## Fuera de alcance (v0.1)
+- Sincronización entre dispositivos, cuentas y varios agentes (Supabase, v0.2).
+- Coincidencias automáticas piso–comprador, ficha comercial PDF, ofertas y cierre.
+- Publicación en portales. Firma electrónica avanzada o cualificada.
+- Publicación en App Store / Google Play (después, con Capacitor).
+
+## Requisitos legales
+- **RGPD**: datos mínimos; casilla de consentimiento en cada documento firmado; exportar y borrar datos.
+- **Firma**: firma electrónica simple (trazo + fecha/hora + texto exacto firmado). Válida como prueba, pero no es firma avanzada.
+- **Textos legales**: los textos de nota de encargo y hoja de visita son **borradores** y deben ser revisados por un abogado antes de su uso real. El PDF lo indica mientras no se marque como revisado en Ajustes.

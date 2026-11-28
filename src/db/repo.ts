@@ -1,0 +1,128 @@
+import type { InmoDB } from './db';
+import { documentHash } from '../lib/audit';
+import type { AgentSettings, AgentSnapshot, Buyer, Photo, Property, SignedDocument } from '../lib/types';
+
+export const EMPTY_SETTINGS: AgentSettings = {
+  id: 'agent',
+  nombreComercial: '',
+  titular: '',
+  nif: '',
+  direccion: '',
+  localidad: '',
+  telefono: '',
+  email: '',
+  textosRevisados: false,
+};
+
+export class RepoError extends Error {}
+
+const now = () => new Date().toISOString();
+const uuid = () => crypto.randomUUID();
+
+export async function getSettings(db: InmoDB): Promise<AgentSettings> {
+  return (await db.settings.get('agent')) ?? EMPTY_SETTINGS;
+}
+
+export async function saveSettings(db: InmoDB, s: Omit<AgentSettings, 'id'>): Promise<void> {
+  await db.settings.put({ ...s, id: 'agent' });
+}
+
+export function agentReady(s: AgentSettings): boolean {
+  return s.titular.trim() !== '' && s.nombreComercial.trim() !== '';
+}
+
+/** Copia de los datos del agente que se guarda dentro de cada documento firmado. */
+export function agentSnapshot(s: AgentSettings): AgentSnapshot {
+  return {
+    nombreComercial: s.nombreComercial.trim(), titular: s.titular.trim(), nif: s.nif.trim().toUpperCase(),
+    direccion: s.direccion.trim(), localidad: s.localidad.trim(), telefono: s.telefono.trim(), email: s.email.trim(),
+  };
+}
+
+export type PropertyInput = Omit<Property, 'id' | 'createdAt' | 'updatedAt'>;
+
+export async function saveProperty(db: InmoDB, input: PropertyInput, id?: string): Promise<string> {
+  const t = now();
+  if (id) {
+    const existing = await db.properties.get(id);
+    if (!existing) throw new RepoError('El piso ya no existe.');
+    await db.properties.put({ ...input, id, createdAt: existing.createdAt, updatedAt: t });
+    return id;
+  }
+  const newId = uuid();
+  await db.properties.add({ ...input, id: newId, createdAt: t, updatedAt: t });
+  return newId;
+}
+
+export async function deleteProperty(db: InmoDB, id: string): Promise<void> {
+  await db.transaction('rw', db.properties, db.photos, db.documents, async () => {
+    const docs = await db.documents.where('propertyId').equals(id).count();
+    if (docs > 0) throw new RepoError('Este piso tiene documentos firmados y no se puede borrar: hay que conservarlos como prueba.');
+    await db.photos.where('propertyId').equals(id).delete();
+    await db.properties.delete(id);
+  });
+}
+
+export async function addPhotos(db: InmoDB, propertyId: string, blobs: Blob[]): Promise<void> {
+  await db.transaction('rw', db.photos, async () => {
+    const existing = await db.photos.where('propertyId').equals(propertyId).toArray();
+    let orden = existing.reduce((m, p) => Math.max(m, p.orden), -1) + 1;
+    const rows: Photo[] = blobs.map((blob) => ({ id: uuid(), propertyId, blob, orden: orden++, createdAt: now() }));
+    await db.photos.bulkAdd(rows);
+  });
+}
+
+export async function listPhotos(db: InmoDB, propertyId: string): Promise<Photo[]> {
+  return db.photos.where('[propertyId+orden]').between([propertyId, -Infinity], [propertyId, Infinity]).toArray();
+}
+
+export async function deletePhoto(db: InmoDB, id: string): Promise<void> {
+  await db.photos.delete(id);
+}
+
+export type BuyerInput = Omit<Buyer, 'id' | 'createdAt' | 'updatedAt'>;
+
+export async function saveBuyer(db: InmoDB, input: BuyerInput, id?: string): Promise<string> {
+  const t = now();
+  if (id) {
+    const existing = await db.buyers.get(id);
+    if (!existing) throw new RepoError('El comprador ya no existe.');
+    await db.buyers.put({ ...input, id, createdAt: existing.createdAt, updatedAt: t });
+    return id;
+  }
+  const newId = uuid();
+  await db.buyers.add({ ...input, id: newId, createdAt: t, updatedAt: t });
+  return newId;
+}
+
+export async function deleteBuyer(db: InmoDB, id: string): Promise<void> {
+  await db.transaction('rw', db.buyers, db.documents, async () => {
+    const docs = await db.documents.where('buyerId').equals(id).count();
+    if (docs > 0) throw new RepoError('Este comprador tiene hojas de visita firmadas y no se puede borrar: hay que conservarlas como prueba.');
+    await db.buyers.delete(id);
+  });
+}
+
+export type NewDocument = Omit<SignedDocument, 'id' | 'notaPrivada' | 'consentimiento' | 'huella'> & { consentimiento: boolean };
+
+export async function createSignedDocument(db: InmoDB, d: NewDocument): Promise<string> {
+  if (!d.consentimiento) throw new RepoError('Falta la aceptación del tratamiento de datos.');
+  if (!d.firmaPng.startsWith('data:image/png;base64,')) throw new RepoError('Falta la firma.');
+  if (!d.firmante.nombre.trim()) throw new RepoError('Falta el nombre de quien firma.');
+  const id = uuid();
+  const huella = await documentHash(d);
+  await db.documents.add({ ...d, consentimiento: true, id, huella, notaPrivada: '' });
+  return id;
+}
+
+/** Lo único que se puede cambiar de un documento firmado: la nota privada del agente. */
+export async function updateNotaPrivada(db: InmoDB, id: string, nota: string): Promise<void> {
+  const n = await db.documents.update(id, { notaPrivada: nota });
+  if (n === 0) throw new RepoError('El documento ya no existe.');
+}
+
+export async function eraseAll(db: InmoDB): Promise<void> {
+  await db.transaction('rw', [db.settings, db.properties, db.photos, db.buyers, db.documents], async () => {
+    await Promise.all([db.settings.clear(), db.properties.clear(), db.photos.clear(), db.buyers.clear(), db.documents.clear()]);
+  });
+}

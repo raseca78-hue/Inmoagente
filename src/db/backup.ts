@@ -1,0 +1,87 @@
+import type { InmoDB } from './db';
+import { SCHEMA_VERSION } from './db';
+import type { AgentSettings, Buyer, Photo, Property, SignedDocument } from '../lib/types';
+
+interface PhotoJson extends Omit<Photo, 'blob'> {
+  dataUrl: string;
+}
+
+export interface BackupFile {
+  app: 'inmoagente';
+  schema: number;
+  exportedAt: string;
+  settings: AgentSettings | null;
+  properties: Property[];
+  buyers: Buyer[];
+  documents: SignedDocument[];
+  photos: PhotoJson[];
+}
+
+export async function blobToDataUrl(blob: Blob): Promise<string> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let bin = '';
+  const CHUNK = 0x8000;
+  for (let i = 0; i < bytes.length; i += CHUNK) bin += String.fromCharCode(...bytes.subarray(i, i + CHUNK));
+  return `data:${blob.type || 'application/octet-stream'};base64,${btoa(bin)}`;
+}
+
+export function dataUrlToBlob(dataUrl: string): Blob {
+  const m = /^data:([^;,]+);base64,(.*)$/s.exec(dataUrl);
+  if (!m) throw new Error('Foto con formato no válido en la copia.');
+  const bin = atob(m[2]);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: m[1] });
+}
+
+export async function exportAll(db: InmoDB): Promise<BackupFile> {
+  const [settings, properties, buyers, documents, photos] = await Promise.all([
+    db.settings.get('agent'),
+    db.properties.toArray(),
+    db.buyers.toArray(),
+    db.documents.toArray(),
+    db.photos.toArray(),
+  ]);
+  return {
+    app: 'inmoagente',
+    schema: SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    settings: settings ?? null,
+    properties,
+    buyers,
+    documents,
+    photos: await Promise.all(photos.map(async ({ blob, ...rest }) => ({ ...rest, dataUrl: await blobToDataUrl(blob) }))),
+  };
+}
+
+export class BackupError extends Error {}
+
+export function parseBackup(text: string): BackupFile {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new BackupError('El archivo no es una copia de seguridad válida.');
+  }
+  const d = data as Partial<BackupFile>;
+  if (!d || d.app !== 'inmoagente') throw new BackupError('Este archivo no es una copia de InmoAgente.');
+  if (typeof d.schema !== 'number' || d.schema > SCHEMA_VERSION)
+    throw new BackupError('La copia es de una versión más nueva de la app. Actualiza la app antes de importarla.');
+  for (const key of ['properties', 'buyers', 'documents', 'photos'] as const) {
+    if (!Array.isArray(d[key])) throw new BackupError('La copia está incompleta o dañada.');
+  }
+  return d as BackupFile;
+}
+
+/** Sustituye todos los datos por los de la copia, en una sola transacción. */
+export async function importAll(db: InmoDB, backup: BackupFile): Promise<void> {
+  const photos: Photo[] = backup.photos.map(({ dataUrl, ...rest }) => ({ ...rest, blob: dataUrlToBlob(dataUrl) }));
+  await db.transaction('rw', [db.settings, db.properties, db.photos, db.buyers, db.documents], async () => {
+    await Promise.all([db.settings.clear(), db.properties.clear(), db.photos.clear(), db.buyers.clear(), db.documents.clear()]);
+    if (backup.settings) await db.settings.put(backup.settings);
+    await db.properties.bulkPut(backup.properties);
+    await db.buyers.bulkPut(backup.buyers);
+    await db.documents.bulkPut(backup.documents);
+    await db.photos.bulkPut(photos);
+  });
+}

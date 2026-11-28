@@ -1,0 +1,45 @@
+# InmoAgente
+
+App para el agente inmobiliario independiente: pisos con fotos, compradores, **nota de encargo** y **hoja de visita** firmadas con el dedo en el móvil, y PDF de cada documento listo para enviar por WhatsApp o correo.
+
+Versión 0.1. Primer usuario: RSC Inmobiliaria.
+
+## Qué hace
+- **Pisos**: alta con datos, propietario y fotos (se reducen a 1600 px para no llenar el móvil).
+- **Nota de encargo**: precio de salida, honorarios (% o fijo, + IVA), exclusiva y duración. El propietario lee el texto, acepta la protección de datos y firma. Si tienes tu firma guardada, sale también la del agente.
+- **Compradores**: qué buscan (zonas, habitaciones, presupuesto).
+- **Hoja de visita**: el comprador firma que le enseñaste el piso, con plazo de intervención y, si quieres, tus honorarios como comprador. Puedes apuntar después su impresión (nota privada).
+- **PDF** con cabecera del agente, texto firmado, firmas y un **registro de firma**: fecha y hora, dispositivo e **huella SHA-256**.
+- **Integridad**: la app comprueba la huella cada vez que abres un documento y avisa si alguien lo ha alterado.
+- **Panel**: totales, próximas visitas, últimos documentos y **encargos que vencen** en 30 días.
+- **Copia de seguridad**: exportar e importar todo (fotos y firmas incluidas) en un archivo.
+- Funciona **sin conexión** y se instala en el iPhone («Compartir › Añadir a pantalla de inicio»).
+
+## Importante
+- Los textos de los documentos son **borradores**. Que los revise un abogado antes de usarlos con clientes. Mientras no marques «textos revisados» en Ajustes, el PDF lo indica.
+- La firma es **firma electrónica simple** (trazo + fecha y hora + texto exacto + huella). Sirve como prueba, pero no es firma avanzada ni cualificada.
+- Los datos están **solo en el móvil**. Haz copias de seguridad a menudo.
+
+## Arrancar en tu Mac (VS Code)
+```bash
+npm install
+npm run dev        # abre http://localhost:5173
+```
+
+## Comprobar que todo funciona
+```bash
+npm run check      # linter + 44 pruebas unitarias + 6 recorridos E2E en móvil
+```
+Las capturas de pantalla de las pruebas quedan en `capturas/`.
+
+## Publicar en Netlify
+```bash
+npm run build      # genera la carpeta dist/
+```
+Sube `dist/` a un sitio nuevo de Netlify (arrastrando la carpeta o con `netlify deploy --prod --dir=dist`).
+
+## Estructura
+- `src/lib/` lógica pura y probada: dinero, NIF/NIE/CIF, fechas en hora de Madrid, textos legales, firma, huella, PDF.
+- `src/db/` base de datos en el móvil (IndexedDB con Dexie) y copia de seguridad.
+- `src/screens/` pantallas · `src/components/` piezas (lienzo de firma, campos…).
+- `SPEC.md` qué debe hacer · `ARCHITECTURE.md` cómo está hecha · `IDEAS.md` siguientes pasos.
