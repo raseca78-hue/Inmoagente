@@ -143,6 +143,27 @@ test('flujo completo: ajustes, piso, encargo firmado, comprador, visita firmada'
   await expect(page.getByRole('heading', { name: 'Fotos (1)' })).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/04-ficha-piso.png`, fullPage: true });
 
+  // Documentación del piso: PDF y foto, lista de imprescindibles, rechazo de archivos no válidos
+  const checklist = page.getByRole('list', { name: 'Documentos imprescindibles' });
+  await expect(checklist.getByText('Falta')).toHaveCount(4);
+  await expect(page.getByLabel('Tipo de documento')).toHaveValue('Nota simple');
+  await page.getByTestId('attachment-input').setInputFiles({ name: 'nota-simple.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n%prueba\n') });
+  await expect(page.getByRole('heading', { name: 'Documentación (1)' })).toBeVisible();
+  await expect(page.getByLabel('Tipo de documento')).toHaveValue('Certificado energético');
+  await page.getByTestId('attachment-input').setInputFiles({ name: 'cee.png', mimeType: 'image/png', buffer: pngBuffer(3000, 2000, [240, 240, 240]) });
+  await expect(page.getByRole('heading', { name: 'Documentación (2)' })).toBeVisible();
+  await expect(page.getByText(/cee\.jpg/)).toBeVisible();
+  await page.getByTestId('attachment-input').setInputFiles({ name: 'virus.txt', mimeType: 'text/plain', buffer: Buffer.from('hola') });
+  await expect(page.getByText('«virus.txt» no es un PDF ni una foto.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Documentación (2)' })).toBeVisible();
+  await expect(checklist.getByText('Tengo')).toHaveCount(2);
+  await page.getByLabel('Tipo de documento').selectOption('Otro');
+  await page.getByTestId('attachment-input').setInputFiles({ name: 'plano.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4\n') });
+  await expect(page.getByRole('heading', { name: 'Documentación (3)' })).toBeVisible();
+  await page.getByRole('button', { name: 'Borrar Otro' }).click();
+  await expect(page.getByRole('heading', { name: 'Documentación (2)' })).toBeVisible();
+  await page.getByRole('region', { name: 'Documentación' }).screenshot({ path: `${SHOTS}/04b-documentacion.png` });
+
   // H3: nota de encargo
   await page.getByRole('link', { name: 'Firmar nota de encargo' }).click();
   await expect(page.getByLabel('Precio de salida (€) *')).toHaveValue('250000');
@@ -273,6 +294,7 @@ test('copia de seguridad: exportar, borrar todo e importar', async () => {
   const json = JSON.parse(readFileSync(path, 'utf8'));
   expect(json.documents).toHaveLength(2);
   expect(json.photos).toHaveLength(1);
+  expect(json.attachments.map((a: { tipo: string }) => a.tipo).sort()).toEqual(['Certificado energético', 'Nota simple']);
 
   await page.getByRole('button', { name: 'Borrar todos los datos' }).click();
   await page.getByRole('link', { name: 'Pisos', exact: true }).click();
@@ -288,6 +310,10 @@ test('copia de seguridad: exportar, borrar todo e importar', async () => {
   await expect(page.getByRole('heading', { name: 'Pisos', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: /Apartamento con terraza/ })).toBeVisible();
   await expect(page.locator('img.cover')).toBeVisible();
+  await page.getByRole('link', { name: /Apartamento con terraza/ }).click();
+  await expect(page.getByRole('heading', { name: 'Documentación (2)' })).toBeVisible();
+  await page.getByRole('link', { name: 'Pisos', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Pisos', exact: true })).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/14-pisos-restaurados.png`, fullPage: true });
 });
 

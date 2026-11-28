@@ -1,6 +1,6 @@
 import type { InmoDB } from './db';
 import { documentHash } from '../lib/audit';
-import type { AgentSettings, AgentSnapshot, Buyer, Photo, Property, SignedDocument } from '../lib/types';
+import type { AgentSettings, AgentSnapshot, Attachment, AttachmentType, Buyer, Photo, Property, SignedDocument } from '../lib/types';
 
 export const EMPTY_SETTINGS: AgentSettings = {
   id: 'agent',
@@ -55,10 +55,11 @@ export async function saveProperty(db: InmoDB, input: PropertyInput, id?: string
 }
 
 export async function deleteProperty(db: InmoDB, id: string): Promise<void> {
-  await db.transaction('rw', db.properties, db.photos, db.documents, async () => {
+  await db.transaction('rw', [db.properties, db.photos, db.documents, db.attachments], async () => {
     const docs = await db.documents.where('propertyId').equals(id).count();
     if (docs > 0) throw new RepoError('Este piso tiene documentos firmados y no se puede borrar: hay que conservarlos como prueba.');
     await db.photos.where('propertyId').equals(id).delete();
+    await db.attachments.where('propertyId').equals(id).delete();
     await db.properties.delete(id);
   });
 }
@@ -78,6 +79,44 @@ export async function listPhotos(db: InmoDB, propertyId: string): Promise<Photo[
 
 export async function deletePhoto(db: InmoDB, id: string): Promise<void> {
   await db.photos.delete(id);
+}
+
+/** Tamaño máximo de un documento adjunto. */
+export const MAX_ATTACHMENT_BYTES = 15 * 1024 * 1024;
+const ATTACHMENT_MIME = /^(application\/pdf|image\/(jpeg|png|webp|heic|heif))$/;
+
+export function checkAttachmentFile(file: { type: string; size: number; name: string }): string | null {
+  if (!ATTACHMENT_MIME.test(file.type) && !/\.(pdf|jpe?g|png|webp|heic|heif)$/i.test(file.name))
+    return `«${file.name}» no es un PDF ni una foto.`;
+  if (file.size === 0) return `«${file.name}» está vacío.`;
+  if (file.size > MAX_ATTACHMENT_BYTES) return `«${file.name}» pesa más de 15 MB.`;
+  return null;
+}
+
+export async function addAttachment(
+  db: InmoDB,
+  a: { propertyId: string; tipo: AttachmentType; nombre: string; blob: Blob; nota?: string },
+): Promise<string> {
+  const err = checkAttachmentFile({ type: a.blob.type, size: a.blob.size, name: a.nombre });
+  if (err) throw new RepoError(err);
+  if (!(await db.properties.get(a.propertyId))) throw new RepoError('El piso ya no existe.');
+  const id = uuid();
+  await db.attachments.add({ id, propertyId: a.propertyId, tipo: a.tipo, nombre: a.nombre.trim() || a.tipo, blob: a.blob, nota: a.nota?.trim() ?? '', createdAt: now() });
+  return id;
+}
+
+export async function listAttachments(db: InmoDB, propertyId: string): Promise<Attachment[]> {
+  return (await db.attachments.where('propertyId').equals(propertyId).sortBy('createdAt')).reverse();
+}
+
+export async function deleteAttachment(db: InmoDB, id: string): Promise<void> {
+  await db.attachments.delete(id);
+}
+
+/** Qué documentos imprescindibles faltan, a partir de los adjuntos de un piso. */
+export function missingRequired(attachments: Pick<Attachment, 'tipo'>[], required: AttachmentType[]): AttachmentType[] {
+  const have = new Set(attachments.map((a) => a.tipo));
+  return required.filter((t) => !have.has(t));
 }
 
 export type BuyerInput = Omit<Buyer, 'id' | 'createdAt' | 'updatedAt'>;
@@ -122,7 +161,7 @@ export async function updateNotaPrivada(db: InmoDB, id: string, nota: string): P
 }
 
 export async function eraseAll(db: InmoDB): Promise<void> {
-  await db.transaction('rw', [db.settings, db.properties, db.photos, db.buyers, db.documents], async () => {
-    await Promise.all([db.settings.clear(), db.properties.clear(), db.photos.clear(), db.buyers.clear(), db.documents.clear()]);
+  await db.transaction('rw', [db.settings, db.properties, db.photos, db.buyers, db.documents, db.attachments], async () => {
+    await Promise.all([db.settings.clear(), db.properties.clear(), db.photos.clear(), db.buyers.clear(), db.documents.clear(), db.attachments.clear()]);
   });
 }

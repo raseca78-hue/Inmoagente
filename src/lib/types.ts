@@ -95,3 +95,30 @@ export type Fees =
   | { tipo: 'porcentaje'; porcentaje: number }
   | { tipo: 'fijo'; importeCents: number }
   | { tipo: 'ninguno' };
+
+export const ATTACHMENT_TYPES = [
+  'Nota simple',
+  'Certificado energético',
+  'Recibo de IBI',
+  'Escritura',
+  'Recibo de comunidad',
+  'Certificado de deuda con la comunidad',
+  'Cédula de habitabilidad / primera ocupación',
+  'Plano',
+  'DNI del propietario',
+  'Otro',
+] as const;
+export type AttachmentType = (typeof ATTACHMENT_TYPES)[number];
+
+/** Documentos que conviene tener antes de anunciar o vender un piso. */
+export const REQUIRED_ATTACHMENTS: AttachmentType[] = ['Nota simple', 'Certificado energético', 'Recibo de IBI', 'Escritura'];
+
+export interface Attachment {
+  id: string;
+  propertyId: string;
+  tipo: AttachmentType;
+  nombre: string;
+  blob: Blob;
+  nota: string;
+  createdAt: string;
+}

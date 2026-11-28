@@ -1,8 +1,12 @@
 import type { InmoDB } from './db';
 import { SCHEMA_VERSION } from './db';
-import type { AgentSettings, Buyer, Photo, Property, SignedDocument } from '../lib/types';
+import type { AgentSettings, Attachment, Buyer, Photo, Property, SignedDocument } from '../lib/types';
 
 interface PhotoJson extends Omit<Photo, 'blob'> {
+  dataUrl: string;
+}
+
+interface AttachmentJson extends Omit<Attachment, 'blob'> {
   dataUrl: string;
 }
 
@@ -15,6 +19,8 @@ export interface BackupFile {
   buyers: Buyer[];
   documents: SignedDocument[];
   photos: PhotoJson[];
+  /** Desde la versión 2 de los datos; las copias antiguas no lo traen. */
+  attachments?: AttachmentJson[];
 }
 
 export async function blobToDataUrl(blob: Blob): Promise<string> {
@@ -35,12 +41,13 @@ export function dataUrlToBlob(dataUrl: string): Blob {
 }
 
 export async function exportAll(db: InmoDB): Promise<BackupFile> {
-  const [settings, properties, buyers, documents, photos] = await Promise.all([
+  const [settings, properties, buyers, documents, photos, attachments] = await Promise.all([
     db.settings.get('agent'),
     db.properties.toArray(),
     db.buyers.toArray(),
     db.documents.toArray(),
     db.photos.toArray(),
+    db.attachments.toArray(),
   ]);
   return {
     app: 'inmoagente',
@@ -51,6 +58,7 @@ export async function exportAll(db: InmoDB): Promise<BackupFile> {
     buyers,
     documents,
     photos: await Promise.all(photos.map(async ({ blob, ...rest }) => ({ ...rest, dataUrl: await blobToDataUrl(blob) }))),
+    attachments: await Promise.all(attachments.map(async ({ blob, ...rest }) => ({ ...rest, dataUrl: await blobToDataUrl(blob) }))),
   };
 }
 
@@ -70,18 +78,21 @@ export function parseBackup(text: string): BackupFile {
   for (const key of ['properties', 'buyers', 'documents', 'photos'] as const) {
     if (!Array.isArray(d[key])) throw new BackupError('La copia está incompleta o dañada.');
   }
+  if (d.attachments !== undefined && !Array.isArray(d.attachments)) throw new BackupError('La copia está incompleta o dañada.');
   return d as BackupFile;
 }
 
 /** Sustituye todos los datos por los de la copia, en una sola transacción. */
 export async function importAll(db: InmoDB, backup: BackupFile): Promise<void> {
   const photos: Photo[] = backup.photos.map(({ dataUrl, ...rest }) => ({ ...rest, blob: dataUrlToBlob(dataUrl) }));
-  await db.transaction('rw', [db.settings, db.properties, db.photos, db.buyers, db.documents], async () => {
-    await Promise.all([db.settings.clear(), db.properties.clear(), db.photos.clear(), db.buyers.clear(), db.documents.clear()]);
+  const attachments: Attachment[] = (backup.attachments ?? []).map(({ dataUrl, ...rest }) => ({ ...rest, blob: dataUrlToBlob(dataUrl) }));
+  await db.transaction('rw', [db.settings, db.properties, db.photos, db.buyers, db.documents, db.attachments], async () => {
+    await Promise.all([db.settings.clear(), db.properties.clear(), db.photos.clear(), db.buyers.clear(), db.documents.clear(), db.attachments.clear()]);
     if (backup.settings) await db.settings.put(backup.settings);
     await db.properties.bulkPut(backup.properties);
     await db.buyers.bulkPut(backup.buyers);
     await db.documents.bulkPut(backup.documents);
     await db.photos.bulkPut(photos);
+    await db.attachments.bulkPut(attachments);
   });
 }

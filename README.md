@@ -2,10 +2,11 @@
 
 App para el agente inmobiliario independiente: pisos con fotos, compradores, **nota de encargo** y **hoja de visita** firmadas con el dedo en el móvil, y PDF de cada documento listo para enviar por WhatsApp o correo.
 
-Versión 0.1. Primer usuario: RSC Inmobiliaria.
+Versión 0.2. Primer usuario: RSC Inmobiliaria.
 
 ## Qué hace
 - **Pisos**: alta con datos, propietario y fotos (se reducen a 1600 px para no llenar el móvil).
+- **Documentación del piso**: nota simple, certificado energético, IBI, escritura… en PDF o foto, con lista de lo que falta.
 - **Nota de encargo**: precio de salida, honorarios (% o fijo, + IVA), exclusiva y duración. El propietario lee el texto, acepta la protección de datos y firma. Si tienes tu firma guardada, sale también la del agente.
 - **Compradores**: qué buscan (zonas, habitaciones, presupuesto).
 - **Hoja de visita**: el comprador firma que le enseñaste el piso, con plazo de intervención y, si quieres, tus honorarios como comprador. Puedes apuntar después su impresión (nota privada).
@@ -28,7 +29,7 @@ npm run dev        # abre http://localhost:5173
 
 ## Comprobar que todo funciona
 ```bash
-npm run check      # linter + 44 pruebas unitarias + 6 recorridos E2E en móvil
+npm run check      # linter + 51 pruebas unitarias + 6 recorridos E2E en móvil
 ```
 Las capturas de pantalla de las pruebas quedan en `capturas/`.
 

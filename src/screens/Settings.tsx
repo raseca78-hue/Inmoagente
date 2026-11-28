@@ -135,7 +135,7 @@ function SettingsInner({ initial, msg, setMsg }: { initial: Form; msg: Msg | nul
         <h2>Borrar todo</h2>
         <button type="button" className="btn danger block" onClick={doErase}>Borrar todos los datos</button>
       </section>
-      <p className="muted small" style={{ textAlign: 'center' }}>InmoAgente v0.1</p>
+      <p className="muted small" style={{ textAlign: 'center' }}>InmoAgente v0.2</p>
     </Screen>
   );
 }
