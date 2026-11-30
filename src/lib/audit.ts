@@ -5,14 +5,17 @@
 import type { SignedDocument } from './types';
 
 type HashInput = Pick<SignedDocument, 'kind' | 'titulo' | 'parrafos' | 'firmante' | 'agente' | 'firmaPng' | 'signedAt'> &
-  Partial<Pick<SignedDocument, 'visitAt' | 'firmaAgentePng' | 'venceAt'>>;
+  Partial<Pick<SignedDocument, 'visitAt' | 'firmaAgentePng' | 'venceAt' | 'enviadoA' | 'enviadoAt'>>;
 
 function canonical(d: HashInput): string {
-  return JSON.stringify([
+  const base: unknown[] = [
     d.kind, d.titulo, d.parrafos, d.firmante.nombre, d.firmante.dni,
     d.agente.nombreComercial, d.agente.titular, d.agente.nif, d.agente.direccion, d.agente.localidad, d.agente.telefono, d.agente.email,
     d.signedAt, d.visitAt ?? null, d.venceAt ?? null, d.firmaPng, d.firmaAgentePng ?? null,
-  ]);
+  ];
+  // Datos del envío a distancia: solo se añaden si existen, para que las huellas de documentos anteriores sigan valiendo.
+  if (d.enviadoA !== undefined || d.enviadoAt !== undefined) base.push(['envio', d.enviadoA ?? null, d.enviadoAt ?? null]);
+  return JSON.stringify(base);
 }
 
 export async function documentHash(d: HashInput): Promise<string> {

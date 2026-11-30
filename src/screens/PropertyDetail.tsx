@@ -7,6 +7,8 @@ import { ErrorBox } from '../components/Fields';
 import { Loading, NotFound, Screen } from '../components/Layout';
 import { BlobImage } from '../components/PhotoThumb';
 import { Attachments } from '../components/Attachments';
+import { MatchesForProperty } from '../components/Matches';
+import { FichaButton } from '../components/FichaButton';
 import { IconPen, IconPlus, IconX } from '../components/icons';
 import { resizeImage } from '../lib/browser';
 import { formatShort } from '../lib/dates';
@@ -125,6 +127,10 @@ export default function PropertyDetail() {
           <p className="muted small">Sin datos del propietario. <Link to={`/pisos/${id}/editar`}>Añadirlos</Link></p>
         )}
       </section>
+
+      <FichaButton property={p} />
+
+      <MatchesForProperty property={p} />
 
       <Attachments propertyId={id} />
 

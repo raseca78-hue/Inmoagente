@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { InmoDB } from '../../src/db/db';
+import { verifyDocument } from '../../src/lib/audit';
 import { createRemoteRequest, importRemoteSignature, RepoError, saveProperty, type PropertyInput } from '../../src/db/repo';
 import { buildEncargo } from '../../src/lib/documents';
 import {
@@ -108,6 +109,10 @@ describe('firma a distancia', () => {
     expect(doc.parrafos).toEqual(text.parrafos);
     expect(doc.remota).toBe(true);
     expect(doc.dispositivo).toBe('iPhone de Ana');
+    expect(doc.enviadoA).toBe('611222333');
+    expect(doc.enviadoAt).toBe(r.createdAt);
+    expect(await verifyDocument(doc)).toBe(true);
+    expect(await verifyDocument({ ...doc, enviadoA: '699999999' })).toBe(false);
     expect(doc.venceAt?.slice(0, 7)).toBe(new Date(Date.parse(signedAt) + 182 * 86_400_000).toISOString().slice(0, 7));
     expect(await db.solicitudes.count()).toBe(0);
 

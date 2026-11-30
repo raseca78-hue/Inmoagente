@@ -6,6 +6,7 @@ import { deleteBuyer, RepoError } from '../db/repo';
 import { ErrorBox } from '../components/Fields';
 import { Loading, NotFound, Screen } from '../components/Layout';
 import { IconPen } from '../components/icons';
+import { MatchesForBuyer } from '../components/Matches';
 import { formatShort } from '../lib/dates';
 import { formatCents } from '../lib/money';
 
@@ -56,6 +57,7 @@ export default function BuyerDetail() {
         </dl>
         {b.notas && <p className="small" style={{ whiteSpace: 'pre-line' }}>{b.notas}</p>}
       </section>
+      <MatchesForBuyer buyer={b} />
       <section className="list" aria-label="Visitas">
         <h2>Visitas firmadas</h2>
         {docs.length === 0 && <p className="muted">Todavía no ha firmado ninguna hoja de visita.</p>}

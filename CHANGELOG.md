@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.4.0 — 30/11/2026
+- **Coincidencias piso–comprador**: cada piso muestra qué compradores encajan (zona, habitaciones y presupuesto, con hasta un 10 % de margen) y cada comprador qué pisos le encajan. Avisa de los que ya lo han visitado.
+- **Ofrecer por WhatsApp** con el mensaje ya escrito.
+- Aviso en Inicio cuando un piso encaja con compradores que aún no lo han visto.
+- **Ficha comercial en PDF** para compradores: fotos, precio, características, descripción y tus datos. Por defecto sin la dirección exacta.
+- Firma a distancia: el registro de firma guarda **a qué teléfono y cuándo se envió el enlace**, y entra en la huella del documento (las huellas de documentos anteriores no cambian).
+
 ## 0.3.0 — 30/11/2026
 - **Firma a distancia por WhatsApp**: la nota de encargo se puede enviar al propietario con un enlace. La lee y firma en su móvil, y devuelve la firma con otro enlace que la guarda en la app del agente. Sin servidor: los datos van dentro del enlace.
 - La app comprueba que el texto firmado es exactamente el enviado (huella SHA-256) y no guarda la misma firma dos veces.

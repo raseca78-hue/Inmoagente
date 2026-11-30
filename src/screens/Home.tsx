@@ -11,6 +11,7 @@ import { Loading, Screen } from '../components/Layout';
 import { formatShort } from '../lib/dates';
 import { IconPlus } from '../components/icons';
 import { expiringEncargos } from '../lib/audit';
+import { MatchesSummary } from '../components/Matches';
 
 export default function Home() {
   const data = useLiveQuery(async () => {
@@ -48,6 +49,7 @@ export default function Home() {
         <div className="stat"><span className="muted small">Documentos firmados</span><strong>{firmados}</strong></div>
         <div className="stat"><span className="muted small">Próximas visitas</span><strong>{proximas.length}</strong></div>
       </div>
+      <MatchesSummary />
       <Link to="/pisos/nuevo" className="btn dark block"><IconPlus />Captar piso nuevo</Link>
       <Link to="/visitas/nueva" className="btn secondary block">Nueva hoja de visita</Link>
 

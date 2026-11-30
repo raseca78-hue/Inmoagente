@@ -200,7 +200,8 @@ export async function importRemoteSignature(
     kind: 'encargo', propertyId: sol.propertyId, titulo: text.titulo, parrafos: text.parrafos, firmante: text.firmante,
     agente: sol.agente, borrador: sol.borrador, firmaPng, consentimiento: true, signedAt: ret.signedAt,
     venceAt: addMonths(ret.signedAt, sol.condiciones.meses), firmaAgentePng, dispositivo: ret.dispositivo,
-    remota: true, solicitudId: sol.id,
+    remota: true, solicitudId: sol.id, enviadoAt: sol.createdAt,
+    ...(sol.telefono.trim() ? { enviadoA: sol.telefono.trim() } : {}),
   });
   await db.solicitudes.delete(sol.id);
   return id;

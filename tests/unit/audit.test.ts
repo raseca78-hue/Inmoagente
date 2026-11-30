@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { addMonths, documentHash, expiringEncargos, formatHash, verifyDocument } from '../../src/lib/audit';
 import type { SignedDocument } from '../../src/lib/types';
 
+/** Huella de `base` calculada con la versión anterior del código (0.3). */
+const HASH_V02 = 'afaeea9821f225726f1d522af169c78e66499a395f5fd20d07076d56e3de0c38';
+
 const base: SignedDocument = {
   id: 'd1', kind: 'encargo', propertyId: 'p1', titulo: 'Nota de encargo', parrafos: ['Uno', 'Dos'],
   firmante: { nombre: 'Ana', dni: 'X1234567L' },
@@ -25,6 +28,14 @@ describe('huella de integridad', () => {
     expect(await verifyDocument({ ...doc, firmante: { nombre: 'Ana', dni: 'X1234567M' } })).toBe(false);
     expect(await verifyDocument({ ...doc, signedAt: '2026-11-28T10:00:01.000Z' })).toBe(false);
     expect(await verifyDocument({ ...doc, firmaAgentePng: 'data:image/png;base64,ZZZZ' })).toBe(false);
+  });
+
+  it('los documentos sin datos de envío conservan su huella de siempre', async () => {
+    const h = await documentHash(base);
+    expect(await documentHash({ ...base, enviadoA: undefined, enviadoAt: undefined })).toBe(h);
+    // Huella calculada con la versión 0.3 para este mismo documento: no debe cambiar nunca.
+    expect(h).toBe(HASH_V02);
+    expect(await documentHash({ ...base, enviadoA: '611222333', enviadoAt: base.signedAt })).not.toBe(h);
   });
 
   it('la nota privada no afecta a la huella', async () => {

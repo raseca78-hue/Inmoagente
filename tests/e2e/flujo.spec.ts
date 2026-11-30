@@ -278,7 +278,7 @@ test('flujo completo: ajustes, piso, encargo firmado, comprador, visita firmada'
   await page.getByRole('link', { name: 'Compradores', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Compradores', exact: true })).toBeVisible();
   await page.getByRole('link', { name: /Juan Comprador/ }).click();
-  await expect(page.getByText('Apartamento con terraza')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Visitas' }).getByText('Apartamento con terraza')).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/12-comprador.png`, fullPage: true });
 
   // H6: panel
@@ -293,6 +293,63 @@ test('flujo completo: ajustes, piso, encargo firmado, comprador, visita firmada'
   await page.getByRole('link', { name: /Apartamento con terraza/ }).click();
   await page.getByRole('button', { name: 'Borrar piso' }).click();
   await expect(page.getByText('tiene documentos firmados y no se puede borrar')).toBeVisible();
+});
+
+test('coincidencias piso–comprador y ficha comercial', async () => {
+  // Una compradora nueva que busca en Zahara con presupuesto algo por debajo
+  await page.goto('/#/compradores/nuevo');
+  await page.getByLabel('Nombre y apellidos *').fill('María López');
+  await page.getByLabel('Teléfono').fill('611 222 333');
+  await page.getByLabel('Zonas').fill('Zahara o Bolonia');
+  await page.getByLabel('Habitaciones mín.').fill('2');
+  await page.getByLabel('Presupuesto máx. (€)').fill('240000');
+  await page.getByRole('button', { name: 'Guardar comprador' }).click();
+  const encajan = page.getByRole('region', { name: 'Pisos que le encajan' });
+  await expect(encajan.getByRole('heading', { name: 'Pisos que le encajan (1)' })).toBeVisible();
+  await expect(encajan.getByText(/4 % por encima de su presupuesto/)).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/16-comprador-coincidencias.png`, fullPage: true });
+
+  // Otro que no encaja (busca en Tarifa)
+  await page.goto('/#/compradores/nuevo');
+  await page.getByLabel('Nombre y apellidos *').fill('Pedro Tarifa');
+  await page.getByLabel('Zonas').fill('Tarifa');
+  await page.getByRole('button', { name: 'Guardar comprador' }).click();
+  await expect(page.getByRole('heading', { name: 'Pisos que le encajan (0)' })).toBeVisible();
+
+  // En Inicio: aviso de coincidencia (Juan ya lo visitó, solo cuenta María)
+  await page.getByRole('link', { name: 'Inicio', exact: true }).click();
+  await expect(page.getByText('Apartamento con terraza encaja con 1 comprador')).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/17-inicio-coincidencias.png`, fullPage: true });
+  await page.getByText('Apartamento con terraza encaja con 1 comprador').click();
+
+  // En el piso: María primero, Juan marcado como «ya lo ha visitado», Pedro no sale
+  const region = page.getByRole('region', { name: 'Compradores que encajan' });
+  await expect(region.getByRole('heading', { name: 'Compradores que encajan (2)' })).toBeVisible();
+  await expect(region.locator('.card').first()).toContainText('María López');
+  await expect(region.locator('.card').nth(1)).toContainText('Ya lo ha visitado');
+  await expect(region.getByText('Pedro Tarifa')).toHaveCount(0);
+  const wa = region.getByRole('link', { name: 'Ofrecer por WhatsApp a María López' });
+  const href = (await wa.getAttribute('href'))!;
+  expect(href.startsWith('https://wa.me/34611222333?text=')).toBe(true);
+  expect(decodeURIComponent(href.split('text=')[1])).toBe(
+    'Hola María, soy RSC Inmobiliaria. Tengo un apartamento en Zahara de los Atunes que encaja con lo que buscas: 2 habitaciones, 75,5 m², 250.000 €. ¿Te mando la ficha con fotos o te viene bien verlo?',
+  );
+  await region.screenshot({ path: `${SHOTS}/18-piso-coincidencias.png` });
+
+  // Ficha comercial en PDF, sin la dirección exacta
+  const ficha = page.getByRole('region', { name: 'Ficha comercial' });
+  const [dl] = await Promise.all([page.waitForEvent('download'), ficha.getByRole('button', { name: 'Descargar' }).click()]);
+  expect(dl.suggestedFilename()).toBe('ficha-apartamento-con-terraza.pdf');
+  const path = `${SHOTS}/ficha.pdf`;
+  await dl.saveAs(path);
+  const raw = readFileSync(path).toString('latin1');
+  expect(raw.startsWith('%PDF-')).toBe(true);
+  expect(raw).not.toContain('bloque 2');
+  execFileSync('pdftoppm', ['-r', '70', '-png', '-singlefile', path, `${SHOTS}/19-ficha-pdf`]);
+  await ficha.getByText('Incluir la dirección exacta').click();
+  const [dl2] = await Promise.all([page.waitForEvent('download'), ficha.getByRole('button', { name: 'Descargar' }).click()]);
+  await dl2.saveAs(`${SHOTS}/ficha-dir.pdf`);
+  expect(readFileSync(`${SHOTS}/ficha-dir.pdf`).toString('latin1')).toContain('bloque 2');
 });
 
 test('copia de seguridad: exportar, borrar todo e importar', async () => {
@@ -380,6 +437,7 @@ test('nota de encargo firmada a distancia por WhatsApp', async ({ browser }) => 
   await page.goto(returnLink);
   await expect(page.getByText('Documento firmado y guardado.')).toBeVisible();
   await expect(page.getByText('· a distancia')).toBeVisible();
+  await expect(page.getByText('Enlace enviado', { exact: true })).toBeVisible();
   await expect(page.getByText('Integridad comprobada')).toBeVisible();
   await expect(page.getByRole('img', { name: 'Firma de Ana Pérez Núñez' })).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/15-remota-recibida.png`, fullPage: true });

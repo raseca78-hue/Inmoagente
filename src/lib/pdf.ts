@@ -113,6 +113,9 @@ export function buildPdf(d: SignedDocument): jsPDF {
     d.remota
       ? `Firmado el ${formatDateTime(d.signedAt)} (hora de Madrid) a distancia, en el dispositivo del firmante, mediante enlace enviado por el agente.`
       : `Firmado el ${formatDateTime(d.signedAt)} (hora de Madrid) en el dispositivo del agente.`,
+    ...(d.remota && d.enviadoAt
+      ? [`Enlace para firmar enviado por WhatsApp el ${formatDateTime(d.enviadoAt)}${d.enviadoA ? ` al teléfono ${d.enviadoA}` : ''}.`]
+      : []),
     'El firmante ha aceptado expresamente el tratamiento de sus datos.',
     ...(d.dispositivo ? [`Dispositivo: ${d.dispositivo}`] : []),
     `Identificador del documento: ${d.id}`,

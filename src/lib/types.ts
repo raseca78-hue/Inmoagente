@@ -92,6 +92,10 @@ export interface SignedDocument {
   remota?: boolean;
   /** Solicitud de firma a distancia de la que viene (para no guardarla dos veces). */
   solicitudId?: string;
+  /** Firma a distancia: teléfono al que el agente envió el enlace por WhatsApp. */
+  enviadoA?: string;
+  /** Firma a distancia: cuándo se envió el enlace. */
+  enviadoAt?: string;
   notaPrivada: string;
 }
 
