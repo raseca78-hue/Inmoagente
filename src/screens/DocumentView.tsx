@@ -65,7 +65,7 @@ export default function DocumentView() {
         <dl className="kv">
           <dt>Inmueble</dt><dd>{property?.titulo ?? 'Piso borrado'}</dd>
           <dt>Firmado por</dt><dd>{doc.firmante.nombre}{doc.firmante.dni ? ` · ${doc.firmante.dni}` : ''}</dd>
-          <dt>Fecha de firma</dt><dd>{formatDateTime(doc.signedAt)}</dd>
+          <dt>Fecha de firma</dt><dd>{formatDateTime(doc.signedAt)}{doc.remota ? ' · a distancia' : ''}</dd>
           {doc.visitAt && <><dt>Visita</dt><dd>{formatDateTime(doc.visitAt)}</dd></>}
           {doc.venceAt && <><dt>Vence</dt><dd>{formatDateTime(doc.venceAt).split(' a las')[0]}</dd></>}
         </dl>

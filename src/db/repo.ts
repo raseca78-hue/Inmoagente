@@ -1,6 +1,8 @@
 import type { InmoDB } from './db';
-import { documentHash } from '../lib/audit';
-import type { AgentSettings, AgentSnapshot, Attachment, AttachmentType, Buyer, Photo, Property, SignedDocument } from '../lib/types';
+import { addMonths, documentHash } from '../lib/audit';
+import { buildEncargo } from '../lib/documents';
+import { textHash, type ReturnLinkData } from '../lib/remote';
+import type { AgentSettings, AgentSnapshot, Attachment, AttachmentType, Buyer, Photo, Property, RemoteRequest, SignedDocument } from '../lib/types';
 
 export const EMPTY_SETTINGS: AgentSettings = {
   id: 'agent',
@@ -160,8 +162,52 @@ export async function updateNotaPrivada(db: InmoDB, id: string, nota: string): P
   if (n === 0) throw new RepoError('El documento ya no existe.');
 }
 
+export type RemoteRequestInput = Omit<RemoteRequest, 'id' | 'createdAt'>;
+
+/** Guarda la nota de encargo que se va a enviar por WhatsApp, para comprobar luego la firma que vuelva. */
+export async function createRemoteRequest(db: InmoDB, r: RemoteRequestInput): Promise<RemoteRequest> {
+  if (!(await db.properties.get(r.propertyId))) throw new RepoError('El piso ya no existe.');
+  const row: RemoteRequest = { ...r, id: uuid(), createdAt: now() };
+  await db.solicitudes.add(row);
+  return row;
+}
+
+export async function cancelRemoteRequest(db: InmoDB, id: string): Promise<void> {
+  await db.solicitudes.delete(id);
+}
+
+/**
+ * Guarda la firma que ha devuelto el propietario. `firmaPng` es la firma dibujada a partir de los trazos del enlace.
+ * Rehace el texto con la solicitud guardada y la fecha de firma, y exige que la huella coincida con la que vio el propietario.
+ * Devuelve el id del documento (el que ya existía si el enlace se abre dos veces).
+ */
+export async function importRemoteSignature(
+  db: InmoDB,
+  ret: Omit<ReturnLinkData, 'strokes'>,
+  firmaPng: string,
+  firmaAgentePng?: string,
+): Promise<string> {
+  const existing = await db.documents.where('solicitudId').equals(ret.id).first();
+  if (existing) return existing.id;
+  const sol = await db.solicitudes.get(ret.id);
+  if (!sol) throw new RepoError('NO_REQUEST');
+  const text = buildEncargo(sol.agente, sol.inmueble, sol.condiciones, ret.signedAt);
+  if ((await textHash(text)) !== ret.hash)
+    throw new RepoError('El texto que ha firmado el propietario no coincide con la nota que le enviaste. No se ha guardado. Envíale un enlace nuevo.');
+  if (Date.parse(ret.signedAt) < Date.parse(sol.createdAt) - 5 * 60_000)
+    throw new RepoError('La fecha de la firma es anterior al envío de la nota. No se ha guardado.');
+  const id = await createSignedDocument(db, {
+    kind: 'encargo', propertyId: sol.propertyId, titulo: text.titulo, parrafos: text.parrafos, firmante: text.firmante,
+    agente: sol.agente, borrador: sol.borrador, firmaPng, consentimiento: true, signedAt: ret.signedAt,
+    venceAt: addMonths(ret.signedAt, sol.condiciones.meses), firmaAgentePng, dispositivo: ret.dispositivo,
+    remota: true, solicitudId: sol.id,
+  });
+  await db.solicitudes.delete(sol.id);
+  return id;
+}
+
 export async function eraseAll(db: InmoDB): Promise<void> {
-  await db.transaction('rw', [db.settings, db.properties, db.photos, db.buyers, db.documents, db.attachments], async () => {
-    await Promise.all([db.settings.clear(), db.properties.clear(), db.photos.clear(), db.buyers.clear(), db.documents.clear(), db.attachments.clear()]);
+  await db.transaction('rw', [db.settings, db.properties, db.photos, db.buyers, db.documents, db.attachments, db.solicitudes], async () => {
+    await Promise.all([db.settings.clear(), db.properties.clear(), db.photos.clear(), db.buyers.clear(), db.documents.clear(), db.attachments.clear(), db.solicitudes.clear()]);
   });
 }

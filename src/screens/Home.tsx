@@ -1,7 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { db } from '../db/db';
-import { agentReady, getSettings } from '../db/repo';
+import { agentReady, cancelRemoteRequest, getSettings } from '../db/repo';
+import { RemoteSend } from '../components/RemoteSend';
+import { ErrorBox } from '../components/Fields';
+import { extractLinkData } from '../lib/remote';
+import type { RemoteRequest } from '../lib/types';
 import { Loading, Screen } from '../components/Layout';
 import { formatShort } from '../lib/dates';
 import { IconPlus } from '../components/icons';
@@ -19,14 +24,15 @@ export default function Home() {
     ]);
     const recientes = await db.documents.orderBy('signedAt').reverse().limit(5).toArray();
     const vencen = expiringEncargos(await db.documents.where('kind').equals('encargo').toArray(), nowIso);
+    const pendientes = (await db.solicitudes.orderBy('createdAt').reverse().toArray());
     const ids = new Set([...proximas, ...recientes, ...vencen.map((v) => v.doc)].map((d) => d.propertyId));
     const props = await db.properties.bulkGet([...ids]);
     const titles = new Map(props.filter(Boolean).map((p) => [p!.id, p!.titulo]));
-    return { settings, pisos, compradores, firmados, proximas, recientes, vencen, titles };
+    return { settings, pisos, compradores, firmados, proximas, recientes, vencen, pendientes, titles };
   });
 
   if (!data) return <Screen title="Inicio"><Loading /></Screen>;
-  const { settings, pisos, compradores, firmados, proximas, recientes, vencen, titles } = data;
+  const { settings, pisos, compradores, firmados, proximas, recientes, vencen, pendientes, titles } = data;
   const name = settings.titular.trim().split(/\s+/)[0];
 
   return (
@@ -44,6 +50,15 @@ export default function Home() {
       </div>
       <Link to="/pisos/nuevo" className="btn dark block"><IconPlus />Captar piso nuevo</Link>
       <Link to="/visitas/nueva" className="btn secondary block">Nueva hoja de visita</Link>
+
+      {pendientes.length > 0 && (
+        <section className="list" aria-label="Esperando firma">
+          <h2>Esperando firma</h2>
+          {pendientes.map((r) => <PendingCard key={r.id} r={r} />)}
+        </section>
+      )}
+
+      <ReceiveBox />
 
       {vencen.length > 0 && (
         <section className="list" aria-label="Encargos que vencen">
@@ -94,5 +109,56 @@ export default function Home() {
         ))}
       </section>
     </Screen>
+  );
+}
+
+function PendingCard({ r }: { r: RemoteRequest }) {
+  const [open, setOpen] = useState(false);
+  const cancel = async () => {
+    if (!confirm(`¿Anular la nota enviada a ${r.inmueble.propietario.nombre}? Si firma después, la firma no se podrá guardar.`)) return;
+    await cancelRemoteRequest(db, r.id);
+  };
+  return (
+    <div className="card">
+      <div className="row">
+        <strong>{r.inmueble.titulo}</strong>
+        <span className="badge warn">Sin firmar</span>
+      </div>
+      <span className="muted small">Nota de encargo · {r.inmueble.propietario.nombre} · enviada {formatShort(r.createdAt)}</span>
+      {open ? (
+        <RemoteSend request={r} />
+      ) : (
+        <div className="btn-row">
+          <button type="button" className="btn secondary" onClick={() => setOpen(true)}>Reenviar</button>
+          <button type="button" className="btn secondary" onClick={cancel}>Anular</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Para pegar el enlace de una firma cuando se abrió fuera de la app (por ejemplo, en Safari). */
+function ReceiveBox() {
+  const navigate = useNavigate();
+  const [text, setText] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const go = () => {
+    const link = extractLinkData(text);
+    if (!link || link.route === 'firmar') {
+      setError('Pega el enlace que te ha devuelto el propietario después de firmar.');
+      return;
+    }
+    navigate(`/recibir?d=${link.d}`);
+  };
+  return (
+    <details className="card">
+      <summary><strong>Recibir firma</strong> <span className="muted small">· pegar enlace del propietario</span></summary>
+      <div className="field">
+        <label htmlFor="recibir">Enlace recibido por WhatsApp</label>
+        <textarea id="recibir" rows={3} value={text} onChange={(e) => { setText(e.target.value); setError(null); }} />
+      </div>
+      <ErrorBox message={error} />
+      <button type="button" className="btn primary" onClick={go} disabled={!text.trim()}>Guardar firma</button>
+    </details>
   );
 }

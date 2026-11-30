@@ -3,7 +3,7 @@
  */
 import { formatCents } from './money';
 import { formatDate, formatDateTime } from './dates';
-import type { AgentSnapshot, Buyer, Fees, Property } from './types';
+import type { AgentSnapshot, Buyer, EncargoProperty, Fees, Property } from './types';
 
 export interface DocumentText {
   titulo: string;
@@ -43,7 +43,7 @@ function personWithId(nombre: string, dni: string): string {
   return dni.trim() ? `${nombre.trim()}, con documento de identidad ${dni.trim().toUpperCase()}` : nombre.trim();
 }
 
-function address(p: Property): string {
+function address(p: Pick<Property, 'direccion' | 'localidad'>): string {
   return [p.direccion.trim(), p.localidad.trim()].filter(Boolean).join(', ');
 }
 
@@ -91,7 +91,7 @@ export function validateVisitaConditions(c: Partial<VisitaConditions>): string[]
   return errors;
 }
 
-export function buildEncargo(agente: AgentSnapshot, p: Property, c: EncargoConditions, signedAtIso: string): DocumentText {
+export function buildEncargo(agente: AgentSnapshot, p: EncargoProperty, c: EncargoConditions, signedAtIso: string): DocumentText {
   const o = p.propietario;
   const lugar = agente.localidad.trim() ? `En ${agente.localidad.trim()}, a ${formatDate(signedAtIso)}.` : `Fecha: ${formatDate(signedAtIso)}.`;
   return {
@@ -105,7 +105,7 @@ export function buildEncargo(agente: AgentSnapshot, p: Property, c: EncargoCondi
         ? `2. Exclusiva. El encargo se hace en exclusiva: mientras esté vigente, EL PROPIETARIO no encargará la venta a otros intermediarios.`
         : `2. Sin exclusiva. EL PROPIETARIO puede encargar también la venta a otros intermediarios.`,
       `3. Duración. Este encargo tiene una duración de ${c.meses} ${c.meses === 1 ? 'mes' : 'meses'} desde su firma.`,
-      `4. Honorarios. Si la venta se formaliza con un comprador presentado por EL AGENTE, EL PROPIETARIO le abonará ${feesText(c.honorarios)}, a la firma del contrato de arras o, si no lo hay, de la escritura de compraventa.`,
+      `4. Honorarios. Si la venta se formaliza con un comprador presentado por EL AGENTE, EL PROPIETARIO le abonará ${feesText(c.honorarios)}, en el momento de la firma de la compraventa.`,
       `5. EL PROPIETARIO declara ser titular del inmueble o estar autorizado para venderlo, y autoriza a EL AGENTE a anunciarlo y a enseñarlo a posibles compradores.`,
       privacyText(agente, 'gestionar este encargo de venta'),
     ],
@@ -118,7 +118,7 @@ export function buildVisita(agente: AgentSnapshot, p: Property, b: Buyer, c: Vis
     `EL VISITANTE se compromete a que cualquier oferta, negociación o compra de este inmueble, ya sea directamente o a través de otras personas, se haga con la intervención de EL AGENTE durante los ${c.mesesProteccion} ${c.mesesProteccion === 1 ? 'mes' : 'meses'} siguientes a esta visita.`,
   ];
   if (c.honorariosComprador.tipo !== 'ninguno') {
-    parrafos.push(`Si EL VISITANTE compra el inmueble, abonará a EL AGENTE en concepto de honorarios ${feesText(c.honorariosComprador)}, a la firma del contrato de arras o, si no lo hay, de la escritura de compraventa.`);
+    parrafos.push(`Si EL VISITANTE compra el inmueble, abonará a EL AGENTE en concepto de honorarios ${feesText(c.honorariosComprador)}, en el momento de la firma de la compraventa.`);
   }
   parrafos.push(privacyText(agente, 'gestionar esta visita y la posible compra del inmueble'));
   return {

@@ -88,7 +88,41 @@ export interface SignedDocument {
   huella?: string;
   /** Navegador y sistema del dispositivo en el que se firmó. */
   dispositivo?: string;
+  /** Firmado a distancia, en el móvil del firmante, con un enlace enviado por el agente. */
+  remota?: boolean;
+  /** Solicitud de firma a distancia de la que viene (para no guardarla dos veces). */
+  solicitudId?: string;
   notaPrivada: string;
+}
+
+/** Datos del inmueble que necesita el texto de la nota de encargo. */
+export interface EncargoProperty {
+  titulo: string;
+  direccion: string;
+  localidad: string;
+  propietario: { nombre: string; dni: string };
+}
+
+/**
+ * Nota de encargo enviada por WhatsApp para que el propietario la firme en su móvil.
+ * Se guarda en el móvil del agente hasta que llega la firma: así se comprueba que el texto firmado es el enviado.
+ */
+export interface RemoteRequest {
+  id: string;
+  kind: 'encargo';
+  propertyId: string;
+  agente: AgentSnapshot;
+  inmueble: EncargoProperty;
+  condiciones: {
+    precioSalidaCents: number;
+    honorarios: Exclude<Fees, { tipo: 'ninguno' }>;
+    exclusiva: boolean;
+    meses: number;
+  };
+  borrador: boolean;
+  /** Teléfono del propietario al que se envió. */
+  telefono: string;
+  createdAt: string;
 }
 
 export type Fees =

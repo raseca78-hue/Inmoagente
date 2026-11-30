@@ -110,7 +110,9 @@ export function buildPdf(d: SignedDocument): jsPDF {
 
   // Registro de firma (como el certificado de OpenSign / DocuSeal)
   const registro = [
-    `Firmado el ${formatDateTime(d.signedAt)} (hora de Madrid) en el dispositivo del agente.`,
+    d.remota
+      ? `Firmado el ${formatDateTime(d.signedAt)} (hora de Madrid) a distancia, en el dispositivo del firmante, mediante enlace enviado por el agente.`
+      : `Firmado el ${formatDateTime(d.signedAt)} (hora de Madrid) en el dispositivo del agente.`,
     'El firmante ha aceptado expresamente el tratamiento de sus datos.',
     ...(d.dispositivo ? [`Dispositivo: ${d.dispositivo}`] : []),
     `Identificador del documento: ${d.id}`,

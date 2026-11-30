@@ -36,6 +36,15 @@ function pngBuffer(w: number, h: number, rgb: [number, number, number]): Buffer 
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 
+/** Captura de la primera página del PDF, solo si pdftoppm (poppler) está instalado. */
+function pdfShot(pdfPath: string, out: string) {
+  try {
+    execFileSync('pdftoppm', ['-r', '70', '-png', '-singlefile', pdfPath, out]);
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+  }
+}
+
 async function sign(page: Page) {
   const canvas = page.getByTestId('signature');
   await canvas.scrollIntoViewIfNeeded();
@@ -167,11 +176,11 @@ test('flujo completo: ajustes, piso, encargo firmado, comprador, visita firmada'
   // H3: nota de encargo
   await page.getByRole('link', { name: 'Firmar nota de encargo' }).click();
   await expect(page.getByLabel('Precio de salida (€) *')).toHaveValue('250000');
-  await page.getByRole('button', { name: 'Ver documento para firmar' }).click();
+  await page.getByRole('button', { name: 'Firmar ahora en este móvil' }).click();
   await expect(page.getByText('El porcentaje es obligatorio.')).toBeVisible();
   await page.getByLabel('Porcentaje (%) + IVA').fill('3,5');
   await page.screenshot({ path: `${SHOTS}/05-encargo-condiciones.png`, fullPage: true });
-  await page.getByRole('button', { name: 'Ver documento para firmar' }).click();
+  await page.getByRole('button', { name: 'Firmar ahora en este móvil' }).click();
   await expect(page.getByRole('heading', { name: 'Nota de encargo de venta en exclusiva' })).toBeVisible();
   await expect(page.getByText('el 3,5 % del precio final de venta')).toBeVisible();
   const firmar = page.getByRole('button', { name: 'Firmar y guardar' });
@@ -199,7 +208,7 @@ test('flujo completo: ajustes, piso, encargo firmado, comprador, visita firmada'
   const pdfPath = `${SHOTS}/encargo.pdf`;
   await download.saveAs(pdfPath);
   expect(readFileSync(pdfPath).subarray(0, 5).toString()).toBe('%PDF-');
-  execFileSync('pdftoppm', ['-r', '70', '-png', '-singlefile', pdfPath, `${SHOTS}/08-encargo-pdf`]);
+  pdfShot(pdfPath, `${SHOTS}/08-encargo-pdf`);
 
   // H5: hoja de visita, creando el comprador desde el propio flujo
   await page.getByRole('link', { name: 'Volver' }).click();
@@ -229,7 +238,7 @@ test('flujo completo: ajustes, piso, encargo firmado, comprador, visita firmada'
   await page.screenshot({ path: `${SHOTS}/10-visita-firmada.png`, fullPage: true });
   const [dl2] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Descargar PDF' }).click()]);
   await dl2.saveAs(`${SHOTS}/visita.pdf`);
-  execFileSync('pdftoppm', ['-r', '70', '-png', '-singlefile', `${SHOTS}/visita.pdf`, `${SHOTS}/11-visita-pdf`]);
+  pdfShot(`${SHOTS}/visita.pdf`, `${SHOTS}/11-visita-pdf`);
 
   // Si alguien altera el documento guardado, la app lo detecta
   const docUrl = page.url();
@@ -315,6 +324,72 @@ test('copia de seguridad: exportar, borrar todo e importar', async () => {
   await page.getByRole('link', { name: 'Pisos', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Pisos', exact: true })).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/14-pisos-restaurados.png`, fullPage: true });
+});
+
+/** Saca el enlace de la app que va dentro de un enlace de WhatsApp (wa.me/…?text=…). */
+async function linkInsideWhatsApp(p: Page, name: string, route: 'firmar' | 'recibir'): Promise<string> {
+  const href = await p.getByRole('link', { name }).getAttribute('href');
+  expect(href).toMatch(/^https:\/\/wa\.me\/\d*\?text=/);
+  const text = new URL(href!).searchParams.get('text')!;
+  const m = new RegExp(`https?://\\S+#/${route}\\?d=[A-Za-z0-9_-]+`).exec(text);
+  expect(m, text).not.toBeNull();
+  return m![0];
+}
+
+test('nota de encargo firmada a distancia por WhatsApp', async ({ browser }) => {
+  // El agente prepara la nota y la envía
+  await page.goto('/#/pisos');
+  await page.getByRole('link', { name: /Apartamento con terraza/ }).click();
+  await page.getByRole('link', { name: 'Firmar una nueva nota de encargo' }).click();
+  await page.getByLabel('Porcentaje (%) + IVA').fill('3');
+  await page.getByRole('button', { name: 'Enviar por WhatsApp para que firme a distancia' }).click();
+  await expect(page.getByText('Nota preparada para Ana Pérez Núñez.')).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/12-remota-enviar.png`, fullPage: true });
+  const signLink = await linkInsideWhatsApp(page, 'Abrir WhatsApp', 'firmar');
+
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Esperando firma' })).toBeVisible();
+
+  // El propietario lo abre en su móvil (otro navegador, sin datos de la app)
+  const owner = await browser.newContext({
+    viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2,
+    locale: 'es-ES', timezoneId: 'Europe/Madrid', acceptDownloads: true,
+  });
+  const op = await owner.newPage();
+  const ownerErrors: string[] = [];
+  op.on('pageerror', (e) => ownerErrors.push(e.message));
+  await op.goto(signLink);
+  await expect(op.getByRole('heading', { name: 'Nota de encargo de venta en exclusiva' })).toBeVisible();
+  await expect(op.getByText('en el momento de la firma de la compraventa')).toBeVisible();
+  await expect(op.getByText(/arras/)).toHaveCount(0);
+  await expect(op.getByRole('navigation', { name: 'Menú principal' })).toHaveCount(0);
+  await op.getByText('He leído el documento').click();
+  await sign(op);
+  await op.screenshot({ path: `${SHOTS}/13-remota-propietario-firma.png`, fullPage: true });
+  await op.getByRole('button', { name: 'Firmar', exact: true }).click();
+  await expect(op.getByText('Documento firmado.')).toBeVisible();
+  await op.screenshot({ path: `${SHOTS}/14-remota-propietario-enviar.png`, fullPage: true });
+  const [copia] = await Promise.all([op.waitForEvent('download'), op.getByRole('button', { name: 'Descargar mi copia en PDF' }).click()]);
+  expect(copia.suggestedFilename()).toMatch(/^nota-encargo-ana-perez-nunez-.*\.pdf$/);
+  const returnLink = await linkInsideWhatsApp(op, 'Enviar firma por WhatsApp', 'recibir');
+  expect(returnLink.length).toBeLessThan(6000);
+  expect(ownerErrors).toEqual([]);
+  await owner.close();
+
+  // El agente abre el enlace de vuelta
+  await page.goto(returnLink);
+  await expect(page.getByText('Documento firmado y guardado.')).toBeVisible();
+  await expect(page.getByText('· a distancia')).toBeVisible();
+  await expect(page.getByText('Integridad comprobada')).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Firma de Ana Pérez Núñez' })).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/15-remota-recibida.png`, fullPage: true });
+  const docUrl = page.url();
+
+  // Abrirlo otra vez no duplica
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Esperando firma' })).toHaveCount(0);
+  await page.goto(returnLink);
+  await expect(page).toHaveURL(docUrl.replace('?nuevo=1', '') + '?nuevo=1');
 });
 
 test('escritorio y rutas inexistentes', async () => {

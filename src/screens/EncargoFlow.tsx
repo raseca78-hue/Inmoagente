@@ -2,16 +2,18 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { db } from '../db/db';
-import { agentReady, agentSnapshot, createSignedDocument, getSettings, RepoError } from '../db/repo';
+import { agentReady, agentSnapshot, createRemoteRequest, createSignedDocument, getSettings, RepoError } from '../db/repo';
 import { ErrorBox, TextField } from '../components/Fields';
 import { FeesInput } from '../components/FeesInput';
 import { Loading, NotFound, Screen } from '../components/Layout';
 import { SignStep } from '../components/SignStep';
+import { RemoteSend } from '../components/RemoteSend';
 import { buildEncargo, validateEncargoConditions, type DocumentText, type EncargoConditions } from '../lib/documents';
 import { parseFees, type FeesMode } from '../lib/fees';
 import { addMonths } from '../lib/audit';
 import { centsToInput, parseEurosToCents, parsePositiveNumber } from '../lib/money';
 import { isValidNif } from '../lib/nif';
+import type { RemoteRequest } from '../lib/types';
 
 export default function EncargoFlow() {
   const { id = '' } = useParams();
@@ -27,6 +29,8 @@ export default function EncargoFlow() {
   const [conditions, setConditions] = useState<EncargoConditions | null>(null);
   const [preview, setPreview] = useState<DocumentText | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [remote, setRemote] = useState<RemoteRequest | null>(null);
+  const [busy, setBusy] = useState(false);
 
   if (!data) return <Screen title="Nota de encargo"><Loading /></Screen>;
   const { p, settings } = data;
@@ -52,7 +56,8 @@ export default function EncargoFlow() {
 
   const precioValue = precio ?? centsToInput(p.precioCents);
 
-  const toPreview = () => {
+  /** Comprueba el formulario y devuelve las condiciones, o null (y muestra los errores). */
+  const readConditions = (): EncargoConditions | null => {
     const pr = parseEurosToCents(precioValue, { required: true });
     const fees = parseFees(feeMode, feeValue);
     const m = parsePositiveNumber(meses, { required: true, integer: true, label: 'La duración' });
@@ -65,14 +70,40 @@ export default function EncargoFlow() {
       const problems = validateEncargoConditions(c);
       if (problems.length === 0) {
         setErrors({});
-        setConditions(c);
-        setPreview(buildEncargo(agentSnapshot(settings), p, c, new Date().toISOString()));
-        window.scrollTo(0, 0);
-        return;
+        return c;
       }
       errs.general = problems.join(' ');
     }
     setErrors(errs);
+    return null;
+  };
+
+  const toPreview = () => {
+    const c = readConditions();
+    if (!c) return;
+    setConditions(c);
+    setPreview(buildEncargo(agentSnapshot(settings), p, c, new Date().toISOString()));
+    window.scrollTo(0, 0);
+  };
+
+  const toRemote = async () => {
+    const c = readConditions();
+    if (!c || busy) return;
+    setBusy(true);
+    try {
+      const o = p.propietario;
+      const r = await createRemoteRequest(db, {
+        kind: 'encargo', propertyId: p.id, agente: agentSnapshot(settings),
+        inmueble: { titulo: p.titulo, direccion: p.direccion, localidad: p.localidad, propietario: { nombre: o.nombre, dni: o.dni } },
+        condiciones: c, borrador: !settings.textosRevisados, telefono: o.telefono,
+      });
+      setRemote(r);
+      window.scrollTo(0, 0);
+    } catch (e) {
+      setErrors({ general: e instanceof RepoError ? e.message : 'No se ha podido preparar el envío.' });
+    } finally {
+      setBusy(false);
+    }
   };
 
   const sign = async (png: string): Promise<string | null> => {
@@ -96,6 +127,29 @@ export default function EncargoFlow() {
       return e instanceof RepoError ? e.message : 'No se ha podido guardar el documento. Inténtalo de nuevo.';
     }
   };
+
+  if (remote) {
+    return (
+      <Screen title="Enviar para firmar" back={back}>
+        <div className="alert ok" role="status">Nota preparada para {p.propietario.nombre}.</div>
+        <div className="card">
+          <strong>Cómo funciona</strong>
+          <ol className="small" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 4 }}>
+            <li>Envíale el enlace por WhatsApp.</li>
+            <li>Lo abre en su móvil, lee la nota y firma con el dedo.</li>
+            <li>Pulsa «Enviar firma» y te llega otro enlace por WhatsApp.</li>
+            <li>Abres ese enlace y la nota firmada se guarda en tus documentos.</li>
+          </ol>
+        </div>
+        {!settings.telefono.trim() && (
+          <div className="alert warn">No tienes teléfono en Ajustes: el propietario tendrá que elegir tu chat a mano para devolverte la firma.</div>
+        )}
+        <RemoteSend request={remote} />
+        <p className="muted small">Mientras no firme, la verás en Inicio › «Esperando firma», donde puedes reenviarla o anularla.</p>
+        <Link to={back} className="btn secondary block">Volver al piso</Link>
+      </Screen>
+    );
+  }
 
   if (preview) {
     return (
@@ -122,7 +176,8 @@ export default function EncargoFlow() {
         </fieldset>
         <TextField label="Duración (meses) *" value={meses} onChange={setMeses} error={errors.meses} inputMode="numeric" />
       </div>
-      <button type="button" className="btn primary block" onClick={toPreview}>Ver documento para firmar</button>
+      <button type="button" className="btn primary block" onClick={toPreview}>Firmar ahora en este móvil</button>
+      <button type="button" className="btn secondary block" onClick={toRemote} disabled={busy}>Enviar por WhatsApp para que firme a distancia</button>
     </Screen>
   );
 }

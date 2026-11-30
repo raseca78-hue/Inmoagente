@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.3.0 — 30/11/2026
+- **Firma a distancia por WhatsApp**: la nota de encargo se puede enviar al propietario con un enlace. La lee y firma en su móvil, y devuelve la firma con otro enlace que la guarda en la app del agente. Sin servidor: los datos van dentro del enlace.
+- La app comprueba que el texto firmado es exactamente el enviado (huella SHA-256) y no guarda la misma firma dos veces.
+- En Inicio: «Esperando firma» (reenviar o anular) y «Recibir firma» para pegar un enlace.
+- El PDF indica cuando la firma se hizo a distancia. El propietario puede descargar su copia.
+- **Honorarios**: en la nota de encargo y en la hoja de visita se cobran en el momento de la firma de la compraventa. Se quita la referencia al contrato de arras.
+- Base de datos v3 con migración automática.
+
 ## 0.2.0 — 28/11/2026
 - **Documentación del piso**: adjuntar nota simple, certificado energético, IBI, escritura, recibos de comunidad, planos y más, en PDF o foto (también con la cámara).
 - Lista de documentos imprescindibles con «Tengo» / «Falta».

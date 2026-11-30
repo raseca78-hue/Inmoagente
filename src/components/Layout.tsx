@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { IconBack, IconBuilding, IconHome, IconSettings, IconUsers } from './icons';
 
 export function Screen({ title, back, action, children }: { title: string; back?: string; action?: ReactNode; children: ReactNode }) {
@@ -20,6 +20,9 @@ export function Screen({ title, back, action, children }: { title: string; back?
 }
 
 export function BottomNav() {
+  const { pathname } = useLocation();
+  // El propietario que firma a distancia no debe ver la app del agente.
+  if (pathname.startsWith('/firmar')) return null;
   const cls = ({ isActive }: { isActive: boolean }) => (isActive ? 'active' : '');
   return (
     <nav className="nav" aria-label="Menú principal">

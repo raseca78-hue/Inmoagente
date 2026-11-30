@@ -62,7 +62,7 @@ describe('adjuntos en la base de datos', () => {
     const pid = await saveProperty(db, prop);
     await addAttachment(db, { propertyId: pid, tipo: 'Nota simple', nombre: 'n.pdf', blob: pdf() });
     const backup = await exportAll(db);
-    expect(backup.schema).toBe(2);
+    expect(backup.schema).toBe(3);
     const db2 = newDb();
     await importAll(db2, parseBackup(JSON.stringify(backup)));
     const [a] = await db2.attachments.toArray();
@@ -77,7 +77,7 @@ describe('adjuntos en la base de datos', () => {
     expect(await db3.attachments.count()).toBe(0);
   });
 
-  it('migración: una base de datos de la versión 1 se abre en la 2 sin perder nada', async () => {
+  it('migración: una base de datos de la versión 1 se abre en la actual sin perder nada', async () => {
     const name = `mig-${crypto.randomUUID()}`;
     const v1 = new Dexie(name);
     v1.version(1).stores({
@@ -90,6 +90,6 @@ describe('adjuntos en la base de datos', () => {
     expect((await v2.properties.get('p1'))?.titulo).toBe('Piso');
     await addAttachment(v2, { propertyId: 'p1', tipo: 'Nota simple', nombre: 'n.pdf', blob: pdf() });
     expect(await v2.attachments.count()).toBe(1);
-    expect(v2.verno).toBe(2);
+    expect(v2.verno).toBe(3);
   });
 });

@@ -13,6 +13,8 @@ import BuyerDetail from './screens/BuyerDetail';
 import VisitaFlow from './screens/VisitaFlow';
 import DocumentView from './screens/DocumentView';
 import Settings from './screens/Settings';
+import RemoteSign from './screens/RemoteSign';
+import ReceiveSign from './screens/ReceiveSign';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -41,6 +43,8 @@ export default function App() {
           <Route path="/visitas/nueva" element={<VisitaFlow />} />
           <Route path="/documentos/:id" element={<DocumentView />} />
           <Route path="/ajustes" element={<Settings />} />
+          <Route path="/firmar" element={<RemoteSign />} />
+          <Route path="/recibir" element={<ReceiveSign />} />
           <Route path="*" element={<NotFound what="Esta página" back="/" />} />
         </Routes>
         <BottomNav />
