@@ -2,7 +2,7 @@ import type { InmoDB } from './db';
 import { addMonths, documentHash } from '../lib/audit';
 import { buildEncargo } from '../lib/documents';
 import { textHash, type ReturnLinkData } from '../lib/remote';
-import type { AgentSettings, AgentSnapshot, Attachment, AttachmentType, Buyer, Photo, Property, RemoteRequest, SignedDocument } from '../lib/types';
+import type { AgendaEvent, AgentSettings, AgentSnapshot, Attachment, AttachmentType, Buyer, Photo, Property, RemoteRequest, SignedDocument } from '../lib/types';
 
 export const EMPTY_SETTINGS: AgentSettings = {
   id: 'agent',
@@ -206,8 +206,27 @@ export async function importRemoteSignature(
   return id;
 }
 
+export type AgendaEventInput = Omit<AgendaEvent, 'id' | 'createdAt' | 'updatedAt'>;
+
+export async function saveEvent(db: InmoDB, input: AgendaEventInput, id?: string): Promise<string> {
+  const t = now();
+  if (id) {
+    const existing = await db.eventos.get(id);
+    if (!existing) throw new RepoError('La cita ya no existe.');
+    await db.eventos.put({ ...input, id, createdAt: existing.createdAt, updatedAt: t });
+    return id;
+  }
+  const newId = uuid();
+  await db.eventos.add({ ...input, id: newId, createdAt: t, updatedAt: t });
+  return newId;
+}
+
+export async function deleteEvent(db: InmoDB, id: string): Promise<void> {
+  await db.eventos.delete(id);
+}
+
 export async function eraseAll(db: InmoDB): Promise<void> {
-  await db.transaction('rw', [db.settings, db.properties, db.photos, db.buyers, db.documents, db.attachments, db.solicitudes], async () => {
-    await Promise.all([db.settings.clear(), db.properties.clear(), db.photos.clear(), db.buyers.clear(), db.documents.clear(), db.attachments.clear(), db.solicitudes.clear()]);
+  await db.transaction('rw', [db.settings, db.properties, db.photos, db.buyers, db.documents, db.attachments, db.solicitudes, db.eventos], async () => {
+    await Promise.all([db.settings.clear(), db.properties.clear(), db.photos.clear(), db.buyers.clear(), db.documents.clear(), db.attachments.clear(), db.solicitudes.clear(), db.eventos.clear()]);
   });
 }

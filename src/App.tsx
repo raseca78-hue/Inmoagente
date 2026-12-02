@@ -12,9 +12,13 @@ import BuyerForm from './screens/BuyerForm';
 import BuyerDetail from './screens/BuyerDetail';
 import VisitaFlow from './screens/VisitaFlow';
 import DocumentView from './screens/DocumentView';
+import Agenda from './screens/Agenda';
+import EventForm from './screens/EventForm';
 import Settings from './screens/Settings';
 import RemoteSign from './screens/RemoteSign';
 import ReceiveSign from './screens/ReceiveSign';
+
+import { syncReminders } from './lib/avisos';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -25,6 +29,9 @@ function ScrollToTop() {
 }
 
 export default function App() {
+  useEffect(() => {
+    void syncReminders();
+  }, []);
   return (
     <HashRouter>
       <ScrollToTop />
@@ -42,6 +49,9 @@ export default function App() {
           <Route path="/compradores/:id/editar" element={<BuyerForm />} />
           <Route path="/visitas/nueva" element={<VisitaFlow />} />
           <Route path="/documentos/:id" element={<DocumentView />} />
+          <Route path="/agenda" element={<Agenda />} />
+          <Route path="/agenda/nueva" element={<EventForm />} />
+          <Route path="/agenda/:id/editar" element={<EventForm />} />
           <Route path="/ajustes" element={<Settings />} />
           <Route path="/firmar" element={<RemoteSign />} />
           <Route path="/recibir" element={<ReceiveSign />} />

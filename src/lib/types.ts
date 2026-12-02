@@ -71,6 +71,22 @@ export interface Buyer {
   updatedAt: string;
 }
 
+export type EventKind = 'visita' | 'llamada' | 'firma' | 'otro';
+export const EVENT_KINDS: EventKind[] = ['visita', 'llamada', 'firma', 'otro'];
+
+/** Cita de la agenda. Las visitas firmadas y los vencimientos de encargo salen de los documentos y no se guardan aquí. */
+export interface AgendaEvent {
+  id: string;
+  titulo: string;
+  tipo: EventKind;
+  startsAt: string;
+  notas: string;
+  propertyId?: string;
+  buyerId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export type DocumentKind = 'encargo' | 'visita';
 
 /** Datos del agente congelados en el momento de la firma. */

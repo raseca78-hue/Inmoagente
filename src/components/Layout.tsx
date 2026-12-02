@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { IconBack, IconBuilding, IconHome, IconSettings, IconUsers } from './icons';
+import { IconBack, IconBuilding, IconCalendar, IconHome, IconSettings, IconUsers } from './icons';
 
 export function Screen({ title, back, action, children }: { title: string; back?: string; action?: ReactNode; children: ReactNode }) {
   return (
@@ -28,6 +28,7 @@ export function BottomNav() {
     <nav className="nav" aria-label="Menú principal">
       <NavLink to="/" end className={cls}><IconHome />Inicio</NavLink>
       <NavLink to="/pisos" className={cls}><IconBuilding />Pisos</NavLink>
+      <NavLink to="/agenda" className={cls}><IconCalendar />Agenda</NavLink>
       <NavLink to="/compradores" className={cls}><IconUsers />Compradores</NavLink>
       <NavLink to="/ajustes" className={cls}><IconSettings />Ajustes</NavLink>
     </nav>

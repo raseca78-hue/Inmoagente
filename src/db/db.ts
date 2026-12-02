@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { AgentSettings, Attachment, Buyer, Photo, Property, RemoteRequest, SignedDocument } from '../lib/types';
+import type { AgendaEvent, AgentSettings, Attachment, Buyer, Photo, Property, RemoteRequest, SignedDocument } from '../lib/types';
 
 export class InmoDB extends Dexie {
   settings!: EntityTable<AgentSettings, 'id'>;
@@ -9,6 +9,7 @@ export class InmoDB extends Dexie {
   documents!: EntityTable<SignedDocument, 'id'>;
   attachments!: EntityTable<Attachment, 'id'>;
   solicitudes!: EntityTable<RemoteRequest, 'id'>;
+  eventos!: EntityTable<AgendaEvent, 'id'>;
 
   constructor(name = 'inmoagente') {
     super(name);
@@ -28,9 +29,13 @@ export class InmoDB extends Dexie {
       solicitudes: 'id, propertyId, createdAt',
       documents: 'id, kind, propertyId, buyerId, signedAt, visitAt, solicitudId',
     });
+    // v4: agenda (citas, llamadas, firmas).
+    this.version(4).stores({
+      eventos: 'id, startsAt, propertyId, buyerId',
+    });
   }
 }
 
 export const db = new InmoDB();
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
