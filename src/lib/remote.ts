@@ -9,6 +9,7 @@
  *
  * Los datos van después del «#» del enlace, así que nunca llegan al servidor de la web.
  */
+import { Capacitor } from '@capacitor/core';
 import type { Point } from './signature';
 import type { AgentSnapshot, EncargoProperty, RemoteRequest } from './types';
 import type { DocumentText } from './documents';
@@ -123,7 +124,11 @@ export interface ReturnLinkData {
 }
 
 /** Dirección de la app (sin «#»), válida tanto en GitHub Pages como en local. */
+/** La app nativa no tiene dirección web propia: el propietario firma en la versión web publicada. */
+const WEB_APP_URL = 'https://raseca78-hue.github.io/Inmoagente/';
+
 export function appBaseUrl(): string {
+  if (Capacitor.isNativePlatform()) return WEB_APP_URL;
   return location.origin + location.pathname;
 }
 

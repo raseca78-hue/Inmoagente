@@ -148,6 +148,7 @@ export interface RemoteRequest {
     honorarios: Exclude<Fees, { tipo: 'ninguno' }>;
     exclusiva: boolean;
     meses: number;
+    operacion?: Operation;
   };
   borrador: boolean;
   /** Teléfono del propietario al que se envió. */

@@ -3,7 +3,7 @@
  */
 import { formatCents } from './money';
 import { formatDate, formatDateTime } from './dates';
-import type { AgentSnapshot, Buyer, EncargoProperty, Fees, Property } from './types';
+import type { AgentSnapshot, Buyer, EncargoProperty, Fees, Operation, Property } from './types';
 
 export interface DocumentText {
   titulo: string;
@@ -16,22 +16,27 @@ export interface EncargoConditions {
   honorarios: Exclude<Fees, { tipo: 'ninguno' }>;
   exclusiva: boolean;
   meses: number;
+  /** Alquiler: el precio de salida es la renta mensual. Si falta, es una venta. */
+  operacion?: Operation;
 }
 
 export interface VisitaConditions {
   visitAt: string;
   honorariosComprador: Fees;
   mesesProteccion: number;
+  operacion?: Operation;
 }
 
 export function formatPercent(p: number): string {
   return new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(p) + ' %';
 }
 
-export function feesText(fees: Fees): string {
+export function feesText(fees: Fees, operacion: Operation = 'venta'): string {
   switch (fees.tipo) {
     case 'porcentaje':
-      return `el ${formatPercent(fees.porcentaje)} del precio final de venta, más el IVA correspondiente`;
+      return operacion === 'alquiler'
+        ? `el ${formatPercent(fees.porcentaje)} de la renta de un año del contrato de arrendamiento, más el IVA correspondiente`
+        : `el ${formatPercent(fees.porcentaje)} del precio final de venta, más el IVA correspondiente`;
     case 'fijo':
       return `${formatCents(fees.importeCents)}, más el IVA correspondiente`;
     case 'ninguno':
@@ -69,7 +74,7 @@ function privacyText(a: AgentSnapshot, finalidad: string): string {
 
 export function validateEncargoConditions(c: Partial<EncargoConditions>): string[] {
   const errors: string[] = [];
-  if (!c.precioSalidaCents || c.precioSalidaCents <= 0) errors.push('Indica el precio de salida.');
+  if (!c.precioSalidaCents || c.precioSalidaCents <= 0) errors.push(c.operacion === 'alquiler' ? 'Indica la renta mensual de salida.' : 'Indica el precio de salida.');
   if (!c.honorarios) errors.push('Indica los honorarios.');
   else if (c.honorarios.tipo === 'porcentaje' && !(c.honorarios.porcentaje > 0 && c.honorarios.porcentaje <= 20))
     errors.push('El porcentaje de honorarios debe estar entre 0 y 20 %.');
@@ -92,6 +97,7 @@ export function validateVisitaConditions(c: Partial<VisitaConditions>): string[]
 }
 
 export function buildEncargo(agente: AgentSnapshot, p: EncargoProperty, c: EncargoConditions, signedAtIso: string): DocumentText {
+  if (c.operacion === 'alquiler') return buildEncargoAlquiler(agente, p, c, signedAtIso);
   const o = p.propietario;
   const lugar = agente.localidad.trim() ? `En ${agente.localidad.trim()}, a ${formatDate(signedAtIso)}.` : `Fecha: ${formatDate(signedAtIso)}.`;
   return {
@@ -113,6 +119,7 @@ export function buildEncargo(agente: AgentSnapshot, p: EncargoProperty, c: Encar
 }
 
 export function buildVisita(agente: AgentSnapshot, p: Property, b: Buyer, c: VisitaConditions): DocumentText {
+  if (c.operacion === 'alquiler') return buildVisitaAlquiler(agente, p, b, c);
   const parrafos = [
     `${personWithId(b.nombre, b.dni)}, en adelante EL VISITANTE, declara que el ${formatDateTime(c.visitAt)} ha visitado el inmueble «${p.titulo.trim()}», situado en ${address(p)}, acompañado por ${agentLine(agente)}, en adelante EL AGENTE, que es quien le ha dado a conocer el inmueble.`,
     `EL VISITANTE se compromete a que cualquier oferta, negociación o compra de este inmueble, ya sea directamente o a través de otras personas, se haga con la intervención de EL AGENTE durante los ${c.mesesProteccion} ${c.mesesProteccion === 1 ? 'mes' : 'meses'} siguientes a esta visita.`,
@@ -125,5 +132,43 @@ export function buildVisita(agente: AgentSnapshot, p: Property, b: Buyer, c: Vis
     titulo: 'Hoja de visita',
     firmante: { nombre: b.nombre.trim(), dni: b.dni.trim().toUpperCase() },
     parrafos,
+  };
+}
+
+/** Nota de encargo para buscar inquilino. BORRADOR: revisar con un abogado (LAU y Ley 12/2023 de vivienda). */
+export function buildEncargoAlquiler(agente: AgentSnapshot, p: EncargoProperty, c: EncargoConditions, signedAtIso: string): DocumentText {
+  const o = p.propietario;
+  const lugar = agente.localidad.trim() ? `En ${agente.localidad.trim()}, a ${formatDate(signedAtIso)}.` : `Fecha: ${formatDate(signedAtIso)}.`;
+  return {
+    titulo: c.exclusiva ? 'Nota de encargo de alquiler en exclusiva' : 'Nota de encargo de alquiler',
+    firmante: { nombre: o.nombre.trim(), dni: o.dni.trim().toUpperCase() },
+    parrafos: [
+      lugar,
+      `De una parte, ${personWithId(o.nombre, o.dni)}, en adelante EL PROPIETARIO. De otra parte, ${agentLine(agente)}, en adelante EL AGENTE.`,
+      `1. Objeto. EL PROPIETARIO encarga a EL AGENTE la búsqueda de un arrendatario para el inmueble «${p.titulo.trim()}», situado en ${address(p)}, con una renta mensual de salida de ${formatCents(c.precioSalidaCents)}.`,
+      c.exclusiva
+        ? `2. Exclusiva. El encargo se hace en exclusiva: mientras esté vigente, EL PROPIETARIO no encargará el alquiler a otros intermediarios.`
+        : `2. Sin exclusiva. EL PROPIETARIO puede encargar también el alquiler a otros intermediarios.`,
+      `3. Duración. Este encargo tiene una duración de ${c.meses} ${c.meses === 1 ? 'mes' : 'meses'} desde su firma.`,
+      `4. Honorarios. Los gastos de gestión inmobiliaria y de formalización del contrato corresponden a EL PROPIETARIO como arrendador. Si el alquiler se formaliza con un arrendatario presentado por EL AGENTE, EL PROPIETARIO le abonará ${feesText(c.honorarios, 'alquiler')}, en el momento de la firma del contrato de arrendamiento. EL AGENTE no cobrará honorarios al arrendatario por estos conceptos.`,
+      `5. Documentación. EL PROPIETARIO se compromete a facilitar el certificado de eficiencia energética en vigor y la documentación que sea necesaria para el contrato (título de propiedad, recibo del IBI y datos de la comunidad de propietarios).`,
+      `6. Normativa. EL PROPIETARIO declara conocer la normativa de arrendamientos urbanos y de vivienda aplicable, incluidas, en su caso, las limitaciones de la renta en zonas declaradas de mercado residencial tensionado.`,
+      `7. EL PROPIETARIO declara ser titular del inmueble o estar autorizado para alquilarlo, y autoriza a EL AGENTE a anunciarlo y a enseñarlo a posibles arrendatarios.`,
+      privacyText(agente, 'gestionar este encargo de alquiler'),
+    ],
+  };
+}
+
+/** Hoja de visita de alquiler: el visitante no paga honorarios de gestión. BORRADOR: revisar con un abogado. */
+export function buildVisitaAlquiler(agente: AgentSnapshot, p: Property, b: Buyer, c: VisitaConditions): DocumentText {
+  return {
+    titulo: 'Hoja de visita de alquiler',
+    firmante: { nombre: b.nombre.trim(), dni: b.dni.trim().toUpperCase() },
+    parrafos: [
+      `${personWithId(b.nombre, b.dni)}, en adelante EL VISITANTE, declara que el ${formatDateTime(c.visitAt)} ha visitado el inmueble «${p.titulo.trim()}», situado en ${address(p)}, para su posible alquiler, acompañado por ${agentLine(agente)}, en adelante EL AGENTE, que es quien le ha dado a conocer el inmueble.`,
+      `EL VISITANTE se compromete a que cualquier negociación o contrato de alquiler de este inmueble, ya sea directamente o a través de otras personas, se haga con la intervención de EL AGENTE durante los ${c.mesesProteccion} ${c.mesesProteccion === 1 ? 'mes' : 'meses'} siguientes a esta visita.`,
+      `EL VISITANTE no abonará a EL AGENTE honorarios por la gestión inmobiliaria ni por la formalización del contrato de arrendamiento, que corresponden a EL PROPIETARIO como arrendador.`,
+      privacyText(agente, 'gestionar esta visita y el posible alquiler del inmueble'),
+    ],
   };
 }
