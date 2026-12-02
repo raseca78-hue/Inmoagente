@@ -11,6 +11,7 @@ import { IconPen, IconPlus, IconX } from '../components/icons';
 import { resizeImage } from '../lib/browser';
 import { formatShort } from '../lib/dates';
 import { formatCents } from '../lib/money';
+import { catastroUrl, openLink, REGISTRO_URL } from '../lib/enlaces';
 
 export default function PropertyDetail() {
   const { id = '' } = useParams();
@@ -58,9 +59,14 @@ export default function PropertyDetail() {
   };
 
   const details: [string, string | undefined][] = [
+    ['Operación', p.operacion === 'alquiler' ? 'Alquiler' : 'Venta'],
     ['Tipo', p.tipo],
     ['Dirección', [p.direccion, p.localidad].filter(Boolean).join(', ')],
-    ['Precio', p.precioCents !== undefined ? formatCents(p.precioCents) : undefined],
+    [p.operacion === 'alquiler' ? 'Renta' : 'Precio', p.precioCents !== undefined ? formatCents(p.precioCents) + (p.operacion === 'alquiler' ? ' / mes' : '') : undefined],
+    ['Fianza', p.fianzaCents !== undefined ? formatCents(p.fianzaCents) : undefined],
+    ['Amueblado', p.operacion === 'alquiler' ? (p.amueblado ? 'Sí' : 'No') : undefined],
+    ['Disponible', p.disponibleDesde],
+    ['Ref. catastral', p.refCatastral],
     ['Superficie', p.m2 !== undefined ? `${p.m2.toString().replace('.', ',')} m²` : undefined],
     ['Habitaciones', p.habitaciones?.toString()],
     ['Baños', p.banos?.toString()],
@@ -110,6 +116,13 @@ export default function PropertyDetail() {
           ))}
         </dl>
         {p.descripcion && <p className="small" style={{ whiteSpace: 'pre-line' }}>{p.descripcion}</p>}
+      </section>
+
+      <section className="card" aria-label="Consultas oficiales">
+        <h2>Consultas oficiales</h2>
+        <p className="muted small">{p.refCatastral ? 'Abre la ficha de este inmueble en el Catastro.' : 'Añade la referencia catastral al piso para abrir su ficha directamente.'}</p>
+        <button type="button" className="btn secondary block" onClick={() => openLink(catastroUrl(p.refCatastral))}>Catastro</button>
+        <button type="button" className="btn secondary block" onClick={() => openLink(REGISTRO_URL)}>Registro de la Propiedad (nota simple)</button>
       </section>
 
       <section className="card" aria-label="Propietario">

@@ -1,4 +1,20 @@
 /** Utilidades que dependen del navegador (no se prueban con Vitest; se cubren en E2E). */
+import { Capacitor } from '@capacitor/core';
+import { Directory, Filesystem } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
+
+/** En la app nativa no hay «descargas»: se guarda en caché y se abre la hoja de compartir/guardar de iOS. */
+async function shareNative(blob: Blob, fileName: string): Promise<void> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const { uri } = await Filesystem.writeFile({ path: fileName, data: btoa(bin), directory: Directory.Cache });
+  try {
+    await Share.share({ title: fileName, url: uri });
+  } catch {
+    // El usuario cerró el menú sin elegir nada.
+  }
+}
 
 /** Reduce una foto a `maxSide` px de lado máximo (1600 por defecto) y la guarda como JPEG. */
 export async function resizeImage(file: Blob, maxSide = 1600): Promise<Blob> {
@@ -24,6 +40,10 @@ export async function resizeImage(file: Blob, maxSide = 1600): Promise<Blob> {
 }
 
 export function downloadBlob(blob: Blob, fileName: string) {
+  if (Capacitor.isNativePlatform()) {
+    void shareNative(blob, fileName);
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -59,6 +79,10 @@ export async function requestPersistentStorage() {
 
 /** Abre un archivo (PDF o imagen) en una pestaña nueva para verlo. */
 export function openBlob(blob: Blob) {
+  if (Capacitor.isNativePlatform()) {
+    void shareNative(blob, blob.type === 'application/pdf' ? 'documento.pdf' : 'archivo');
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

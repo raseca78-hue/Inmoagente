@@ -1,7 +1,14 @@
+import { Capacitor } from '@capacitor/core';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 
 /** Aviso de «nueva versión disponible» cuando el service worker descarga una actualización. */
 export function UpdateBar() {
+  // En la app nativa las actualizaciones llegan por la tienda, no por el service worker.
+  if (Capacitor.isNativePlatform()) return null;
+  return <WebUpdateBar />;
+}
+
+function WebUpdateBar() {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,

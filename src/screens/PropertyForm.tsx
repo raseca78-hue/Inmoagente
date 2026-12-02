@@ -7,21 +7,26 @@ import { ErrorBox, SelectField, TextArea, TextField } from '../components/Fields
 import { Loading, NotFound, Screen } from '../components/Layout';
 import { centsToInput, parseEurosToCents, parsePositiveNumber } from '../lib/money';
 import { checkEmail, checkNif, checkPhone, clean, type FieldErrors } from '../lib/validation';
-import { PROPERTY_TYPES, type Property, type PropertyType } from '../lib/types';
+import { checkRefCatastral, normalizeRefCatastral } from '../lib/enlaces';
+import { PROPERTY_TYPES, type Operation, type Property, type PropertyType } from '../lib/types';
 
 interface FormState {
+  operacion: Operation; refCatastral: string; fianza: string; amueblado: boolean; disponibleDesde: string;
   titulo: string; tipo: PropertyType; direccion: string; localidad: string; precio: string; m2: string;
   habitaciones: string; banos: string; descripcion: string;
   ownerNombre: string; ownerDni: string; ownerTelefono: string; ownerEmail: string;
 }
 
 const EMPTY: FormState = {
+  operacion: 'venta', refCatastral: '', fianza: '', amueblado: false, disponibleDesde: '',
   titulo: '', tipo: 'Piso', direccion: '', localidad: '', precio: '', m2: '', habitaciones: '', banos: '', descripcion: '',
   ownerNombre: '', ownerDni: '', ownerTelefono: '', ownerEmail: '',
 };
 
 function fromProperty(p: Property): FormState {
   return {
+    operacion: p.operacion ?? 'venta', refCatastral: p.refCatastral ?? '', fianza: centsToInput(p.fianzaCents),
+    amueblado: p.amueblado ?? false, disponibleDesde: p.disponibleDesde ?? '',
     titulo: p.titulo, tipo: p.tipo, direccion: p.direccion, localidad: p.localidad, precio: centsToInput(p.precioCents),
     m2: p.m2?.toString().replace('.', ',') ?? '', habitaciones: p.habitaciones?.toString() ?? '', banos: p.banos?.toString() ?? '',
     descripcion: p.descripcion, ownerNombre: p.propietario.nombre, ownerDni: p.propietario.dni,
@@ -50,6 +55,8 @@ function PropertyFormInner({ id, initial }: { id?: string; initial: FormState })
     e.preventDefault();
     if (saving) return;
     const precio = parseEurosToCents(f.precio);
+    const fianza = parseEurosToCents(f.fianza);
+    const alquiler = f.operacion === 'alquiler';
     const m2 = parsePositiveNumber(f.m2, { max: 100_000, label: 'La superficie' });
     const hab = parsePositiveNumber(f.habitaciones, { integer: true, max: 50, label: 'Las habitaciones' });
     const banos = parsePositiveNumber(f.banos, { integer: true, max: 50, label: 'Los baños' });
@@ -57,6 +64,8 @@ function PropertyFormInner({ id, initial }: { id?: string; initial: FormState })
       titulo: f.titulo.trim() ? undefined : 'Pon un título (p. ej. «Apartamento con terraza»).',
       direccion: f.direccion.trim() ? undefined : 'Indica la dirección.',
       precio: precio.ok ? undefined : precio.error,
+      fianza: fianza.ok ? undefined : fianza.error,
+      refCatastral: checkRefCatastral(f.refCatastral),
       m2: m2.ok ? undefined : m2.error,
       habitaciones: hab.ok ? undefined : hab.error,
       banos: banos.ok ? undefined : banos.error,
@@ -65,7 +74,7 @@ function PropertyFormInner({ id, initial }: { id?: string; initial: FormState })
       ownerEmail: checkEmail(f.ownerEmail),
     });
     setErrors(errs);
-    if (Object.keys(errs).length > 0 || !precio.ok || !m2.ok || !hab.ok || !banos.ok) {
+    if (Object.keys(errs).length > 0 || !precio.ok || !fianza.ok || !m2.ok || !hab.ok || !banos.ok) {
       setFormError('Revisa los campos marcados.');
       return;
     }
@@ -75,6 +84,9 @@ function PropertyFormInner({ id, initial }: { id?: string; initial: FormState })
       const savedId = await saveProperty(
         db,
         {
+          operacion: f.operacion, refCatastral: normalizeRefCatastral(f.refCatastral) || undefined,
+          fianzaCents: alquiler ? fianza.cents : undefined, amueblado: alquiler ? f.amueblado : undefined,
+          disponibleDesde: alquiler ? f.disponibleDesde || undefined : undefined,
           titulo: f.titulo.trim(), tipo: f.tipo, direccion: f.direccion.trim(), localidad: f.localidad.trim(),
           precioCents: precio.cents, m2: m2.value, habitaciones: hab.value, banos: banos.value, descripcion: f.descripcion.trim(),
           propietario: { nombre: f.ownerNombre.trim(), dni: f.ownerDni.trim().toUpperCase(), telefono: f.ownerTelefono.trim(), email: f.ownerEmail.trim() },
@@ -94,11 +106,25 @@ function PropertyFormInner({ id, initial }: { id?: string; initial: FormState })
         <ErrorBox message={formError} />
         <div className="card">
           <h2>El inmueble</h2>
+          <div className="seg" role="group" aria-label="Operación" style={{ display: 'flex', gap: 8 }}>
+            {(['venta', 'alquiler'] as const).map((o) => (
+              <button key={o} type="button" className={`btn ${f.operacion === o ? 'primary' : 'secondary'}`} style={{ flex: 1 }}
+                aria-pressed={f.operacion === o} onClick={() => set('operacion')(o)}>{o === 'venta' ? 'Venta' : 'Alquiler'}</button>
+            ))}
+          </div>
           <TextField label="Título *" value={f.titulo} onChange={set('titulo')} error={errors.titulo} placeholder="Apartamento con terraza" />
           <SelectField label="Tipo" value={f.tipo} onChange={set('tipo')} options={PROPERTY_TYPES} />
           <TextField label="Dirección *" value={f.direccion} onChange={set('direccion')} error={errors.direccion} autoComplete="street-address" />
           <TextField label="Localidad" value={f.localidad} onChange={set('localidad')} />
-          <TextField label="Precio (€)" value={f.precio} onChange={set('precio')} error={errors.precio} inputMode="decimal" />
+          <TextField label={f.operacion === 'alquiler' ? 'Renta mensual (€)' : 'Precio (€)'} value={f.precio} onChange={set('precio')} error={errors.precio} inputMode="decimal" />
+          {f.operacion === 'alquiler' && (
+            <>
+              <TextField label="Fianza (€)" value={f.fianza} onChange={set('fianza')} error={errors.fianza} inputMode="decimal" />
+              <TextField label="Disponible desde" value={f.disponibleDesde} onChange={set('disponibleDesde')} placeholder="Inmediata, 1 de enero…" />
+              <label className="check"><input type="checkbox" checked={f.amueblado} onChange={(e) => set('amueblado')(e.target.checked)} /> Amueblado</label>
+            </>
+          )}
+          <TextField label="Referencia catastral" value={f.refCatastral} onChange={set('refCatastral')} error={errors.refCatastral} autoCapitalize="characters" autoComplete="off" />
           <div className="grid2">
             <TextField label="m²" value={f.m2} onChange={set('m2')} error={errors.m2} inputMode="decimal" />
             <TextField label="Habitaciones" value={f.habitaciones} onChange={set('habitaciones')} error={errors.habitaciones} inputMode="numeric" />

@@ -40,7 +40,7 @@ export default function Properties() {
                 <span className={encargo ? 'badge ok' : 'badge warn'}>{encargo ? 'Encargo firmado' : 'Sin encargo'}</span>
               </div>
               <span className="muted small">
-                {[p.localidad, p.precioCents !== undefined && formatCents(p.precioCents), p.habitaciones !== undefined && `${p.habitaciones} hab`, p.m2 !== undefined && `${p.m2.toString().replace('.', ',')} m²`]
+                {[p.localidad, p.precioCents !== undefined && formatCents(p.precioCents) + (p.operacion === 'alquiler' ? '/mes' : ''), p.habitaciones !== undefined && `${p.habitaciones} hab`, p.m2 !== undefined && `${p.m2.toString().replace('.', ',')} m²`]
                   .filter(Boolean)
                   .join(' · ')}
               </span>

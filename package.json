@@ -13,6 +13,11 @@
     "check": "npm run lint && npm test && npm run e2e"
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/browser": "^9.0.2",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "jspdf": "^4.2.1",
@@ -21,6 +26,8 @@
     "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",

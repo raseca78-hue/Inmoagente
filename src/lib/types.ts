@@ -23,8 +23,18 @@ export interface Owner {
 export type PropertyType = 'Piso' | 'Apartamento' | 'Casa' | 'Chalet' | 'Ático' | 'Local' | 'Parcela' | 'Otro';
 export const PROPERTY_TYPES: PropertyType[] = ['Piso', 'Apartamento', 'Casa', 'Chalet', 'Ático', 'Local', 'Parcela', 'Otro'];
 
+export type Operation = 'venta' | 'alquiler';
+
 export interface Property {
   id: string;
+  /** Venta o alquiler. Los pisos guardados antes de existir este campo son de venta. */
+  operacion?: Operation;
+  /** Referencia catastral (20 caracteres; la parcela son los 14 primeros). */
+  refCatastral?: string;
+  /** Solo alquiler. */
+  fianzaCents?: number;
+  amueblado?: boolean;
+  disponibleDesde?: string;
   titulo: string;
   tipo: PropertyType;
   direccion: string;
