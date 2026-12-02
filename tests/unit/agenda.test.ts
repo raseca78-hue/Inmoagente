@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildAgenda, madridDay } from '../../src/lib/agenda';
+import { buildAgenda, madridDay, monthGrid } from '../../src/lib/agenda';
 import type { AgendaEvent } from '../../src/lib/types';
 
 const ev = (id: string, startsAt: string): AgendaEvent => ({
@@ -23,5 +23,11 @@ describe('agenda', () => {
   });
   it('agrupa por día de Madrid', () => {
     expect(madridDay('2026-12-03T23:30:00Z')).toBe('2026-12-04');
+  });
+  it('cuadrícula del mes empezando en lunes', () => {
+    const g = monthGrid(2026, 12); // 1 de diciembre de 2026 es martes
+    expect(g.slice(0, 2)).toEqual([null, '2026-12-01']);
+    expect(g.filter(Boolean)).toHaveLength(31);
+    expect(monthGrid(2026, 2).filter(Boolean)).toHaveLength(28);
   });
 });

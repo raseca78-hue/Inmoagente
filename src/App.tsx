@@ -9,6 +9,7 @@ import PropertyDetail from './screens/PropertyDetail';
 import EncargoFlow from './screens/EncargoFlow';
 import Buyers from './screens/Buyers';
 import BuyerForm from './screens/BuyerForm';
+import BuyerImport from './screens/BuyerImport';
 import BuyerDetail from './screens/BuyerDetail';
 import VisitaFlow from './screens/VisitaFlow';
 import DocumentView from './screens/DocumentView';
@@ -44,6 +45,7 @@ export default function App() {
           <Route path="/pisos/:id/editar" element={<PropertyForm />} />
           <Route path="/pisos/:id/encargo" element={<EncargoFlow />} />
           <Route path="/compradores" element={<Buyers />} />
+          <Route path="/compradores/importar" element={<BuyerImport />} />
           <Route path="/compradores/nuevo" element={<BuyerForm />} />
           <Route path="/compradores/:id" element={<BuyerDetail />} />
           <Route path="/compradores/:id/editar" element={<BuyerForm />} />

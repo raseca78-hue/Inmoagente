@@ -11,6 +11,7 @@ import { IconPen, IconPlus, IconX } from '../components/icons';
 import { resizeImage } from '../lib/browser';
 import { formatShort } from '../lib/dates';
 import { formatCents } from '../lib/money';
+import { buyersForProperty, whatsappUrl } from '../lib/match';
 import { catastroUrl, openLink, REGISTRO_URL } from '../lib/enlaces';
 
 export default function PropertyDetail() {
@@ -24,12 +25,13 @@ export default function PropertyDetail() {
     const p = await db.properties.get(id);
     if (!p) return null;
     const [photos, docs] = await Promise.all([listPhotos(db, id), db.documents.where('propertyId').equals(id).sortBy('signedAt')]);
-    return { p, photos, docs: docs.reverse() };
+    const encajan = buyersForProperty(await db.buyers.toArray(), p);
+    return { p, photos, docs: docs.reverse(), encajan };
   }, [id]);
 
   if (data === undefined) return <Screen title="Piso" back="/pisos"><Loading /></Screen>;
   if (data === null) return <NotFound what="El piso" back="/pisos" />;
-  const { p, photos, docs } = data;
+  const { p, photos, docs, encajan } = data;
   const encargo = docs.find((d) => d.kind === 'encargo');
 
   const onFiles = async (files: FileList | null) => {
@@ -137,6 +139,21 @@ export default function PropertyDetail() {
         ) : (
           <p className="muted small">Sin datos del propietario. <Link to={`/pisos/${id}/editar`}>Añadirlos</Link></p>
         )}
+      </section>
+
+      <section className="list" aria-label="Compradores que encajan">
+        <h2>{p.operacion === 'alquiler' ? 'Interesados que encajan' : 'Compradores que encajan'} ({encajan.length})</h2>
+        {encajan.length === 0 && <p className="muted small">Ninguno por ahora. Se cruzan precio, habitaciones y zona con lo que busca cada cliente.</p>}
+        {encajan.map(({ buyer, match }) => {
+          const wa = whatsappUrl(buyer.telefono, `Hola ${buyer.nombre.split(' ')[0]}, ha entrado un inmueble que encaja con lo que buscas: ${p.titulo}${p.localidad ? ` en ${p.localidad}` : ''}. ¿Te lo cuento?`);
+          return (
+            <div key={buyer.id} className="card">
+              <Link to={`/compradores/${buyer.id}`}><strong>{buyer.nombre}</strong></Link>
+              <span className="muted small">{match.motivos.join(' · ')}</span>
+              {wa && <button type="button" className="btn secondary block" onClick={() => openLink(wa)}>Avisar por WhatsApp</button>}
+            </div>
+          );
+        })}
       </section>
 
       <Attachments propertyId={id} />

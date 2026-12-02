@@ -24,7 +24,7 @@ function Inner({ id, existing, props }: { id?: string; existing?: AgendaEvent; p
   const [sp] = useSearchParams();
   const [titulo, setTitulo] = useState(existing?.titulo ?? '');
   const [tipo, setTipo] = useState<EventKind>(existing?.tipo ?? 'visita');
-  const [when, setWhen] = useState(existing ? isoToLocalInput(existing.startsAt) : '');
+  const [when, setWhen] = useState(existing ? isoToLocalInput(existing.startsAt) : sp.get('dia') ? `${sp.get('dia')}T10:00` : '');
   const [notas, setNotas] = useState(existing?.notas ?? '');
   const [propertyId, setPropertyId] = useState(existing?.propertyId ?? sp.get('piso') ?? '');
   const [errors, setErrors] = useState<{ titulo?: string; when?: string }>({});

@@ -8,6 +8,7 @@ import { Loading, NotFound, Screen } from '../components/Layout';
 import { IconPen } from '../components/icons';
 import { formatShort } from '../lib/dates';
 import { formatCents } from '../lib/money';
+import { propertiesForBuyer } from '../lib/match';
 
 export default function BuyerDetail() {
   const { id = '' } = useParams();
@@ -18,12 +19,13 @@ export default function BuyerDetail() {
     if (!b) return null;
     const docs = (await db.documents.where('buyerId').equals(id).sortBy('signedAt')).reverse();
     const props = await db.properties.bulkGet(docs.map((d) => d.propertyId));
-    return { b, docs, titles: new Map(props.filter(Boolean).map((p) => [p!.id, p!.titulo])) };
+    const encajan = propertiesForBuyer(await db.properties.toArray(), b);
+    return { b, docs, encajan, titles: new Map(props.filter(Boolean).map((p) => [p!.id, p!.titulo])) };
   }, [id]);
 
   if (data === undefined) return <Screen title="Comprador" back="/compradores"><Loading /></Screen>;
   if (data === null) return <NotFound what="El comprador" back="/compradores" />;
-  const { b, docs, titles } = data;
+  const { b, docs, titles, encajan } = data;
 
   const remove = async () => {
     if (!window.confirm(`¿Borrar a ${b.nombre}? No se puede deshacer.`)) return;
@@ -50,11 +52,27 @@ export default function BuyerDetail() {
       <section className="card">
         <h2>Qué busca</h2>
         <dl className="kv">
+          <dt>Busca</dt><dd>{b.operacion === 'alquiler' ? 'Alquilar' : 'Comprar'}</dd>
           <dt>Zonas</dt><dd>{b.zonas || '—'}</dd>
           <dt>Habitaciones</dt><dd>{b.habMin !== undefined ? `${b.habMin} o más` : '—'}</dd>
           <dt>Presupuesto</dt><dd>{b.presupuestoMaxCents !== undefined ? `hasta ${formatCents(b.presupuestoMaxCents)}` : '—'}</dd>
         </dl>
         {b.notas && <p className="small" style={{ whiteSpace: 'pre-line' }}>{b.notas}</p>}
+      </section>
+      {b.anuncio && (
+        <section className="card"><h2>Anuncio</h2><p className="small" style={{ overflowWrap: 'anywhere' }}>{b.anuncio}</p></section>
+      )}
+      <section className="list" aria-label="Pisos que encajan">
+        <h2>Pisos que encajan ({encajan.length})</h2>
+        {encajan.length === 0 && <p className="muted small">Ninguno por ahora. Apunta zona, presupuesto o habitaciones para cruzarlo con tus pisos.</p>}
+        {encajan.map(({ property, match }) => (
+          <Link key={property.id} to={`/pisos/${property.id}`} className="card-link">
+            <div className="card">
+              <strong>{property.titulo}</strong>
+              <span className="muted small">{[property.localidad, property.precioCents !== undefined && formatCents(property.precioCents), match.motivos.join(', ')].filter(Boolean).join(' · ')}</span>
+            </div>
+          </Link>
+        ))}
       </section>
       <section className="list" aria-label="Visitas">
         <h2>Visitas firmadas</h2>

@@ -278,7 +278,7 @@ test('flujo completo: ajustes, piso, encargo firmado, comprador, visita firmada'
   await page.getByRole('link', { name: 'Compradores', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Compradores', exact: true })).toBeVisible();
   await page.getByRole('link', { name: /Juan Comprador/ }).click();
-  await expect(page.getByText('Apartamento con terraza')).toBeVisible();
+  await expect(page.getByText('Apartamento con terraza').first()).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/12-comprador.png`, fullPage: true });
 
   // H6: panel

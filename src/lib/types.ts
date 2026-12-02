@@ -59,6 +59,10 @@ export interface Photo {
 
 export interface Buyer {
   id: string;
+  /** Qué busca: comprar («venta») o alquilar. Los compradores anteriores a este campo buscan comprar. */
+  operacion?: Operation;
+  /** Enlace o referencia del anuncio por el que preguntó (p. ej. Idealista). */
+  anuncio?: string;
   nombre: string;
   dni: string;
   telefono: string;
