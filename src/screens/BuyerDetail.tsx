@@ -7,6 +7,7 @@ import { ErrorBox } from '../components/Fields';
 import { Loading, NotFound, Screen } from '../components/Layout';
 import { IconPen } from '../components/icons';
 import { MatchesForBuyer } from '../components/Matches';
+import { ContratosDe } from '../components/ContratosDe';
 import { formatShort } from '../lib/dates';
 import { formatCents } from '../lib/money';
 
@@ -58,6 +59,7 @@ export default function BuyerDetail() {
         {b.notas && <p className="small" style={{ whiteSpace: 'pre-line' }}>{b.notas}</p>}
       </section>
       <MatchesForBuyer buyer={b} />
+      <ContratosDe buyer={b} />
       <section className="list" aria-label="Visitas">
         <h2>Visitas firmadas</h2>
         {docs.length === 0 && <p className="muted">Todavía no ha firmado ninguna hoja de visita.</p>}

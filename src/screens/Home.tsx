@@ -12,6 +12,7 @@ import { formatShort } from '../lib/dates';
 import { IconPlus } from '../components/icons';
 import { expiringEncargos } from '../lib/audit';
 import { MatchesSummary } from '../components/Matches';
+import { ContratoItem } from './Contratos';
 
 export default function Home() {
   const data = useLiveQuery(async () => {
@@ -26,14 +27,15 @@ export default function Home() {
     const recientes = await db.documents.orderBy('signedAt').reverse().limit(5).toArray();
     const vencen = expiringEncargos(await db.documents.where('kind').equals('encargo').toArray(), nowIso);
     const pendientes = (await db.solicitudes.orderBy('createdAt').reverse().toArray());
+    const contratos = await db.contratos.where('estado').equals('firmando').reverse().sortBy('updatedAt');
     const ids = new Set([...proximas, ...recientes, ...vencen.map((v) => v.doc)].map((d) => d.propertyId));
     const props = await db.properties.bulkGet([...ids]);
     const titles = new Map(props.filter(Boolean).map((p) => [p!.id, p!.titulo]));
-    return { settings, pisos, compradores, firmados, proximas, recientes, vencen, pendientes, titles };
+    return { settings, pisos, compradores, firmados, proximas, recientes, vencen, pendientes, titles, contratos };
   });
 
   if (!data) return <Screen title="Inicio"><Loading /></Screen>;
-  const { settings, pisos, compradores, firmados, proximas, recientes, vencen, pendientes, titles } = data;
+  const { settings, pisos, compradores, firmados, proximas, recientes, vencen, pendientes, titles, contratos } = data;
   const name = settings.titular.trim().split(/\s+/)[0];
 
   return (
@@ -45,13 +47,22 @@ export default function Home() {
       )}
       <div className="stats">
         <Link to="/pisos" className="stat"><span className="muted small">Pisos</span><strong>{pisos}</strong></Link>
-        <Link to="/compradores" className="stat"><span className="muted small">Compradores</span><strong>{compradores}</strong></Link>
+        <Link to="/compradores" className="stat"><span className="muted small">Clientes</span><strong>{compradores}</strong></Link>
         <div className="stat"><span className="muted small">Documentos firmados</span><strong>{firmados}</strong></div>
         <div className="stat"><span className="muted small">Próximas visitas</span><strong>{proximas.length}</strong></div>
       </div>
       <MatchesSummary />
       <Link to="/pisos/nuevo" className="btn dark block"><IconPlus />Captar piso nuevo</Link>
       <Link to="/visitas/nueva" className="btn secondary block">Nueva hoja de visita</Link>
+
+      <Link to="/contratos/nuevo" className="btn secondary block">Nuevo contrato</Link>
+
+      {contratos.length > 0 && (
+        <section className="list" aria-label="Contratos esperando firmas">
+          <h2>Contratos esperando firmas</h2>
+          {contratos.map((c) => <ContratoItem key={c.id} c={c} />)}
+        </section>
+      )}
 
       {pendientes.length > 0 && (
         <section className="list" aria-label="Esperando firma">

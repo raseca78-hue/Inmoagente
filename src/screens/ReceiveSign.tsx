@@ -6,6 +6,8 @@ import { Screen } from '../components/Layout';
 import { ErrorBox } from '../components/Fields';
 import { strokesToPng } from '../lib/signature-png';
 import { readReturnLink, RemoteError } from '../lib/remote';
+import { readContratoReturnLink } from '../lib/contrato-remote';
+import { importarFirmaContrato } from '../db/contratos';
 
 /** El agente abre el enlace que le devolvió el propietario: se comprueba la firma y se guarda el documento. */
 export default function ReceiveSign() {
@@ -22,6 +24,14 @@ export default function ReceiveSign() {
     started.current = true;
     (async () => {
       try {
+        const contrato = await readContratoReturnLink(d);
+        if (contrato) {
+          const png = strokesToPng(contrato.strokes);
+          if (!png) throw new RemoteError('La firma recibida está vacía o es demasiado corta.');
+          const r = await importarFirmaContrato(db, contrato, png);
+          navigate(`/contratos/${r.contratoId}?firma=${encodeURIComponent(r.nombre)}`, { replace: true });
+          return;
+        }
         const ret = await readReturnLink(d);
         const png = strokesToPng(ret.strokes);
         if (!png) throw new RemoteError('La firma recibida está vacía o es demasiado corta.');
@@ -48,7 +58,7 @@ export default function ReceiveSign() {
     return (
       <Screen title="Firma recibida">
         <div className="alert warn">
-          No encuentro en esta app la nota que enviaste. Suele pasar cuando el enlace se abre en Safari y usas InmoAgente desde el icono
+          No encuentro en esta app el documento que enviaste. Suele pasar cuando el enlace se abre en Safari y usas InmoAgente desde el icono
           de la pantalla de inicio (son almacenes distintos).
         </div>
         <div className="card">
@@ -60,7 +70,7 @@ export default function ReceiveSign() {
           </ol>
         </div>
         <button type="button" className="btn primary block" onClick={copy}>{copied ? 'Enlace copiado' : 'Copiar enlace'}</button>
-        <p className="muted small">Si anulaste esa nota, la firma ya no se puede guardar: envía una nueva.</p>
+        <p className="muted small">Si anulaste ese envío o cambiaste el documento, la firma ya no se puede guardar: envía uno nuevo.</p>
       </Screen>
     );
   }

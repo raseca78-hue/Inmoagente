@@ -15,6 +15,11 @@ import DocumentView from './screens/DocumentView';
 import Settings from './screens/Settings';
 import RemoteSign from './screens/RemoteSign';
 import ReceiveSign from './screens/ReceiveSign';
+import Contratos, { NuevoContrato } from './screens/Contratos';
+import ContratoEditor from './screens/ContratoEditor';
+import ContratoDetail from './screens/ContratoDetail';
+import ContratoFirmar from './screens/ContratoFirmar';
+import FirmarContrato from './screens/FirmarContrato';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -45,6 +50,12 @@ export default function App() {
           <Route path="/ajustes" element={<Settings />} />
           <Route path="/firmar" element={<RemoteSign />} />
           <Route path="/recibir" element={<ReceiveSign />} />
+          <Route path="/contratos" element={<Contratos />} />
+          <Route path="/contratos/nuevo" element={<NuevoContrato />} />
+          <Route path="/contratos/:id" element={<ContratoDetail />} />
+          <Route path="/contratos/:id/editar" element={<ContratoEditor />} />
+          <Route path="/contratos/:id/firmar/:parteId" element={<ContratoFirmar />} />
+          <Route path="/firmar-contrato" element={<FirmarContrato />} />
           <Route path="*" element={<NotFound what="Esta página" back="/" />} />
         </Routes>
         <BottomNav />

@@ -51,6 +51,17 @@ Como agente quiero ver de un vistazo mi actividad.
 Como agente no quiero perder mis datos.
 - Puedo exportar todo (incluidas fotos y firmas) a un archivo JSON y volver a importarlo. Importar pide confirmación porque sustituye los datos actuales.
 
+### H8. Contratos (v0.5)
+Como agente quiero redactar contratos de alquiler y compraventa y que los firmen todas las partes, en persona o a distancia.
+- Tipos: alquiler de vivienda (LAU), de temporada (uso distinto de vivienda, con causa obligatoria), de local, arras penitenciales (art. 1454 CC) y reserva/oferta de compra con depósito.
+- Dado un piso y/o un cliente, cuando creo el contrato, entonces se rellenan dirección, propietario (arrendador/vendedor) y cliente (arrendatario/comprador). Puedo añadir más personas por parte (máximo 8 en total).
+- Los datos se validan (DNI/NIE/CIF, importes, fechas, garantía ≤ 2 meses en vivienda, arras < precio, causa en temporada).
+- El texto se genera al momento con los datos; puedo editarlo, quitar y añadir párrafos. Si lo edito, deja de regenerarse solo (puedo volver a generarlo).
+- «Preparar para firmar» congela título, texto, partes y datos del agente con una huella SHA-256. Mientras nadie haya firmado puedo volver a borrador (los enlaces dejan de valer).
+- Cada persona firma en el móvil del agente o con su enlace por WhatsApp. La firma que vuelve se guarda solo si su huella coincide con el contrato y la persona enviados; abrir el enlace dos veces no duplica; anular el enlace invalida la firma posterior.
+- Cuando han firmado todos, el contrato queda «Firmado». El PDF lleva todas las firmas y el registro (fecha y hora, en persona o a distancia, teléfono del envío, dispositivo, huellas). La app comprueba las huellas al abrirlo.
+- Un contrato con firmas no se puede borrar ni cambiar, y el piso que lo tiene tampoco se puede borrar.
+
 ## Fuera de alcance (v0.1)
 - Sincronización entre dispositivos, cuentas y varios agentes (Supabase, v0.2).
 - Coincidencias automáticas piso–comprador, ficha comercial PDF, ofertas y cierre.

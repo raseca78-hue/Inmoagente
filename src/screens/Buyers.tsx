@@ -13,7 +13,7 @@ export default function Buyers() {
   const filtered = buyers?.filter((b) => !term || `${b.nombre} ${b.zonas} ${b.telefono}`.toLowerCase().includes(term));
 
   return (
-    <Screen title="Compradores" action={<Link to="/compradores/nuevo" className="icon-btn" aria-label="Añadir comprador"><IconPlus /></Link>}>
+    <Screen title="Clientes" action={<Link to="/compradores/nuevo" className="icon-btn" aria-label="Añadir comprador"><IconPlus /></Link>}>
       {buyers && buyers.length > 0 && (
         <div className="field">
           <label htmlFor="buscar" className="visually-hidden">Buscar comprador</label>

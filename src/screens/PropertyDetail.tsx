@@ -9,6 +9,7 @@ import { BlobImage } from '../components/PhotoThumb';
 import { Attachments } from '../components/Attachments';
 import { MatchesForProperty } from '../components/Matches';
 import { FichaButton } from '../components/FichaButton';
+import { ContratosDe } from '../components/ContratosDe';
 import { IconPen, IconPlus, IconX } from '../components/icons';
 import { resizeImage } from '../lib/browser';
 import { formatShort } from '../lib/dates';
@@ -153,6 +154,7 @@ export default function PropertyDetail() {
       <div className="list">
         <Link to={`/pisos/${id}/encargo`} className="btn primary block">{encargo ? 'Firmar una nueva nota de encargo' : 'Firmar nota de encargo'}</Link>
         <Link to={`/visitas/nueva?piso=${id}`} className="btn secondary block">Nueva hoja de visita</Link>
+        <ContratosDe propertyId={id} />
         <button type="button" className="btn danger block" onClick={remove}>Borrar piso</button>
       </div>
     </Screen>

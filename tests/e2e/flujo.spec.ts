@@ -275,8 +275,8 @@ test('flujo completo: ajustes, piso, encargo firmado, comprador, visita firmada'
   // Persistencia tras recargar y vista del comprador
   await page.reload();
   await expect(page.getByText('Le gusta la terraza')).toBeVisible();
-  await page.getByRole('link', { name: 'Compradores', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Compradores', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Clientes', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Clientes', exact: true })).toBeVisible();
   await page.getByRole('link', { name: /Juan Comprador/ }).click();
   await expect(page.getByRole('region', { name: 'Visitas' }).getByText('Apartamento con terraza')).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/12-comprador.png`, fullPage: true });

@@ -1,3 +1,5 @@
+import type { ContractKind, DatosContrato, Parte } from './contratos';
+
 export interface AgentSettings {
   id: 'agent';
   nombreComercial: string;
@@ -159,4 +161,76 @@ export interface Attachment {
   blob: Blob;
   nota: string;
   createdAt: string;
+}
+
+// ---------- Contratos (v0.5) ----------
+
+/** Quién firma, tal como queda en el contrato preparado para firmar. */
+export interface ParteFinal {
+  id: string;
+  rol: string;
+  nombre: string;
+  dni: string;
+}
+
+/** Contenido congelado al preparar el contrato para firmar: es exactamente lo que firman todas las partes. */
+export interface ContratoFinal {
+  titulo: string;
+  parrafos: string[];
+  partes: ParteFinal[];
+  agente: AgentSnapshot;
+  borrador: boolean;
+  preparadoAt: string;
+  /** SHA-256 de todo lo anterior (ver lib/contrato-hash.ts). */
+  huella: string;
+}
+
+export interface FirmaParte {
+  parteId: string;
+  rol: string;
+  nombre: string;
+  dni: string;
+  signedAt: string;
+  firmaPng: string;
+  dispositivo: string;
+  consentimiento: true;
+  /** Firmado a distancia, en el móvil de la parte, con su propio enlace. */
+  remota: boolean;
+  envioId?: string;
+  enviadoAt?: string;
+  enviadoA?: string;
+  /** Huella del contrato firmado (la de `final`). */
+  huellaContrato: string;
+  /** SHA-256 de esta firma. */
+  huella: string;
+}
+
+/** Enlace enviado a una parte para que firme a distancia. */
+export interface EnvioParte {
+  id: string;
+  parteId: string;
+  at: string;
+  telefono: string;
+}
+
+export type EstadoContrato = 'borrador' | 'firmando' | 'firmado';
+
+export interface Contrato {
+  id: string;
+  kind: ContractKind;
+  propertyId?: string;
+  datos: DatosContrato;
+  partes: Parte[];
+  /** Texto que se puede retocar mientras es borrador. */
+  titulo: string;
+  parrafos: string[];
+  /** El texto se ha cambiado a mano (regenerarlo perdería esos cambios). */
+  textoEditado: boolean;
+  estado: EstadoContrato;
+  final?: ContratoFinal;
+  firmas: FirmaParte[];
+  envios: EnvioParte[];
+  notaPrivada: string;
+  createdAt: string;
+  updatedAt: string;
 }

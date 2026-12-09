@@ -1,5 +1,17 @@
 # Cambios
 
+
+## 0.5.0 — 09/12/2026 · Contratos
+- Nueva pestaña **Contratos**: alquiler de vivienda, de temporada y de local, arras penitenciales y reserva/oferta de compra.
+- Se **rellenan solos** con el piso, su propietario, el cliente y las condiciones (renta, fianza, IRAV, precio, arras, fechas…). El texto se ve al momento y **se puede retocar** cláusula a cláusula.
+- Varias personas por parte (dos compradores, dos inquilinos…).
+- **Preparar para firmar** congela el texto con su huella SHA-256. Cada persona firma **en tu móvil o con su propio enlace por WhatsApp**; su firma vuelve por WhatsApp y la app comprueba que es exactamente el contrato enviado.
+- **PDF** con todas las firmas y el registro de firma (fecha, hora, dispositivo, teléfono del envío y huellas). Quien firma a distancia puede descargar su copia.
+- Mientras nadie haya firmado, el contrato puede volver a borrador. Los contratos con firmas no se borran.
+- Los contratos de cada piso y de cada cliente aparecen en su ficha; los que esperan firmas, en Inicio.
+- «Compradores» pasa a llamarse **Clientes** (también inquilinos).
+- Base de datos v4 con migración automática; la copia de seguridad incluye los contratos.
+
 ## 0.4.0 — 30/11/2026
 - **Coincidencias piso–comprador**: cada piso muestra qué compradores encajan (zona, habitaciones y presupuesto, con hasta un 10 % de margen) y cada comprador qué pisos le encajan. Avisa de los que ya lo han visitado.
 - **Ofrecer por WhatsApp** con el mensaje ya escrito.
