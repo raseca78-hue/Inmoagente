@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { Actividad, AgentSettings, Attachment, Buyer, Contrato, Photo, Property, RemoteRequest, SignedDocument } from '../lib/types';
+import type { Actividad, AgentSettings, Attachment, Buyer, Contrato, Photo, Property, RemoteRequest, SignedDocument, Valoracion } from '../lib/types';
 
 export class InmoDB extends Dexie {
   settings!: EntityTable<AgentSettings, 'id'>;
@@ -11,6 +11,7 @@ export class InmoDB extends Dexie {
   solicitudes!: EntityTable<RemoteRequest, 'id'>;
   contratos!: EntityTable<Contrato, 'id'>;
   actividades!: EntityTable<Actividad, 'id'>;
+  valoraciones!: EntityTable<Valoracion, 'id'>;
 
   constructor(name = 'inmoagente') {
     super(name);
@@ -38,9 +39,13 @@ export class InmoDB extends Dexie {
     this.version(5).stores({
       actividades: 'id, buyerId, propertyId, fecha, [hecho+recordarEl]',
     });
+    // v6: valoración por testigos de cada piso. No cambia los datos existentes.
+    this.version(6).stores({
+      valoraciones: 'id, &propertyId, updatedAt',
+    });
   }
 }
 
 export const db = new InmoDB();
 
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;

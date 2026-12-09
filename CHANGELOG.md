@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.7.0 — 09/12/2026 · Valoración por comparables
+- **Valorar el piso** (en cada piso): venta o alquiler. Botones que abren la búsqueda en Idealista, Fotocasa, pisos.com y Habitaclia ya filtrada por operación, tipo, localidad, habitaciones y metros, y botón para añadir pisos parecidos de tu propia cartera.
+- Metes de 3 a 6 comparables (precio, metros y si son mejores, similares o peores) y la app calcula el precio o la renta recomendada: mediana del €/m² ajustado, con rebaja por negociación y horquilla. Avisa de los comparables muy distintos y no los usa.
+- **Informe en PDF** para enseñar al propietario, y botón para usar el resultado como precio del piso.
+- Base de datos v6; la copia de seguridad incluye las valoraciones.
+
 ## 0.6.0 — 09/12/2026 · Captación y seguimiento
 - **Enlace para propietarios** (en Pisos): lo compartes por WhatsApp, redes o tu web. El propietario rellena los datos de su piso (venta o alquiler) y te llegan por WhatsApp; con un toque das de alta el piso, sin repetirlo si abres el enlace dos veces.
 - **Seguimiento** en cada cliente y cada piso: llamadas, WhatsApp, visitas, reuniones, ofertas y notas, con recordatorio para volver a contactar.

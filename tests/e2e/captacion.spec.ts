@@ -141,3 +141,42 @@ test('seguimiento: apuntar una llamada con recordatorio y verla en «Para hoy»'
   await hoyBox.getByRole('button', { name: 'Mañana' }).click();
   await expect(page.getByTestId('para-hoy')).toHaveCount(0);
 });
+
+test('valoración por comparables: buscar en portales, añadir testigos, resultado y PDF', async () => {
+  await page.getByRole('link', { name: 'Pisos', exact: true }).click();
+  await page.getByText('Casa en Facinas (alquiler)').click();
+  await page.getByRole('link', { name: 'Valorar el piso (comparables)' }).click();
+  await expect(page.getByLabel('Alquiler')).toBeChecked();
+  await expect(page.getByLabel('Metros del piso (m²)')).toHaveValue('120');
+  const idealista = await page.getByRole('link', { name: 'Idealista' }).getAttribute('href');
+  expect(decodeURIComponent(idealista!)).toContain('site:idealista.com alquiler casa Facinas 3 habitaciones 120 m²');
+  const add = page.getByRole('form', { name: 'Añadir comparable' });
+  const testigos: [string, string, string, string][] = [['Idealista, calle Real 3', '700', '110', 'similar'], ['Fotocasa, Facinas centro', '600', '95', 'peor'], ['pisos.com, chalet', '900', '125', 'mejor']];
+  for (const [o, pr, m, c] of testigos) {
+    await add.getByLabel('Enlace o descripción').fill(o);
+    await add.getByLabel('Renta (€/mes)').fill(pr);
+    await add.getByLabel('Metros (m²)').fill(m);
+    await add.getByLabel('Frente a este piso').selectOption(c);
+    await add.getByRole('button', { name: 'Añadir comparable' }).click();
+  }
+  await expect(page.getByTestId('testigo')).toHaveCount(3);
+  // 700/110 = 6,36 · 600/95×1,1 = 6,95 · 900/125×0,9 = 6,48 → mediana 6,48 €/m² × 120 = 777,6 → 780 €/mes
+  await expect(page.getByTestId('valor')).toHaveText('780 €/mes');
+  await shot(page, '55-valoracion');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Informe en PDF para el propietario' }).click()]);
+  expect(dl.suggestedFilename()).toBe('valoracion-casa-en-facinas-alquiler.pdf');
+  const path = `${SHOTS}/valoracion.pdf`;
+  await dl.saveAs(path);
+  try {
+    const txt = execFileSync('pdftotext', [path, '-']).toString();
+    expect(txt).toContain('Valoración orientativa de alquiler');
+    expect(txt).toContain('780 €/mes');
+    expect(txt).toContain('no es una tasación oficial');
+    execFileSync('pdftoppm', ['-r', '60', '-png', '-singlefile', path, `${SHOTS}/56-valoracion-pdf`]);
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
+  }
+  // Queda guardada
+  await page.reload();
+  await expect(page.getByTestId('testigo')).toHaveCount(3);
+});

@@ -71,6 +71,14 @@ Como agente quiero redactar contratos de alquiler y compraventa y que los firmen
 - En Pisos creo un enlace con mis datos y mi teléfono. El propietario lo abre (sin ver la app del agente), indica venta o alquiler, sus datos y los del inmueble, y acepta el tratamiento de datos.
 - Al enviar, se abre WhatsApp con un enlace de vuelta a mi teléfono. Al abrirlo veo la ficha y la doy de alta como piso con su propietario y una nota en el seguimiento. Abrirlo otra vez no lo duplica.
 
+### H11. Valoración por comparables (v0.7)
+- Desde un piso abro «Valorar el piso»: elijo venta o alquiler, los metros (se rellenan del piso) y la rebaja por negociar (5 % en venta, 0 % en alquiler por defecto).
+- Botones que abren la búsqueda en Idealista, Fotocasa, pisos.com y Habitaclia filtrada por operación, tipo, localidad, habitaciones y metros. Los pisos de mi cartera en la misma localidad con precio y metros se pueden añadir con un toque.
+- Cada comparable: origen, precio, metros, habitaciones y si es mejor (−10 %), similar o peor (+10 %).
+- Con 3 o más: valor = mediana del €/m² ajustado × metros (redondeado a 1.000 € en venta y 10 € en alquiler); horquilla = mín.–máx. (percentiles 25–75 con 5 o más). Los que se apartan más de un 35 % de la mediana se marcan y no se usan si quedan 3.
+- Informe en PDF con el resultado, los comparables y el método, indicando que no es una tasación oficial. Puedo usar el resultado como precio del piso. Se guarda una valoración por piso.
+- Fuera de alcance: obtener precios automáticamente de los portales (sin API pública; su API oficial es solo para socios).
+
 ## Fuera de alcance (v0.1)
 - Sincronización entre dispositivos, cuentas y varios agentes (Supabase, v0.2).
 - Coincidencias automáticas piso–comprador, ficha comercial PDF, ofertas y cierre.

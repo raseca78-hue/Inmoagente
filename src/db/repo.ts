@@ -57,13 +57,14 @@ export async function saveProperty(db: InmoDB, input: PropertyInput, id?: string
 }
 
 export async function deleteProperty(db: InmoDB, id: string): Promise<void> {
-  await db.transaction('rw', [db.properties, db.photos, db.documents, db.attachments, db.contratos, db.actividades], async () => {
+  await db.transaction('rw', [db.properties, db.photos, db.documents, db.attachments, db.contratos, db.actividades, db.valoraciones], async () => {
     const docs = await db.documents.where('propertyId').equals(id).count();
     const contratos = (await db.contratos.where('propertyId').equals(id).toArray()).filter((c) => c.firmas.length > 0).length;
     if (docs + contratos > 0) throw new RepoError('Este piso tiene documentos firmados y no se puede borrar: hay que conservarlos como prueba.');
     await db.photos.where('propertyId').equals(id).delete();
     await db.attachments.where('propertyId').equals(id).delete();
     await db.actividades.where('propertyId').equals(id).delete();
+    await db.valoraciones.where('propertyId').equals(id).delete();
     await db.contratos.where('propertyId').equals(id).delete();
     await db.properties.delete(id);
   });
@@ -212,7 +213,7 @@ export async function importRemoteSignature(
 }
 
 export async function eraseAll(db: InmoDB): Promise<void> {
-  await db.transaction('rw', [db.settings, db.properties, db.photos, db.buyers, db.documents, db.attachments, db.solicitudes, db.contratos, db.actividades], async () => {
-    await Promise.all([db.settings.clear(), db.properties.clear(), db.photos.clear(), db.buyers.clear(), db.documents.clear(), db.attachments.clear(), db.solicitudes.clear(), db.contratos.clear(), db.actividades.clear()]);
+  await db.transaction('rw', [db.settings, db.properties, db.photos, db.buyers, db.documents, db.attachments, db.solicitudes, db.contratos, db.actividades, db.valoraciones], async () => {
+    await Promise.all([db.settings.clear(), db.properties.clear(), db.photos.clear(), db.buyers.clear(), db.documents.clear(), db.attachments.clear(), db.solicitudes.clear(), db.contratos.clear(), db.actividades.clear(), db.valoraciones.clear()]);
   });
 }

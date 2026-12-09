@@ -22,6 +22,7 @@ import ContratoFirmar from './screens/ContratoFirmar';
 import FirmarContrato from './screens/FirmarContrato';
 import Captar from './screens/Captar';
 import RecibirPiso from './screens/RecibirPiso';
+import ValoracionScreen from './screens/ValoracionScreen';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -43,6 +44,7 @@ export default function App() {
           <Route path="/pisos/:id" element={<PropertyDetail />} />
           <Route path="/pisos/:id/editar" element={<PropertyForm />} />
           <Route path="/pisos/:id/encargo" element={<EncargoFlow />} />
+          <Route path="/pisos/:id/valoracion" element={<ValoracionScreen />} />
           <Route path="/compradores" element={<Buyers />} />
           <Route path="/compradores/nuevo" element={<BuyerForm />} />
           <Route path="/compradores/:id" element={<BuyerDetail />} />

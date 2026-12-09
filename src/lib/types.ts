@@ -265,3 +265,31 @@ export interface Actividad {
   hecho: 0 | 1;
   createdAt: string;
 }
+
+// ---------- Valoración (v0.7) ----------
+/** Un inmueble parecido con su precio, para comparar. */
+export interface Testigo {
+  id: string;
+  /** Dónde se ha visto: enlace del anuncio o texto («Idealista, calle Real 3»). */
+  origen: string;
+  precioCents: number;
+  m2: number;
+  habitaciones?: number;
+  /** Cómo es frente al piso que se valora: si es mejor, su precio se ajusta a la baja, y al revés. */
+  comparado: 'peor' | 'similar' | 'mejor';
+  /** Uno de los pisos de la propia cartera. */
+  propertyId?: string;
+}
+
+export interface Valoracion {
+  id: string;
+  propertyId: string;
+  operacion: 'venta' | 'alquiler';
+  m2: number;
+  testigos: Testigo[];
+  /** Rebaja sobre los precios de anuncio (lo que suele bajar al negociar), en %. */
+  descuentoPct: number;
+  notas: string;
+  createdAt: string;
+  updatedAt: string;
+}

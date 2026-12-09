@@ -1,6 +1,6 @@
 import type { InmoDB } from './db';
 import { SCHEMA_VERSION } from './db';
-import type { Actividad, AgentSettings, Attachment, Buyer, Contrato, Photo, Property, SignedDocument } from '../lib/types';
+import type { Actividad, AgentSettings, Attachment, Buyer, Contrato, Photo, Property, SignedDocument, Valoracion } from '../lib/types';
 
 interface PhotoJson extends Omit<Photo, 'blob'> {
   dataUrl: string;
@@ -25,6 +25,8 @@ export interface BackupFile {
   contratos?: Contrato[];
   /** Desde la versión 5. */
   actividades?: Actividad[];
+  /** Desde la versión 6. */
+  valoraciones?: Valoracion[];
 }
 
 export async function blobToDataUrl(blob: Blob): Promise<string> {
@@ -45,7 +47,7 @@ export function dataUrlToBlob(dataUrl: string): Blob {
 }
 
 export async function exportAll(db: InmoDB): Promise<BackupFile> {
-  const [settings, properties, buyers, documents, photos, attachments, contratos, actividades] = await Promise.all([
+  const [settings, properties, buyers, documents, photos, attachments, contratos, actividades, valoraciones] = await Promise.all([
     db.settings.get('agent'),
     db.properties.toArray(),
     db.buyers.toArray(),
@@ -54,6 +56,7 @@ export async function exportAll(db: InmoDB): Promise<BackupFile> {
     db.attachments.toArray(),
     db.contratos.toArray(),
     db.actividades.toArray(),
+    db.valoraciones.toArray(),
   ]);
   return {
     app: 'inmoagente',
@@ -67,6 +70,7 @@ export async function exportAll(db: InmoDB): Promise<BackupFile> {
     attachments: await Promise.all(attachments.map(async ({ blob, ...rest }) => ({ ...rest, dataUrl: await blobToDataUrl(blob) }))),
     contratos,
     actividades,
+    valoraciones,
   };
 }
 
@@ -89,6 +93,8 @@ export function parseBackup(text: string): BackupFile {
   if (d.attachments !== undefined && !Array.isArray(d.attachments)) throw new BackupError('La copia está incompleta o dañada.');
   if (d.contratos !== undefined && (!Array.isArray(d.contratos) || !d.contratos.every((c) => c && typeof c.id === 'string' && Array.isArray(c.partes) && Array.isArray(c.firmas))))
     throw new BackupError('La copia está incompleta o dañada.');
+  if (d.valoraciones !== undefined && (!Array.isArray(d.valoraciones) || !d.valoraciones.every((v) => v && typeof v.id === 'string' && typeof v.propertyId === 'string' && Array.isArray(v.testigos))))
+    throw new BackupError('La copia está incompleta o dañada.');
   if (d.actividades !== undefined && (!Array.isArray(d.actividades) || !d.actividades.every((a) => a && typeof a.id === 'string' && typeof a.fecha === 'string')))
     throw new BackupError('La copia está incompleta o dañada.');
   return d as BackupFile;
@@ -98,8 +104,8 @@ export function parseBackup(text: string): BackupFile {
 export async function importAll(db: InmoDB, backup: BackupFile): Promise<void> {
   const photos: Photo[] = backup.photos.map(({ dataUrl, ...rest }) => ({ ...rest, blob: dataUrlToBlob(dataUrl) }));
   const attachments: Attachment[] = (backup.attachments ?? []).map(({ dataUrl, ...rest }) => ({ ...rest, blob: dataUrlToBlob(dataUrl) }));
-  await db.transaction('rw', [db.settings, db.properties, db.photos, db.buyers, db.documents, db.attachments, db.contratos, db.actividades], async () => {
-    await Promise.all([db.settings.clear(), db.properties.clear(), db.photos.clear(), db.buyers.clear(), db.documents.clear(), db.attachments.clear(), db.contratos.clear(), db.actividades.clear()]);
+  await db.transaction('rw', [db.settings, db.properties, db.photos, db.buyers, db.documents, db.attachments, db.contratos, db.actividades, db.valoraciones], async () => {
+    await Promise.all([db.settings.clear(), db.properties.clear(), db.photos.clear(), db.buyers.clear(), db.documents.clear(), db.attachments.clear(), db.contratos.clear(), db.actividades.clear(), db.valoraciones.clear()]);
     if (backup.settings) await db.settings.put(backup.settings);
     await db.properties.bulkPut(backup.properties);
     await db.buyers.bulkPut(backup.buyers);
@@ -108,5 +114,6 @@ export async function importAll(db: InmoDB, backup: BackupFile): Promise<void> {
     await db.attachments.bulkPut(attachments);
     await db.contratos.bulkPut(backup.contratos ?? []);
     await db.actividades.bulkPut(backup.actividades ?? []);
+    await db.valoraciones.bulkPut(backup.valoraciones ?? []);
   });
 }

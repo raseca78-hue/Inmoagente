@@ -155,6 +155,7 @@ export default function PropertyDetail() {
       <div className="list">
         <Link to={`/pisos/${id}/encargo`} className="btn primary block">{encargo ? 'Firmar una nueva nota de encargo' : 'Firmar nota de encargo'}</Link>
         <Link to={`/visitas/nueva?piso=${id}`} className="btn secondary block">Nueva hoja de visita</Link>
+        <Link to={`/pisos/${id}/valoracion`} className="btn secondary block">Valorar el piso (comparables)</Link>
         <ContratosDe propertyId={id} />
         <Seguimiento propertyId={id} />
         <button type="button" className="btn danger block" onClick={remove}>Borrar piso</button>
