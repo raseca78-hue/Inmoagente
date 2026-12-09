@@ -48,7 +48,7 @@ export async function saveProperty(db: InmoDB, input: PropertyInput, id?: string
   if (id) {
     const existing = await db.properties.get(id);
     if (!existing) throw new RepoError('El piso ya no existe.');
-    await db.properties.put({ ...input, id, createdAt: existing.createdAt, updatedAt: t });
+    await db.properties.put({ ...existing, ...input, id, createdAt: existing.createdAt, updatedAt: t });
     return id;
   }
   const newId = uuid();
@@ -57,12 +57,14 @@ export async function saveProperty(db: InmoDB, input: PropertyInput, id?: string
 }
 
 export async function deleteProperty(db: InmoDB, id: string): Promise<void> {
-  await db.transaction('rw', [db.properties, db.photos, db.documents, db.attachments, db.contratos], async () => {
+  await db.transaction('rw', [db.properties, db.photos, db.documents, db.attachments, db.contratos, db.actividades], async () => {
     const docs = await db.documents.where('propertyId').equals(id).count();
     const contratos = (await db.contratos.where('propertyId').equals(id).toArray()).filter((c) => c.firmas.length > 0).length;
     if (docs + contratos > 0) throw new RepoError('Este piso tiene documentos firmados y no se puede borrar: hay que conservarlos como prueba.');
     await db.photos.where('propertyId').equals(id).delete();
     await db.attachments.where('propertyId').equals(id).delete();
+    await db.actividades.where('propertyId').equals(id).delete();
+    await db.contratos.where('propertyId').equals(id).delete();
     await db.properties.delete(id);
   });
 }
@@ -138,9 +140,10 @@ export async function saveBuyer(db: InmoDB, input: BuyerInput, id?: string): Pro
 }
 
 export async function deleteBuyer(db: InmoDB, id: string): Promise<void> {
-  await db.transaction('rw', db.buyers, db.documents, async () => {
+  await db.transaction('rw', db.buyers, db.documents, db.actividades, async () => {
     const docs = await db.documents.where('buyerId').equals(id).count();
     if (docs > 0) throw new RepoError('Este comprador tiene hojas de visita firmadas y no se puede borrar: hay que conservarlas como prueba.');
+    await db.actividades.where('buyerId').equals(id).delete();
     await db.buyers.delete(id);
   });
 }
@@ -209,7 +212,7 @@ export async function importRemoteSignature(
 }
 
 export async function eraseAll(db: InmoDB): Promise<void> {
-  await db.transaction('rw', [db.settings, db.properties, db.photos, db.buyers, db.documents, db.attachments, db.solicitudes, db.contratos], async () => {
-    await Promise.all([db.settings.clear(), db.properties.clear(), db.photos.clear(), db.buyers.clear(), db.documents.clear(), db.attachments.clear(), db.solicitudes.clear(), db.contratos.clear()]);
+  await db.transaction('rw', [db.settings, db.properties, db.photos, db.buyers, db.documents, db.attachments, db.solicitudes, db.contratos, db.actividades], async () => {
+    await Promise.all([db.settings.clear(), db.properties.clear(), db.photos.clear(), db.buyers.clear(), db.documents.clear(), db.attachments.clear(), db.solicitudes.clear(), db.contratos.clear(), db.actividades.clear()]);
   });
 }

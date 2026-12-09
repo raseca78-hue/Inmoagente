@@ -20,6 +20,8 @@ import ContratoEditor from './screens/ContratoEditor';
 import ContratoDetail from './screens/ContratoDetail';
 import ContratoFirmar from './screens/ContratoFirmar';
 import FirmarContrato from './screens/FirmarContrato';
+import Captar from './screens/Captar';
+import RecibirPiso from './screens/RecibirPiso';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -56,6 +58,8 @@ export default function App() {
           <Route path="/contratos/:id/editar" element={<ContratoEditor />} />
           <Route path="/contratos/:id/firmar/:parteId" element={<ContratoFirmar />} />
           <Route path="/firmar-contrato" element={<FirmarContrato />} />
+          <Route path="/captar" element={<Captar />} />
+          <Route path="/recibir-piso" element={<RecibirPiso />} />
           <Route path="*" element={<NotFound what="Esta página" back="/" />} />
         </Routes>
         <BottomNav />

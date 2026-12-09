@@ -5,6 +5,7 @@ import { Loading, Screen } from '../components/Layout';
 import { BlobImage } from '../components/PhotoThumb';
 import { IconPlus } from '../components/icons';
 import { formatCents } from '../lib/money';
+import { EnlaceCaptacion } from '../components/EnlaceCaptacion';
 
 export default function Properties() {
   const rows = useLiveQuery(async () => {
@@ -23,6 +24,7 @@ export default function Properties() {
       title="Pisos"
       action={<Link to="/pisos/nuevo" className="icon-btn" aria-label="Captar piso nuevo"><IconPlus /></Link>}
     >
+      <EnlaceCaptacion />
       {!rows && <Loading />}
       {rows && rows.length === 0 && (
         <div className="empty">

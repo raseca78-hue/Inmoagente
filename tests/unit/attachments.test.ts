@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import Dexie from 'dexie';
-import { InmoDB } from '../../src/db/db';
+import { InmoDB, SCHEMA_VERSION } from '../../src/db/db';
 import { addAttachment, checkAttachmentFile, deleteAttachment, deleteProperty, listAttachments, missingRequired, RepoError, saveProperty } from '../../src/db/repo';
 import { exportAll, importAll, parseBackup } from '../../src/db/backup';
 import { REQUIRED_ATTACHMENTS } from '../../src/lib/types';
@@ -62,7 +62,7 @@ describe('adjuntos en la base de datos', () => {
     const pid = await saveProperty(db, prop);
     await addAttachment(db, { propertyId: pid, tipo: 'Nota simple', nombre: 'n.pdf', blob: pdf() });
     const backup = await exportAll(db);
-    expect(backup.schema).toBe(4);
+    expect(backup.schema).toBe(SCHEMA_VERSION);
     const db2 = newDb();
     await importAll(db2, parseBackup(JSON.stringify(backup)));
     const [a] = await db2.attachments.toArray();
@@ -90,6 +90,6 @@ describe('adjuntos en la base de datos', () => {
     expect((await v2.properties.get('p1'))?.titulo).toBe('Piso');
     await addAttachment(v2, { propertyId: 'p1', tipo: 'Nota simple', nombre: 'n.pdf', blob: pdf() });
     expect(await v2.attachments.count()).toBe(1);
-    expect(v2.verno).toBe(4);
+    expect(v2.verno).toBe(SCHEMA_VERSION);
   });
 });

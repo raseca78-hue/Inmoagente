@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.6.0 — 09/12/2026 · Captación y seguimiento
+- **Enlace para propietarios** (en Pisos): lo compartes por WhatsApp, redes o tu web. El propietario rellena los datos de su piso (venta o alquiler) y te llegan por WhatsApp; con un toque das de alta el piso, sin repetirlo si abres el enlace dos veces.
+- **Seguimiento** en cada cliente y cada piso: llamadas, WhatsApp, visitas, reuniones, ofertas y notas, con recordatorio para volver a contactar.
+- **Para hoy** en Inicio: a quién llamar hoy (y lo atrasado), con botones de llamar, WhatsApp, hecho y pasar a mañana.
+- Base de datos v5 con migración automática; la copia de seguridad incluye el seguimiento.
+
 
 ## 0.5.0 — 09/12/2026 · Contratos
 - Nueva pestaña **Contratos**: alquiler de vivienda, de temporada y de local, arras penitenciales y reserva/oferta de compra.

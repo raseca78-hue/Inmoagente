@@ -20,6 +20,18 @@ const shortFmt = new Intl.DateTimeFormat('es-ES', {
 
 export const formatDate = (iso: string) => dateFmt.format(new Date(iso));
 export const formatDateTime = (iso: string) => dateTimeFmt.format(new Date(iso)).replace(',', ' a las');
+/** Día de hoy (o de `now`) en Madrid: «2026-12-09». */
+export function todayMadrid(now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+}
+
+/** Suma días a una fecha AAAA-MM-DD. */
+export function addDays(ymd: string, days: number): string {
+  const d = new Date(`${ymd}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
 export const formatShort = (iso: string) => shortFmt.format(new Date(iso));
 
 /** Hora local de Madrid de un ISO → valor para <input type="datetime-local"> ("2026-11-28T17:00"). */
@@ -65,4 +77,13 @@ function madridOffsetMinutes(utcMs: number): number {
   const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
   const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'));
   return Math.round((asUtc - utcMs) / 60_000);
+}
+
+const fmtDayShort = new Intl.DateTimeFormat('es-ES', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+/** «hoy», «mañana», «ayer» o «lun, 14 dic». */
+export function diaText(ymd: string, hoy = todayMadrid()): string {
+  if (ymd === hoy) return 'hoy';
+  if (ymd === addDays(hoy, 1)) return 'mañana';
+  if (ymd === addDays(hoy, -1)) return 'ayer';
+  return fmtDayShort.format(new Date(`${ymd}T12:00:00Z`));
 }

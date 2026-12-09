@@ -13,6 +13,7 @@ import { IconPlus } from '../components/icons';
 import { expiringEncargos } from '../lib/audit';
 import { MatchesSummary } from '../components/Matches';
 import { ContratoItem } from './Contratos';
+import { ParaHoy } from '../components/Seguimiento';
 
 export default function Home() {
   const data = useLiveQuery(async () => {
@@ -51,6 +52,7 @@ export default function Home() {
         <div className="stat"><span className="muted small">Documentos firmados</span><strong>{firmados}</strong></div>
         <div className="stat"><span className="muted small">Próximas visitas</span><strong>{proximas.length}</strong></div>
       </div>
+      <ParaHoy />
       <MatchesSummary />
       <Link to="/pisos/nuevo" className="btn dark block"><IconPlus />Captar piso nuevo</Link>
       <Link to="/visitas/nueva" className="btn secondary block">Nueva hoja de visita</Link>
@@ -157,15 +159,19 @@ function ReceiveBox() {
   const [error, setError] = useState<string | null>(null);
   const go = () => {
     const link = extractLinkData(text);
-    if (!link || link.route === 'firmar') {
-      setError('Pega el enlace que te ha devuelto el propietario después de firmar.');
+    if (link?.route === 'recibir-piso') {
+      navigate(`/recibir-piso?d=${link.d}`);
+      return;
+    }
+    if (!link || (link.route !== 'recibir' && link.route !== null)) {
+      setError('Pega el enlace que te han devuelto por WhatsApp (una firma o los datos de un piso).');
       return;
     }
     navigate(`/recibir?d=${link.d}`);
   };
   return (
     <details className="card">
-      <summary><strong>Recibir firma</strong> <span className="muted small">· pegar enlace del propietario</span></summary>
+      <summary><strong>Recibir firma o piso</strong> <span className="muted small">· pegar enlace recibido</span></summary>
       <div className="field">
         <label htmlFor="recibir">Enlace recibido por WhatsApp</label>
         <textarea id="recibir" rows={3} value={text} onChange={(e) => { setText(e.target.value); setError(null); }} />

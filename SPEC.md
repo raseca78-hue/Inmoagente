@@ -62,6 +62,15 @@ Como agente quiero redactar contratos de alquiler y compraventa y que los firmen
 - Cuando han firmado todos, el contrato queda «Firmado». El PDF lleva todas las firmas y el registro (fecha y hora, en persona o a distancia, teléfono del envío, dispositivo, huellas). La app comprueba las huellas al abrirlo.
 - Un contrato con firmas no se puede borrar ni cambiar, y el piso que lo tiene tampoco se puede borrar.
 
+### H9. Seguimiento de contactos (v0.6)
+- En cada cliente y piso puedo apuntar llamada, WhatsApp, visita, reunión, oferta o nota, con texto y, si quiero, un recordatorio (mañana, en 3 días, en una semana u otro día) y qué hay que hacer.
+- Inicio muestra «Para hoy»: recordatorios de hoy y atrasados, con llamar, WhatsApp, «Hecho» y «Mañana».
+- Al borrar un cliente o un piso se borra su historial. La copia de seguridad lo incluye.
+
+### H10. Captación por enlace (v0.6)
+- En Pisos creo un enlace con mis datos y mi teléfono. El propietario lo abre (sin ver la app del agente), indica venta o alquiler, sus datos y los del inmueble, y acepta el tratamiento de datos.
+- Al enviar, se abre WhatsApp con un enlace de vuelta a mi teléfono. Al abrirlo veo la ficha y la doy de alta como piso con su propietario y una nota en el seguimiento. Abrirlo otra vez no lo duplica.
+
 ## Fuera de alcance (v0.1)
 - Sincronización entre dispositivos, cuentas y varios agentes (Supabase, v0.2).
 - Coincidencias automáticas piso–comprador, ficha comercial PDF, ofertas y cierre.

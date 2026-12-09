@@ -22,14 +22,14 @@ export function Screen({ title, back, action, children }: { title: string; back?
 export function BottomNav() {
   const { pathname } = useLocation();
   // El propietario que firma a distancia no debe ver la app del agente.
-  if (pathname.startsWith('/firmar')) return null;
+  if (pathname.startsWith('/firmar') || pathname.startsWith('/captar')) return null;
   const cls = ({ isActive }: { isActive: boolean }) => (isActive ? 'active' : '');
   return (
     <nav className="nav" aria-label="Menú principal">
       <NavLink to="/" end className={cls}><IconHome />Inicio</NavLink>
       <NavLink to="/pisos" className={cls}><IconBuilding />Pisos</NavLink>
       <NavLink to="/compradores" className={cls}><IconUsers />Clientes</NavLink>
-      <NavLink to="/contratos" className={cls}><IconPen />Contratos</NavLink>
+      <NavLink to="/contratos" className={cls}><IconPen size={22} />Contratos</NavLink>
       <NavLink to="/ajustes" className={cls}><IconSettings />Ajustes</NavLink>
     </nav>
   );

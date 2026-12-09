@@ -170,10 +170,12 @@ export async function readReturnLink(d: string): Promise<ReturnLinkData> {
 }
 
 /** Saca el parámetro «d» de un enlace pegado (o devuelve el texto tal cual si ya es el dato). */
-export function extractLinkData(text: string): { route: 'firmar' | 'recibir' | null; d: string } | null {
+export type LinkRoute = 'firmar' | 'firmar-contrato' | 'recibir' | 'recibir-piso' | 'captar';
+
+export function extractLinkData(text: string): { route: LinkRoute | null; d: string } | null {
   const t = text.trim();
-  const m = /#\/(firmar|recibir)\?(?:.*&)?d=([A-Za-z0-9_-]+)/.exec(t);
-  if (m) return { route: m[1] as 'firmar' | 'recibir', d: m[2] };
+  const m = /#\/(firmar-contrato|firmar|recibir-piso|recibir|captar)\?(?:[^\s#]*&)?d=([A-Za-z0-9_-]+)/.exec(t);
+  if (m) return { route: m[1] as LinkRoute, d: m[2] };
   if (/^[A-Za-z0-9_-]{40,}$/.test(t)) return { route: null, d: t };
   return null;
 }

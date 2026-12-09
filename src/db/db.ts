@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { AgentSettings, Attachment, Buyer, Contrato, Photo, Property, RemoteRequest, SignedDocument } from '../lib/types';
+import type { Actividad, AgentSettings, Attachment, Buyer, Contrato, Photo, Property, RemoteRequest, SignedDocument } from '../lib/types';
 
 export class InmoDB extends Dexie {
   settings!: EntityTable<AgentSettings, 'id'>;
@@ -10,6 +10,7 @@ export class InmoDB extends Dexie {
   attachments!: EntityTable<Attachment, 'id'>;
   solicitudes!: EntityTable<RemoteRequest, 'id'>;
   contratos!: EntityTable<Contrato, 'id'>;
+  actividades!: EntityTable<Actividad, 'id'>;
 
   constructor(name = 'inmoagente') {
     super(name);
@@ -33,9 +34,13 @@ export class InmoDB extends Dexie {
     this.version(4).stores({
       contratos: 'id, kind, propertyId, estado, updatedAt',
     });
+    // v5: seguimiento de contactos (llamadas, visitas, ofertas…) con recordatorios. No cambia los datos existentes.
+    this.version(5).stores({
+      actividades: 'id, buyerId, propertyId, fecha, [hecho+recordarEl]',
+    });
   }
 }
 
 export const db = new InmoDB();
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;

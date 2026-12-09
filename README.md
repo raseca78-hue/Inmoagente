@@ -2,7 +2,7 @@
 
 App para el agente inmobiliario independiente: pisos con fotos, compradores, **nota de encargo** y **hoja de visita** firmadas con el dedo en el móvil, y PDF de cada documento listo para enviar por WhatsApp o correo.
 
-Versión 0.5. Primer usuario: RSC Inmobiliaria.
+Versión 0.6. Primer usuario: RSC Inmobiliaria.
 
 ## Qué hace
 - **Pisos**: alta con datos, propietario y fotos (se reducen a 1600 px para no llenar el móvil).
@@ -16,6 +16,8 @@ Versión 0.5. Primer usuario: RSC Inmobiliaria.
 - **PDF** con cabecera del agente, texto firmado, firmas y un **registro de firma**: fecha y hora, dispositivo e **huella SHA-256**.
 - **Integridad**: la app comprueba la huella cada vez que abres un documento y avisa si alguien lo ha alterado.
 - **Contratos** (v0.5): alquiler de vivienda, temporada y local, arras penitenciales y reserva/oferta de compra. Se rellenan con los datos del piso y de las partes, el texto se puede retocar y cada persona firma en tu móvil o con su propio enlace por WhatsApp. PDF con todas las firmas y el registro.
+- **Enlace para propietarios** (v0.6): el propietario te manda los datos de su piso desde su móvil y lo das de alta con un toque.
+- **Seguimiento** (v0.6): historial de llamadas, visitas y ofertas de cada cliente y piso, con recordatorios y lista «Para hoy» en Inicio.
 - **Panel**: totales, próximas visitas, últimos documentos y **encargos que vencen** en 30 días.
 - **Copia de seguridad**: exportar e importar todo (fotos y firmas incluidas) en un archivo.
 - Funciona **sin conexión** y se instala en el iPhone («Compartir › Añadir a pantalla de inicio»).

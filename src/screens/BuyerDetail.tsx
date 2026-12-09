@@ -8,6 +8,7 @@ import { Loading, NotFound, Screen } from '../components/Layout';
 import { IconPen } from '../components/icons';
 import { MatchesForBuyer } from '../components/Matches';
 import { ContratosDe } from '../components/ContratosDe';
+import { Seguimiento } from '../components/Seguimiento';
 import { formatShort } from '../lib/dates';
 import { formatCents } from '../lib/money';
 
@@ -59,6 +60,7 @@ export default function BuyerDetail() {
         {b.notas && <p className="small" style={{ whiteSpace: 'pre-line' }}>{b.notas}</p>}
       </section>
       <MatchesForBuyer buyer={b} />
+      <Seguimiento buyerId={b.id} />
       <ContratosDe buyer={b} />
       <section className="list" aria-label="Visitas">
         <h2>Visitas firmadas</h2>

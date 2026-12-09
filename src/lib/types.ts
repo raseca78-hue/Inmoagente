@@ -37,6 +37,8 @@ export interface Property {
   banos?: number;
   descripcion: string;
   propietario: Owner;
+  /** Piso que mandó el propio propietario con el enlace de captación (para no darlo de alta dos veces). */
+  captacionId?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -233,4 +235,33 @@ export interface Contrato {
   notaPrivada: string;
   createdAt: string;
   updatedAt: string;
+}
+
+// ---------- Seguimiento de contactos (v0.6) ----------
+export type TipoActividad = 'llamada' | 'whatsapp' | 'visita' | 'reunion' | 'oferta' | 'nota';
+export const TIPOS_ACTIVIDAD: { tipo: TipoActividad; nombre: string }[] = [
+  { tipo: 'llamada', nombre: 'Llamada' },
+  { tipo: 'whatsapp', nombre: 'WhatsApp' },
+  { tipo: 'visita', nombre: 'Visita' },
+  { tipo: 'reunion', nombre: 'Reunión' },
+  { tipo: 'oferta', nombre: 'Oferta' },
+  { tipo: 'nota', nombre: 'Nota' },
+];
+
+/** Algo que ha pasado con un cliente o un piso, con un recordatorio opcional para la siguiente acción. */
+export interface Actividad {
+  id: string;
+  tipo: TipoActividad;
+  /** Cuándo pasó (ISO). */
+  fecha: string;
+  texto: string;
+  buyerId?: string;
+  propertyId?: string;
+  /** Día en que hay que volver a contactar (AAAA-MM-DD, hora de Madrid). */
+  recordarEl?: string;
+  /** Qué hay que hacer ese día. */
+  siguiente?: string;
+  /** El recordatorio ya se ha hecho. 0/1 para poder indexarlo. */
+  hecho: 0 | 1;
+  createdAt: string;
 }
