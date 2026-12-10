@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.9.0 — 10/12/2026 · Contratos en papel con fotos
+- En **Contrato en PDF ya redactado** ahora también puedes **hacer fotos de cada hoja** de un contrato en papel (o elegirlas de la galería). Se ven en orden, puedes añadir más o quitar alguna, y con un botón se **unen en un PDF** (una hoja por página, en A4 vertical o apaisado según la foto). Ese PDF se firma igual que cualquier otro: en tu móvil o por enlace de WhatsApp.
+- Las fotos se enderezan solas y se reducen para que el PDF no pese demasiado. Hasta 30 hojas por contrato.
+
 ## 0.8.0 — 10/12/2026 · Contratos en PDF ya redactados
 - Nuevo tipo **Contrato en PDF ya redactado**: subes un contrato hecho fuera de la app (Word, Google Docs…, exportado a PDF), indicas quién firma (arrendador y arrendatario, vendedor y comprador, propietario y agente u otros) y lo firman todas las partes, **en tu móvil o con su propio enlace por WhatsApp**.
 - El PDF queda fijado por su **huella SHA-256**: la hoja de firmas la recoge y cada firma se comprueba contra ella.

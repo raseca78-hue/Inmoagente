@@ -11,6 +11,7 @@ import { IconPlus, IconX } from '../components/icons';
 import { buildContrato, isAlquiler, kindInfo, pluralRol, rolesDe, ROLES_PDF, validateContrato, type ContractKind, type DatosContrato, type Errors, type FormaPago, type Parte } from '../lib/contratos';
 import { centsToInput, parseEurosToCents } from '../lib/money';
 import type { AgentSettings, Buyer, Contrato, PdfContrato, Property } from '../lib/types';
+import { FotosError, fotosAPdf, MAX_FOTOS } from '../lib/fotos-pdf';
 
 export default function ContratoEditor() {
   const { id = '' } = useParams();
@@ -336,6 +337,8 @@ function PdfCard({ pdf, error, titulo, onTitulo, onPdf, rolA, rolB, setRol, errR
   rolA: string; rolB: string; setRol: (k: string, v: string) => void; errRol: (k: string) => string | undefined;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const inputFotos = useRef<HTMLInputElement>(null);
+  const [fotos, setFotos] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const preset = ROLES_PDF.findIndex(([a, b]) => a === rolA && b === rolB);
@@ -356,6 +359,34 @@ function PdfCard({ pdf, error, titulo, onTitulo, onPdf, rolA, rolB, setRol, errR
     }
   };
 
+  const addFotos = (list: FileList | null) => {
+    const nuevas = Array.from(list ?? []).filter((f) => f.type.startsWith('image/') || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name));
+    if (inputFotos.current) inputFotos.current.value = '';
+    if (!nuevas.length) return;
+    setMsg(null);
+    setFotos((prev) => {
+      const todas = [...prev, ...nuevas];
+      if (todas.length > MAX_FOTOS) setMsg(`Como mucho ${MAX_FOTOS} fotos por contrato.`);
+      return todas.slice(0, MAX_FOTOS);
+    });
+  };
+
+  const unirFotos = async () => {
+    if (!fotos.length) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const bytes = await fotosAPdf(fotos, titulo || 'Contrato');
+      const nombre = `${(titulo || 'Contrato').replace(/[\\/:*?"<>|]+/g, '-').slice(0, 60)} (fotos).pdf`;
+      onPdf(await guardarPdf(db, bytes, nombre));
+      setFotos([]);
+    } catch (e) {
+      setMsg(e instanceof FotosError || e instanceof RepoError ? e.message : 'No se han podido unir las fotos en un PDF.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <section className="card" aria-label="Documento">
       <h2>Documento</h2>
@@ -365,13 +396,33 @@ function PdfCard({ pdf, error, titulo, onTitulo, onPdf, rolA, rolB, setRol, errR
           <PdfPreview key={pdf.sha256} sha256={pdf.sha256} paginas={pdf.paginas} />
         </>
       ) : (
-        <p className="muted small">Sube el contrato ya redactado (exportado a PDF desde Word, Google Docs, Pages…). Lo que se firma es exactamente ese archivo.</p>
+        <p className="muted small">Sube el contrato ya redactado (exportado a PDF desde Word, Google Docs, Pages…) o haz fotos de cada hoja si lo tienes en papel. Lo que se firma es exactamente ese archivo.</p>
       )}
       {(error || msg) && <div className="alert error" role="alert">{msg ?? error}</div>}
       <button type="button" className={`btn ${pdf ? 'secondary' : 'primary'} block`} onClick={() => input.current?.click()} disabled={busy}>
-        {busy ? 'Leyendo el PDF…' : pdf ? 'Cambiar el PDF' : 'Subir el PDF'}
+        {busy && !fotos.length ? 'Leyendo el PDF…' : pdf ? 'Cambiar el PDF' : 'Subir el PDF'}
       </button>
       <input ref={input} type="file" accept="application/pdf,.pdf" hidden data-testid="pdf-input" onChange={(e) => upload(e.target.files?.[0])} />
+      <button type="button" className="btn secondary block" onClick={() => inputFotos.current?.click()} disabled={busy}>
+        {fotos.length ? 'Añadir más fotos' : pdf ? 'Cambiarlo por fotos del contrato en papel' : 'Hacer fotos del contrato en papel'}
+      </button>
+      <input ref={inputFotos} type="file" accept="image/*" multiple hidden data-testid="fotos-input" onChange={(e) => addFotos(e.target.files)} />
+      {fotos.length > 0 && (
+        <div aria-label="Fotos para el PDF">
+          <p className="small">{fotos.length} {fotos.length === 1 ? 'hoja' : 'hojas'}, en este orden:</p>
+          <ol className="small">
+            {fotos.map((f, i) => (
+              <li key={`${f.name}-${i}`}>
+                {f.name || `Foto ${i + 1}`}{' '}
+                <button type="button" className="link-btn danger" onClick={() => setFotos((p) => p.filter((_, j) => j !== i))} aria-label={`Quitar la hoja ${i + 1}`}>Quitar</button>
+              </li>
+            ))}
+          </ol>
+          <button type="button" className="btn primary block" onClick={unirFotos} disabled={busy}>
+            {busy ? 'Preparando el PDF…' : `Unir ${fotos.length === 1 ? 'la foto' : `las ${fotos.length} fotos`} en un PDF`}
+          </button>
+        </div>
+      )}
       <TextField label="Título" value={titulo} onChange={onTitulo} placeholder="Contrato de arrendamiento de vivienda" />
       <div className="field">
         <label htmlFor="roles">Quién firma</label>

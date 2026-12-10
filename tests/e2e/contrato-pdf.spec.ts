@@ -247,3 +247,54 @@ test('subir un contrato en PDF y mandarlo a firmar', async ({ browser }) => {
     if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
   }
 });
+
+test('contrato en papel: fotos de las hojas que se unen en un PDF', async () => {
+  // Dos «fotos» de hojas de papel (una vertical y otra apaisada), hechas aquí como imágenes PNG.
+  const hoja = async (w: number, h: number, texto: string) => {
+    const p = await ctx.newPage();
+    await p.setViewportSize({ width: w, height: h });
+    await p.setContent(`<body style="margin:0;background:#fff;font:24px serif;padding:40px">${texto}</body>`);
+    const buf = await p.screenshot();
+    await p.close();
+    return buf;
+  };
+  const h1 = await hoja(600, 850, 'CONTRATO DE ARRAS - hoja 1');
+  const h2 = await hoja(850, 600, 'CONTRATO DE ARRAS - hoja 2 (apaisada)');
+
+  await page.goto('/#/contratos/nuevo');
+  await page.getByLabel('Contrato en PDF ya redactado').check();
+  await page.getByRole('button', { name: 'Crear y rellenar' }).click();
+  await expect(page.getByRole('heading', { name: 'Contrato en PDF' })).toBeVisible();
+  await page.getByLabel('Título').fill('Arras calle Real 3');
+
+  // Un archivo que no es una imagen se ignora
+  await page.getByTestId('fotos-input').setInputFiles({ name: 'nota.txt', mimeType: 'text/plain', buffer: Buffer.from('hola') });
+  await expect(page.getByRole('button', { name: /Unir/ })).toHaveCount(0);
+
+  await page.getByTestId('fotos-input').setInputFiles([
+    { name: 'hoja1.png', mimeType: 'image/png', buffer: h1 },
+    { name: 'hoja2.png', mimeType: 'image/png', buffer: h2 },
+  ]);
+  await expect(page.getByText('2 hojas, en este orden:')).toBeVisible();
+  // Se puede añadir otra y quitarla
+  await page.getByTestId('fotos-input').setInputFiles({ name: 'hoja3.png', mimeType: 'image/png', buffer: h1 });
+  await expect(page.getByText('3 hojas, en este orden:')).toBeVisible();
+  await page.getByRole('button', { name: 'Quitar la hoja 3' }).click();
+  await expect(page.getByText('2 hojas, en este orden:')).toBeVisible();
+  await shot(page, '64-contrato-fotos-elegidas');
+
+  await page.getByRole('button', { name: 'Unir las 2 fotos en un PDF' }).click();
+  await expect(page.getByText('Arras calle Real 3 (fotos).pdf')).toBeVisible();
+  await expect(page.getByText(/^2 páginas · \d+ KB$/)).toBeVisible();
+  await page.getByRole('button', { name: 'Ver el PDF (2 páginas)' }).click();
+  await expect(page.getByTestId('pdf-page')).toHaveCount(2);
+  await shot(page, '65-contrato-fotos-pdf');
+
+  await page.getByTestId('parte-0').getByLabel('Nombre y apellidos o razón social').fill('Pedro Martín Gil');
+  await page.getByTestId('parte-0').getByLabel('DNI / NIE / CIF').fill('87654321X');
+  await page.getByTestId('parte-1').getByLabel('Nombre y apellidos o razón social').fill('Lucía Gómez Ruiz');
+  await page.getByTestId('parte-1').getByLabel('DNI / NIE / CIF').fill('12345678Z');
+  await page.getByRole('button', { name: 'Preparar para firmar' }).click();
+  await expect(page.getByText('Contrato listo para firmar.')).toBeVisible();
+  await expect(page.getByRole('article', { name: 'Texto del contrato' })).toContainText('«Arras calle Real 3 (fotos).pdf» (2 páginas)');
+});
