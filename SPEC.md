@@ -79,6 +79,14 @@ Como agente quiero redactar contratos de alquiler y compraventa y que los firmen
 - Informe en PDF con el resultado, los comparables y el método, indicando que no es una tasación oficial. Puedo usar el resultado como precio del piso. Se guarda una valoración por piso.
 - Fuera de alcance: obtener precios automáticamente de los portales (sin API pública; su API oficial es solo para socios).
 
+### H12. Contrato en PDF ya redactado (v0.8)
+Como agente quiero subir un contrato redactado fuera de la app y que lo firmen todas las partes, en persona o a distancia.
+- Dado un PDF válido, cuando lo subo, entonces veo nombre, páginas y tamaño, puedo ver sus páginas y el título se propone a partir del nombre del archivo. Un archivo que no es PDF o protegido con contraseña se rechaza con un mensaje claro.
+- Cuando lo preparo para firmar, entonces el PDF queda fijado por su huella SHA-256 junto con las partes y su papel (arrendador/arrendatario, vendedor/comprador, propietario/agente o escritos a mano).
+- Dado que no hay clave del servidor en Ajustes, cuando intento enviar un enlace, entonces se me pide pegar la clave de PresuFirma; la firma en persona sigue disponible.
+- Cuando envío un enlace, entonces el PDF se sube cifrado una sola vez; quien firma lo descarga, se comprueba su huella y ve todas las páginas antes de firmar.
+- Cuando han firmado todos, entonces la copia del servidor se borra y el PDF firmado contiene las páginas originales y la hoja de firmas con el registro.
+
 ## Fuera de alcance (v0.1)
 - Sincronización entre dispositivos, cuentas y varios agentes (Supabase, v0.2).
 - Coincidencias automáticas piso–comprador, ficha comercial PDF, ofertas y cierre.

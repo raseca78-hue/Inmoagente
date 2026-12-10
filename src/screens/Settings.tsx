@@ -7,6 +7,7 @@ import { ErrorBox, TextField } from '../components/Fields';
 import { Loading, Screen } from '../components/Layout';
 import { SignaturePad, type SignaturePadHandle } from '../components/SignaturePad';
 import { downloadBlob } from '../lib/browser';
+import { CloudError, PDF_SERVER, serverStatus } from '../lib/cloud';
 import { checkEmail, checkNif, checkPhone, clean, type FieldErrors } from '../lib/validation';
 import type { AgentSettings } from '../lib/types';
 
@@ -123,6 +124,11 @@ function SettingsInner({ initial, msg, setMsg }: { initial: Form; msg: Msg | nul
         setMsg({ kind: 'ok', text: png ? 'Firma guardada. Se añadirá a los documentos nuevos.' : 'Firma borrada.' });
       }} />
 
+      <ClavePdf clave={initial.clavePdf} onSave={async (clave) => {
+        await saveSettings(db, { ...(await getSettings(db)), ...(clave ? { clavePdf: clave } : { clavePdf: undefined }) });
+        setMsg({ kind: 'ok', text: clave ? 'Clave guardada.' : 'Clave quitada.' });
+      }} />
+
       <section className="card" aria-label="Copia de seguridad">
         <h2>Copia de seguridad</h2>
         <p className="muted small">Los datos solo están en este móvil. Haz una copia a menudo.</p>
@@ -135,8 +141,56 @@ function SettingsInner({ initial, msg, setMsg }: { initial: Form; msg: Msg | nul
         <h2>Borrar todo</h2>
         <button type="button" className="btn danger block" onClick={doErase}>Borrar todos los datos</button>
       </section>
-      <p className="muted small" style={{ textAlign: 'center' }}>InmoAgente v0.4</p>
+      <p className="muted small" style={{ textAlign: 'center' }}>InmoAgente v0.8</p>
     </Screen>
+  );
+}
+
+/** Clave del servidor de PDF de PresuFirma, para mandar contratos en PDF a firmar a distancia. */
+function ClavePdf({ clave, onSave }: { clave?: string; onSave: (clave: string | undefined) => Promise<void> }) {
+  const [value, setValue] = useState('');
+  const [error, setError] = useState<string | undefined>();
+  const [status, setStatus] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const check = async (k: string) => {
+    setBusy(true);
+    setStatus(null);
+    try {
+      const st = await serverStatus(PDF_SERVER, k);
+      setStatus(!st.reclamado ? 'Conectado. El servidor aún no está vinculado: quedará vinculado a esta clave al enviar el primer PDF.' : st.tuyo ? 'Conectado: la clave es correcta.' : 'El servidor está vinculado a otra clave. Copia la de PresuFirma.');
+    } catch (e) {
+      setStatus(e instanceof CloudError ? e.message : 'No se ha podido comprobar.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const save = async () => {
+    const k = value.trim();
+    if (!/^[A-Za-z0-9_-]{43}$/.test(k)) return setError('La clave no es válida: son 43 letras, números, «-» o «_».');
+    await onSave(k);
+  };
+
+  return (
+    <section className="card" aria-label="Envío de PDF a distancia">
+      <h2>Envío de PDF a distancia</h2>
+      <p className="muted small">Para mandar a firmar por WhatsApp un contrato en PDF, el archivo se sube cifrado al servidor de PresuFirma y solo puede abrirlo quien tenga el enlace. Copia la clave en PresuFirma → Ajustes → «Envío de PDF a distancia» → Copiar, y pégala aquí.</p>
+      {clave ? (
+        <>
+          <p className="small" style={{ overflowWrap: 'anywhere' }}>Clave guardada: <code>{clave.slice(0, 6)}…{clave.slice(-4)}</code></p>
+          <div className="btn-row">
+            <button type="button" className="btn secondary" onClick={() => check(clave)} disabled={busy}>{busy ? 'Comprobando…' : 'Comprobar'}</button>
+            <button type="button" className="btn danger" onClick={() => onSave(undefined)} disabled={busy}>Quitar</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <TextField label="Clave de PresuFirma" value={value} onChange={(v) => { setValue(v); setError(undefined); }} error={error} autoComplete="off" autoCapitalize="none" />
+          <button type="button" className="btn secondary block" onClick={save}>Guardar clave</button>
+        </>
+      )}
+      {status && <p className="small" role="status">{status}</p>}
+    </section>
   );
 }
 

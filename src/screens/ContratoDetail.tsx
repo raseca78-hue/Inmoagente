@@ -2,8 +2,11 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { db } from '../db/db';
-import { anularEnvioParte, contratoLabel, crearEnvioParte, deleteContrato, pendientesDeFirma, updateContratoNota, volverABorrador } from '../db/contratos';
-import { RepoError } from '../db/repo';
+import { anularEnvioParte, contratoLabel, crearEnvioParte, deleteContrato, guardarRemoto, leerPdf, pendientesDeFirma, quitarRemoto, updateContratoNota, volverABorrador } from '../db/contratos';
+import { getSettings, RepoError } from '../db/repo';
+import { PdfGuardado } from '../components/PdfGuardado';
+import { CloudError, deleteRemote, PDF_SERVER, uploadPdf } from '../lib/cloud';
+import { RemoteError } from '../lib/remote';
 import { ErrorBox, TextField } from '../components/Fields';
 import { Loading, NotFound, Screen } from '../components/Layout';
 import { IconShare } from '../components/icons';
@@ -38,6 +41,16 @@ function Detail({ c }: { c: Contrato }) {
     verifyContrato(c).then(setIntegridad).catch(() => setIntegridad(false));
   }, [c]);
 
+  // Firmado por todos: la copia cifrada del servidor ya no hace falta.
+  useEffect(() => {
+    if (c.estado !== 'firmado' || !c.remoto) return;
+    const r = c.remoto;
+    getSettings(db).then(async (s) => {
+      if (s.clavePdf) await deleteRemote(r, s.clavePdf);
+      await quitarRemoto(db, c.id);
+    }).catch(() => undefined);
+  }, [c.estado, c.remoto, c.id]);
+
   const run = async (fn: () => Promise<void>) => {
     if (busy) return;
     setBusy(true);
@@ -45,7 +58,7 @@ function Detail({ c }: { c: Contrato }) {
     try {
       await fn();
     } catch (e) {
-      setError(e instanceof RepoError ? e.message : 'No se ha podido completar.');
+      setError(e instanceof RepoError || e instanceof CloudError ? e.message : 'No se ha podido completar.');
     } finally {
       setBusy(false);
     }
@@ -53,7 +66,15 @@ function Detail({ c }: { c: Contrato }) {
 
   const pdf = (share: boolean) => run(async () => {
     const { buildContratoPdf, contratoPdfName } = await import('../lib/contrato-pdf');
-    const blob = buildContratoPdf(c).output('blob');
+    let blob: Blob;
+    if (c.kind === 'pdf') {
+      const sha = c.final?.pdf?.sha256 ?? c.pdf?.sha256;
+      if (!sha) throw new RepoError('Este contrato aún no tiene PDF.');
+      const { buildContratoPdfConOriginal } = await import('../lib/contrato-pdfmerge');
+      blob = await buildContratoPdfConOriginal(c, await leerPdf(db, sha));
+    } else {
+      blob = buildContratoPdf(c).output('blob');
+    }
     if (share) await shareOrDownload(blob, contratoPdfName(c), c.final?.titulo ?? c.titulo);
     else downloadBlob(blob, contratoPdfName(c));
   });
@@ -61,7 +82,12 @@ function Detail({ c }: { c: Contrato }) {
   const back = () => {
     if (!window.confirm('El contrato volverá a borrador para cambiarlo. Los enlaces que hayas enviado dejarán de valer. ¿Seguir?')) return;
     run(async () => {
+      const r = c.remoto;
       await volverABorrador(db, c.id);
+      if (r) {
+        const s = await getSettings(db);
+        if (s.clavePdf) await deleteRemote(r, s.clavePdf);
+      }
       navigate(`/contratos/${c.id}/editar`);
     });
   };
@@ -119,10 +145,20 @@ function Detail({ c }: { c: Contrato }) {
 
       {c.estado === 'firmando' && c.firmas.length === 0 && <button type="button" className="btn secondary block" onClick={back} disabled={busy}>Volver a borrador para cambiarlo</button>}
 
-      <article className="doc-text contrato-text" aria-label="Texto del contrato">
-        <h2>{c.final?.titulo ?? c.titulo}</h2>
-        {(c.final?.parrafos ?? c.parrafos).map((p, i) => <p key={i}>{p}</p>)}
-      </article>
+      {c.kind === 'pdf' && (c.final?.pdf ?? c.pdf) && (
+        <section className="card" aria-label="PDF del contrato">
+          <h2>PDF del contrato</h2>
+          <span className="muted small">{(c.final?.pdf ?? c.pdf)!.nombre}</span>
+          <PdfGuardado sha256={(c.final?.pdf ?? c.pdf)!.sha256} paginas={(c.final?.pdf ?? c.pdf)!.paginas} />
+        </section>
+      )}
+
+      {(c.kind !== 'pdf' || c.final) && (
+        <article className="doc-text contrato-text" aria-label="Texto del contrato">
+          <h2>{c.kind === 'pdf' ? 'Hoja de firmas' : c.final?.titulo ?? c.titulo}</h2>
+          {(c.final?.parrafos ?? c.parrafos).map((p, i) => <p key={i}>{p}</p>)}
+        </article>
+      )}
 
       <div className="card">
         <div className="field">
@@ -147,6 +183,7 @@ function ParteSinFirmar({ c, p }: { c: Contrato; p: ParteFinal }) {
   const [ready, setReady] = useState<{ text: string; tel: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [busy, setBusy] = useState(false);
   const nombre = p.nombre.split(' ')[0];
 
   const prepare = async (e: FormEvent) => {
@@ -154,17 +191,29 @@ function ParteSinFirmar({ c, p }: { c: Contrato; p: ParteFinal }) {
     const te = checkPhone(tel);
     setTelError(te);
     if (te) return;
+    if (busy) return;
+    setBusy(true);
+    setError(null);
     try {
+      // Contrato en PDF: se sube cifrado una vez y todos los enlaces lo comparten.
+      if (c.final?.pdf && !(await db.contratos.get(c.id))?.remoto) {
+        const s = await getSettings(db);
+        if (!s.clavePdf) throw new CloudError('Para enviar un PDF a distancia, pega en Ajustes la clave de PresuFirma («Envío de PDF a distancia»). Mientras, puede firmarse aquí en persona.');
+        const remoto = await uploadPdf(PDF_SERVER, s.clavePdf, await leerPdf(db, c.final.pdf.sha256));
+        await guardarRemoto(db, c.id, remoto);
+      }
       const env = await crearEnvioParte(db, c.id, p.id, tel);
       const cur = (await db.contratos.get(c.id))!;
-      const link = await makeContratoSignLink({ envioId: env.id, parteId: p.id, final: cur.final!, firmados: cur.firmas.map((f) => ({ rol: f.rol, nombre: f.nombre, signedAt: f.signedAt })) });
+      const link = await makeContratoSignLink({ envioId: env.id, parteId: p.id, final: cur.final!, firmados: cur.firmas.map((f) => ({ rol: f.rol, nombre: f.nombre, signedAt: f.signedAt })), ...(cur.remoto ? { remoto: cur.remoto } : {}) });
       const agente = cur.final!.agente.nombreComercial || cur.final!.agente.titular;
       setReady({
         tel: env.telefono,
         text: `Hola ${nombre}, te envío el ${cur.final!.titulo.charAt(0).toLowerCase()}${cur.final!.titulo.slice(1)} para que lo leas y lo firmes desde el móvil como ${p.rol.toLowerCase().replace(/ \d+$/, '')}:\n\n${link}\n\nCuando firmes, pulsa «Enviar firma» para que me llegue.\n\n${agente}`,
       });
     } catch (err) {
-      setError(err instanceof RepoError ? err.message : 'No se ha podido preparar el enlace.');
+      setError(err instanceof RepoError || err instanceof CloudError || err instanceof RemoteError ? err.message : 'No se ha podido preparar el enlace.');
+    } finally {
+      setBusy(false);
     }
   };
   const copy = async () => {
@@ -193,7 +242,7 @@ function ParteSinFirmar({ c, p }: { c: Contrato; p: ParteFinal }) {
       {open && !ready && (
         <form className="list" onSubmit={prepare} noValidate>
           <TextField label={`WhatsApp de ${p.nombre}`} type="tel" inputMode="tel" value={tel} onChange={(v) => { setTel(v); setTelError(undefined); }} error={telError} hint="Déjalo vacío para elegir el chat en WhatsApp." />
-          <button type="submit" className="btn primary block">Preparar enlace</button>
+          <button type="submit" className="btn primary block" disabled={busy}>{busy ? (c.final?.pdf ? 'Subiendo el PDF cifrado…' : 'Preparando…') : 'Preparar enlace'}</button>
         </form>
       )}
       {ready && (

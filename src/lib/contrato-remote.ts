@@ -6,7 +6,7 @@
 import { contenidoHash } from './contrato-hash';
 import { decodeStrokes, encodeStrokes, packJson, RemoteError, unpackJson, appBaseUrl } from './remote';
 import type { Point } from './signature';
-import type { AgentSnapshot, ContratoFinal, ParteFinal } from './types';
+import type { AgentSnapshot, ContratoFinal, ParteFinal, Remoto } from './types';
 
 const VERSION = 1;
 
@@ -16,6 +16,8 @@ export interface ContratoLinkData {
   final: ContratoFinal;
   /** Quién ha firmado ya (para enseñarlo). */
   firmados: { rol: string; nombre: string; signedAt: string }[];
+  /** Contrato en PDF: dónde está cifrado y la clave para abrirlo. */
+  remoto?: Remoto;
 }
 
 export interface ContratoReturnData {
@@ -38,11 +40,25 @@ function validFinal(f: unknown): f is ContratoFinal {
   return !!o && isStr(o.titulo) && Array.isArray(o.parrafos) && o.parrafos.every(isStr) && o.parrafos.length > 0
     && Array.isArray(o.partes) && o.partes.length > 0
     && o.partes.every((p: Record<string, unknown>) => p && isStr(p.id) && isStr(p.rol) && isStr(p.nombre) && isStr(p.dni))
-    && validAgente(o.agente) && typeof o.borrador === 'boolean' && isStr(o.preparadoAt) && isStr(o.huella) && /^[0-9a-f]{64}$/.test(o.huella);
+    && validAgente(o.agente) && typeof o.borrador === 'boolean' && isStr(o.preparadoAt) && isStr(o.huella) && /^[0-9a-f]{64}$/.test(o.huella)
+    && (o.pdf === undefined || validPdf(o.pdf));
+}
+
+function validPdf(p: unknown): boolean {
+  const o = p as Record<string, unknown> | null;
+  return !!o && isStr(o.sha256) && /^[0-9a-f]{64}$/.test(o.sha256) && isStr(o.nombre) && Number.isInteger(o.paginas) && (o.paginas as number) > 0;
+}
+
+function readRemoto(r: unknown): Remoto | undefined {
+  const o = r as Record<string, unknown> | null;
+  if (!o || !isStr(o.u) || !isStr(o.i) || !isStr(o.k)) return undefined;
+  return { server: o.u, fileId: o.i, key: o.k };
 }
 
 export async function makeContratoSignLink(d: ContratoLinkData, base = appBaseUrl()): Promise<string> {
-  return `${base}#/firmar-contrato?d=${await packJson({ v: VERSION, t: 'k', i: d.envioId, p: d.parteId, c: d.final, f: d.firmados })}`;
+  if (d.final.pdf && !d.remoto) throw new RemoteError('Falta subir el PDF para enviarlo.');
+  const r = d.remoto ? { u: d.remoto.server, i: d.remoto.fileId, k: d.remoto.key } : undefined;
+  return `${base}#/firmar-contrato?d=${await packJson({ v: VERSION, t: 'k', i: d.envioId, p: d.parteId, c: d.final, f: d.firmados, ...(r ? { r } : {}) })}`;
 }
 
 /** Lee el enlace y comprueba que el contrato no se ha alterado por el camino (su huella). */
@@ -62,7 +78,9 @@ export async function readContratoSignLink(d: string): Promise<ContratoLinkData 
   const firmados = Array.isArray(raw.f)
     ? (raw.f as Record<string, unknown>[]).filter((x) => x && isStr(x.rol) && isStr(x.nombre) && isStr(x.signedAt)).map((x) => ({ rol: x.rol as string, nombre: x.nombre as string, signedAt: x.signedAt as string }))
     : [];
-  return { envioId: raw.i, parteId: raw.p, final: raw.c, firmados, parte };
+  const remoto = readRemoto(raw.r);
+  if (raw.c.pdf && !remoto) throw new RemoteError('El enlace está incompleto (falta el PDF). Pida que se lo vuelvan a enviar.');
+  return { envioId: raw.i, parteId: raw.p, final: raw.c, firmados, parte, ...(raw.c.pdf && remoto ? { remoto } : {}) };
 }
 
 export async function makeContratoReturnLink(r: ContratoReturnData, base = appBaseUrl()): Promise<string> {

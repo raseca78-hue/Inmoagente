@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.8.0 — 10/12/2026 · Contratos en PDF ya redactados
+- Nuevo tipo **Contrato en PDF ya redactado**: subes un contrato hecho fuera de la app (Word, Google Docs…, exportado a PDF), indicas quién firma (arrendador y arrendatario, vendedor y comprador, propietario y agente u otros) y lo firman todas las partes, **en tu móvil o con su propio enlace por WhatsApp**.
+- El PDF queda fijado por su **huella SHA-256**: la hoja de firmas la recoge y cada firma se comprueba contra ella.
+- Para firmar a distancia, el PDF se sube **cifrado** (AES-256) al servidor de PDF de PresuFirma y solo puede abrirlo quien tiene el enlace; quien firma ve todas las páginas en su móvil. Al firmar todos, la copia del servidor se borra. Hace falta pegar en Ajustes la clave de PresuFirma.
+- **PDF firmado** = las páginas originales sin tocar + la hoja de firmas con el registro de firma.
+- Base de datos v7; la copia de seguridad incluye los PDF.
+
 ## 0.7.0 — 09/12/2026 · Valoración por comparables
 - **Valorar el piso** (en cada piso): venta o alquiler. Botones que abren la búsqueda en Idealista, Fotocasa, pisos.com y Habitaclia ya filtrada por operación, tipo, localidad, habitaciones y metros, y botón para añadir pisos parecidos de tu propia cartera.
 - Metes de 3 a 6 comparables (precio, metros y si son mejores, similares o peores) y la app calcula el precio o la renta recomendada: mediana del €/m² ajustado, con rebaja por negociación y horquilla. Avisa de los comparables muy distintos y no los usa.

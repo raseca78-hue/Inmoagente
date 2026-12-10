@@ -57,14 +57,14 @@ describe('plantillas', () => {
   });
   it('cada tipo genera un texto completo, sin huecos, con las dos partes y el agente', () => {
     const partes: Parte[] = [newParte(0, propietario), newParte(1, inquilina)];
-    const full: Record<ContractKind, Partial<ReturnType<typeof defaultDatos>>> = {
+    const full: Partial<Record<ContractKind, Partial<ReturnType<typeof defaultDatos>>>> = {
       'alquiler-vivienda': { rentaCents: 50_000, fechaInicio: '2026-12-12' },
       'alquiler-temporada': { rentaCents: 90_000, fechaInicio: '2027-01-10', fechaFin: '2027-06-30', causaTemporada: 'contrato de trabajo temporal en Tarifa' },
       'alquiler-local': { rentaCents: 120_000, fechaInicio: '2027-01-01', actividad: 'cafetería' },
       arras: { precioCents: 18_000_000, arrasCents: 1_800_000, fechaLimite: '2027-02-28' },
       reserva: { precioCents: 17_500_000, depositoCents: 300_000, fechaLimite: '2027-01-15' },
     };
-    for (const k of CONTRACT_KINDS) {
+    for (const k of CONTRACT_KINDS.filter((x) => x.kind !== 'pdf')) {
       const d = { ...defaultDatos(k.kind, { lugar: 'Tahivilla', direccion: 'Calle Luna 6', localidad: 'Facinas' }), ...full[k.kind] };
       expect(validateContrato(k.kind, d, partes), k.kind).toEqual({});
       const t = buildContrato(k.kind, d, partes, agente);

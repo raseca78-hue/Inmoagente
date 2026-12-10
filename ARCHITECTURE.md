@@ -4,6 +4,7 @@
 - **Vite + React + TypeScript (strict)**: app web instalable (PWA), lista para empaquetar con Capacitor.
 - **Dexie (IndexedDB)**: datos en el dispositivo, sin servidor ni coste.
 - **jsPDF**: genera los PDF en el propio móvil.
+- **pdf-lib** y **pdf.js** (v0.8): leen y enseñan los contratos en PDF subidos, y les añaden la hoja de firmas.
 - **React Router (HashRouter)**: funciona en cualquier hosting estático (Netlify) y dentro de Capacitor.
 - **vite-plugin-pwa**: manifiesto, service worker y aviso de nueva versión.
 - Firma: componente propio sobre `<canvas>` con eventos de puntero (sin librería).
@@ -20,6 +21,8 @@
 - Ids: `crypto.randomUUID()`. Fechas: ISO en UTC; se muestran en Europe/Madrid.
 - Dinero: céntimos enteros.
 - **Documentos firmados inmutables**: se guarda una copia del texto exacto y de los datos del agente en el momento de la firma. Solo `notaPrivada` de una visita se puede cambiar después.
+- Desde v4–v7 hay además `contratos`, `actividades`, `valoraciones` y `archivos` (PDF de contratos redactados fuera, por su huella SHA-256). Cada versión del esquema solo añade tablas: los datos anteriores no cambian.
+- **Contratos en PDF (v0.8)**: el contrato congelado (`final`) incluye `pdf {sha256, nombre, paginas}`, que entra en su huella. Para firmar a distancia, el PDF se cifra en el móvil (AES-GCM 256) y se sube al Worker de PresuFirma (`POST /pdf` con la clave de PresuFirma, guardada en Ajustes); el enlace lleva servidor, id y clave de descifrado detrás del «#». Quien firma comprueba la huella del PDF descargado. Al quedar firmado por todos, se borra del servidor.
 - Borrar un piso con documentos firmados no está permitido (hay que conservar la prueba); sin documentos, se borra con sus fotos.
 
 ## Carpetas

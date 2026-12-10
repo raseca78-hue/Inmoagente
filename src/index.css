@@ -132,3 +132,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .link-preview { width: 100%; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; font-size: 12px; color: var(--muted); background: var(--bg); }
 .result { border: 2px solid var(--accent); }
 .result .big { font-size: 30px; color: var(--accent); }
+.pdf-viewer { display: flex; flex-direction: column; gap: 8px; }
+.pdf-pages { display: flex; flex-direction: column; gap: 10px; }
+.pdf-pages canvas { width: 100%; height: auto; display: block; background: #fff; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,0.15); }

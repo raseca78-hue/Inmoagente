@@ -5,6 +5,7 @@ import { firmarEnPersona } from '../db/contratos';
 import { RepoError } from '../db/repo';
 import { Loading, NotFound, Screen } from '../components/Layout';
 import { SignStep } from '../components/SignStep';
+import { PdfGuardado } from '../components/PdfGuardado';
 import { formatDateTime } from '../lib/dates';
 
 /** Una parte firma el contrato en el móvil del agente. */
@@ -30,6 +31,12 @@ export default function ContratoFirmar() {
     <Screen title={`Firma: ${p.rol}`} back={`/contratos/${id}`}>
       {c.firmas.length > 0 && (
         <div className="alert ok">Ya han firmado: {c.firmas.map((f) => `${f.nombre} (${f.rol}, ${formatDateTime(f.signedAt)})`).join('; ')}.</div>
+      )}
+      {c.final.pdf && (
+        <section className="card" aria-label="PDF del contrato">
+          <h2>Lea el contrato</h2>
+          <PdfGuardado sha256={c.final.pdf.sha256} paginas={c.final.pdf.paginas} open />
+        </section>
       )}
       <SignStep
         doc={{ titulo: c.final.titulo, parrafos: c.final.parrafos, firmante: { nombre: p.nombre, dni: p.dni } }}

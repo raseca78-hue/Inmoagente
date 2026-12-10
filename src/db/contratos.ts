@@ -1,9 +1,44 @@
 import type { InmoDB } from './db';
 import { agentReady, agentSnapshot, getSettings, RepoError } from './repo';
-import { buildContrato, defaultDatos, kindInfo, rolDe, validateContrato, type ContractKind, type DatosContrato, type Parte } from '../lib/contratos';
-import { contenidoHash, firmaParteHash, firmaTextHash, verifyContrato, type FirmaParteInput } from '../lib/contrato-hash';
+import { buildContrato, defaultDatos, kindInfo, rolDe, textoContratoPdf, validateContrato, type ContractKind, type DatosContrato, type Parte } from '../lib/contratos';
+import { contenidoHash, firmaParteHash, firmaTextHash, sha256Bytes, verifyContrato, type FirmaParteInput } from '../lib/contrato-hash';
 import type { ContratoReturnData } from '../lib/contrato-remote';
-import type { Contrato, EnvioParte, FirmaParte, ParteFinal } from '../lib/types';
+import { inspectPdf, PdfError } from '../lib/pdfdoc';
+import type { Contrato, ContratoFinal, EnvioParte, FirmaParte, ParteFinal, PdfContrato, Remoto } from '../lib/types';
+
+/** Tamaño máximo de un contrato en PDF (el servidor de envío admite hasta 15 MB). */
+export const MAX_PDF_BYTES = 15 * 1024 * 1024;
+
+/** Comprueba un PDF y lo guarda en el móvil por su huella (si ya estaba, no lo duplica). */
+export async function guardarPdf(db: InmoDB, bytes: Uint8Array<ArrayBuffer>, nombre: string): Promise<PdfContrato> {
+  if (bytes.length > MAX_PDF_BYTES) throw new RepoError('El PDF pesa más de 15 MB. Reduce su tamaño y vuelve a intentarlo.');
+  let paginas: number;
+  try {
+    ({ paginas } = await inspectPdf(bytes));
+  } catch (e) {
+    throw new RepoError(e instanceof PdfError ? e.message : 'No se puede leer el PDF.');
+  }
+  const sha256 = await sha256Bytes(bytes);
+  const limpio = Array.from(nombre.split(/[\\/]/).pop() ?? '').filter((ch) => ch >= ' ').join('').trim().slice(0, 120) || 'contrato.pdf';
+  if (!(await db.archivos.get(sha256))) {
+    await db.archivos.put({ sha256, nombre: limpio, blob: new Blob([bytes], { type: 'application/pdf' }), createdAt: now() });
+  }
+  return { sha256, nombre: limpio, paginas, bytes: bytes.length };
+}
+
+/** Bytes de un PDF guardado, comprobando que no ha cambiado. */
+export async function leerPdf(db: InmoDB, sha256: string): Promise<Uint8Array<ArrayBuffer>> {
+  const a = await db.archivos.get(sha256);
+  if (!a) throw new RepoError('El PDF del contrato no está en este móvil. Si cambiaste de móvil, restaura una copia de seguridad.');
+  const bytes = new Uint8Array(await a.blob.arrayBuffer());
+  if ((await sha256Bytes(bytes)) !== sha256) throw new RepoError('El PDF guardado no coincide con su huella.');
+  return bytes;
+}
+
+/** «Contrato_arrendamiento-Luna_6.pdf» → «Contrato arrendamiento Luna 6». */
+export function tituloDesdeArchivo(nombre: string): string {
+  return nombre.replace(/\.pdf$/i, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+}
 
 const now = () => new Date().toISOString();
 const uuid = () => crypto.randomUUID();
@@ -33,6 +68,7 @@ export async function createContrato(db: InmoDB, kind: ContractKind, opts: { pro
   partes.push(newParte(0, o?.nombre.trim() ? { nombre: o.nombre.trim(), dni: o.dni.trim().toUpperCase(), telefono: o.telefono.trim(), email: o.email.trim() } : {}));
   partes.push(newParte(1, buyer ? { nombre: buyer.nombre.trim(), dni: buyer.dni.trim().toUpperCase(), telefono: buyer.telefono.trim(), email: buyer.email.trim() } : {}));
   const texto = buildContrato(kind, datos, partes, agentReady(settings) ? agentSnapshot(settings) : undefined);
+  if (kind === 'pdf') texto.titulo = '';
   const t = now();
   const c: Contrato = {
     id: uuid(), kind, ...(property ? { propertyId: property.id } : {}), datos, partes, titulo: texto.titulo, parrafos: texto.parrafos,
@@ -54,6 +90,8 @@ export interface ContratoEdit {
   titulo: string;
   parrafos: string[];
   textoEditado: boolean;
+  /** Solo contratos en PDF. */
+  pdf?: PdfContrato;
 }
 
 /** Guarda los cambios de un borrador (sin validar: se valida al prepararlo para firmar). */
@@ -63,7 +101,10 @@ export async function saveContrato(db: InmoDB, id: string, e: ContratoEdit): Pro
     if (c.estado !== 'borrador') throw new RepoError('El contrato ya está preparado para firmar. Vuelve a borrador para cambiarlo.');
     if (e.partes.length > 8) throw new RepoError('Máximo 8 personas por contrato.');
     if (e.parrafos.length > 200 || e.parrafos.some((p) => p.length > 10_000)) throw new RepoError('El texto es demasiado largo.');
-    await db.contratos.put({ ...c, datos: e.datos, partes: e.partes, titulo: e.titulo, parrafos: e.parrafos, textoEditado: e.textoEditado, updatedAt: now() });
+    if (e.titulo.length > 200) throw new RepoError('El título es demasiado largo.');
+    const { pdf: _old, ...rest } = c;
+    const pdf = c.kind === 'pdf' ? e.pdf : undefined;
+    await db.contratos.put({ ...rest, ...(pdf ? { pdf } : {}), datos: e.datos, partes: e.partes, titulo: e.titulo, parrafos: e.parrafos, textoEditado: e.textoEditado, updatedAt: now() });
   });
 }
 
@@ -84,10 +125,20 @@ export async function prepararParaFirmar(db: InmoDB, id: string): Promise<void> 
   if (c.estado !== 'borrador') throw new RepoError('El contrato ya está preparado para firmar.');
   const errs = validateContrato(c.kind, c.datos, c.partes);
   if (Object.keys(errs).length > 0) throw new RepoError(Object.values(errs)[0]);
-  const parrafos = c.parrafos.map((p) => p.trim()).filter(Boolean);
-  if (!c.titulo.trim() || parrafos.length === 0) throw new RepoError('El contrato no tiene texto.');
-  const partes: ParteFinal[] = c.partes.map((p) => ({ id: p.id, rol: rolDe(c.kind, p, c.partes), nombre: p.nombre.trim().replace(/\s+/g, ' '), dni: p.dni.trim().toUpperCase().replace(/[\s.-]/g, '') }));
-  const base = { titulo: c.titulo.trim(), parrafos, partes, agente: agentSnapshot(settings), borrador: !settings.textosRevisados, preparadoAt: now() };
+  const partes: ParteFinal[] = c.partes.map((p) => ({ id: p.id, rol: rolDe(c.kind, p, c.partes, c.datos), nombre: p.nombre.trim().replace(/\s+/g, ' '), dni: p.dni.trim().toUpperCase().replace(/[\s.-]/g, '') }));
+  let base: Omit<ContratoFinal, 'huella'>;
+  if (c.kind === 'pdf') {
+    if (!c.pdf) throw new RepoError('Sube el PDF del contrato.');
+    await leerPdf(db, c.pdf.sha256);
+    const titulo = c.titulo.trim() || tituloDesdeArchivo(c.pdf.nombre) || 'Contrato';
+    const pdf = { sha256: c.pdf.sha256, nombre: c.pdf.nombre, paginas: c.pdf.paginas };
+    // Un PDF redactado fuera no lleva el aviso de borrador de las plantillas de la app.
+    base = { titulo, parrafos: textoContratoPdf(titulo, pdf, partes), partes, agente: agentSnapshot(settings), borrador: false, preparadoAt: now(), pdf };
+  } else {
+    const parrafos = c.parrafos.map((p) => p.trim()).filter(Boolean);
+    if (!c.titulo.trim() || parrafos.length === 0) throw new RepoError('El contrato no tiene texto.');
+    base = { titulo: c.titulo.trim(), parrafos, partes, agente: agentSnapshot(settings), borrador: !settings.textosRevisados, preparadoAt: now() };
+  }
   const final = { ...base, huella: await contenidoHash(base) };
   await db.transaction('rw', db.contratos, async () => {
     const cur = await getOrFail(db, id);
@@ -101,17 +152,38 @@ export async function volverABorrador(db: InmoDB, id: string): Promise<void> {
   await db.transaction('rw', db.contratos, async () => {
     const c = await getOrFail(db, id);
     if (c.firmas.length > 0) throw new RepoError('Ya ha firmado alguien: el contrato no se puede cambiar. Si hace falta otro, crea uno nuevo.');
-    const { final: _f, ...rest } = c;
+    const { final: _f, remoto: _r, ...rest } = c;
     await db.contratos.put({ ...rest, estado: 'borrador', envios: [], updatedAt: now() });
   });
 }
 
-export async function deleteContrato(db: InmoDB, id: string): Promise<void> {
+/** Guarda dónde se ha subido cifrado el PDF del contrato (para los enlaces de firma a distancia). */
+export async function guardarRemoto(db: InmoDB, id: string, remoto: Remoto): Promise<void> {
   await db.transaction('rw', db.contratos, async () => {
+    const c = await getOrFail(db, id);
+    if (c.estado !== 'firmando') throw new RepoError('El contrato no está esperando firmas.');
+    await db.contratos.put({ ...c, remoto });
+  });
+}
+
+/** Olvida la copia del servidor (ya borrada o caducada). */
+export async function quitarRemoto(db: InmoDB, id: string): Promise<void> {
+  await db.transaction('rw', db.contratos, async () => {
+    const c = await db.contratos.get(id);
+    if (!c?.remoto) return;
+    const { remoto: _r, ...rest } = c;
+    await db.contratos.put(rest);
+  });
+}
+
+export async function deleteContrato(db: InmoDB, id: string): Promise<void> {
+  await db.transaction('rw', db.contratos, db.archivos, async () => {
     const c = await db.contratos.get(id);
     if (!c) return;
     if (c.firmas.length > 0) throw new RepoError('Un contrato con firmas no se puede borrar: hay que conservarlo como prueba.');
     await db.contratos.delete(id);
+    // El PDF se borra si ningún otro contrato lo usa.
+    if (c.pdf && !(await db.contratos.filter((x) => x.pdf?.sha256 === c.pdf!.sha256).count())) await db.archivos.delete(c.pdf.sha256);
   });
 }
 
@@ -212,7 +284,8 @@ export async function importarFirmaContrato(db: InmoDB, ret: ContratoReturnData,
 }
 
 /** Nombre del tipo para listas: «Alquiler de vivienda · Calle Luna 6». */
-export function contratoLabel(c: Pick<Contrato, 'kind' | 'datos'>): string {
+export function contratoLabel(c: Pick<Contrato, 'kind' | 'datos'> & { titulo?: string }): string {
+  if (c.kind === 'pdf') return `Contrato en PDF${c.titulo?.trim() ? ` · ${c.titulo.trim()}` : ''}`;
   const d = [c.datos.direccion.trim(), c.datos.localidad.trim()].filter(Boolean).join(', ');
   return `${kindInfo(c.kind).nombre}${d ? ` · ${d}` : ''}`;
 }

@@ -13,10 +13,19 @@ async function sha256(text: string): Promise<string> {
 
 export function contenidoHash(f: Omit<ContratoFinal, 'huella'>): Promise<string> {
   const a = f.agente;
-  return sha256(JSON.stringify([
+  const parts: unknown[] = [
     'contrato', f.titulo, f.parrafos, f.partes.map((p) => [p.id, p.rol, p.nombre, p.dni]),
     [a.nombreComercial, a.titular, a.nif, a.direccion, a.localidad, a.telefono, a.email], f.borrador, f.preparadoAt,
-  ]));
+  ];
+  // El PDF solo entra si lo hay: los contratos anteriores conservan su huella.
+  if (f.pdf) parts.push(['pdf', f.pdf.sha256, f.pdf.nombre, f.pdf.paginas]);
+  return sha256(JSON.stringify(parts));
+}
+
+/** Huella SHA-256 (hex) de unos bytes: identifica el PDF que se firma. */
+export async function sha256Bytes(data: Uint8Array<ArrayBuffer>): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 export function firmaTextHash(huellaContrato: string, p: ParteFinal): Promise<string> {

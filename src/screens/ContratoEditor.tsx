@@ -1,15 +1,16 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { db } from '../db/db';
-import { newParte, prepararParaFirmar, saveContrato } from '../db/contratos';
+import { guardarPdf, newParte, prepararParaFirmar, saveContrato, tituloDesdeArchivo } from '../db/contratos';
+import { PdfGuardado as PdfPreview } from '../components/PdfGuardado';
 import { agentReady, agentSnapshot, getSettings, RepoError } from '../db/repo';
 import { ErrorBox, TextArea, TextField } from '../components/Fields';
 import { Loading, NotFound, Screen } from '../components/Layout';
 import { IconPlus, IconX } from '../components/icons';
-import { buildContrato, isAlquiler, kindInfo, validateContrato, type ContractKind, type DatosContrato, type Errors, type FormaPago, type Parte } from '../lib/contratos';
+import { buildContrato, isAlquiler, kindInfo, pluralRol, rolesDe, ROLES_PDF, validateContrato, type ContractKind, type DatosContrato, type Errors, type FormaPago, type Parte } from '../lib/contratos';
 import { centsToInput, parseEurosToCents } from '../lib/money';
-import type { AgentSettings, Buyer, Contrato, Property } from '../lib/types';
+import type { AgentSettings, Buyer, Contrato, PdfContrato, Property } from '../lib/types';
 
 export default function ContratoEditor() {
   const { id = '' } = useParams();
@@ -37,7 +38,7 @@ type Form = Record<string, string | boolean>;
 
 const MONEY = ['rentaCents', 'precioCents', 'arrasCents', 'depositoCents'] as const;
 const INTS = ['diaPago', 'duracionMeses', 'garantiaMeses', 'carenciaMeses', 'diasAceptacion'] as const;
-const TEXTS = ['lugar', 'direccion', 'localidad', 'refCatastral', 'descripcion', 'iban', 'fechaInicio', 'fechaFin', 'suministrosIncluidos', 'causaTemporada', 'actividad', 'fechaLimite', 'cargas', 'otrasCondiciones'] as const;
+const TEXTS = ['lugar', 'direccion', 'localidad', 'refCatastral', 'descripcion', 'iban', 'fechaInicio', 'fechaFin', 'suministrosIncluidos', 'causaTemporada', 'actividad', 'fechaLimite', 'cargas', 'otrasCondiciones', 'rolA', 'rolB'] as const;
 const BOOLS = ['actualizacion', 'amueblada', 'mascotas', 'necesidadArrendador', 'financiacion'] as const;
 
 function toForm(d: DatosContrato): Form {
@@ -84,11 +85,14 @@ function Editor({ c, settings, clientes, pisos }: { c: Contrato; settings: Agent
   const [msg, setMsg] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [pdf, setPdf] = useState<PdfContrato | undefined>(c.pdf);
   const agente = agentReady(settings) ? agentSnapshot(settings) : undefined;
+  const esPdf = c.kind === 'pdf';
 
   const parsed = useMemo(() => fromForm(f, c.kind), [f, c.kind]);
-  // Mientras no se retoque a mano, el texto sigue a los datos.
-  const shown = editado ? texto : buildContrato(c.kind, parsed.datos, partes, agente);
+  const roles = rolesDe(c.kind, parsed.datos);
+  // Mientras no se retoque a mano, el texto sigue a los datos. Un contrato en PDF solo tiene título.
+  const shown = editado || esPdf ? texto : buildContrato(c.kind, parsed.datos, partes, agente);
 
   const set = (k: string, v: string | boolean) => {
     setSaved(false);
@@ -112,7 +116,7 @@ function Editor({ c, settings, clientes, pisos }: { c: Contrato; settings: Agent
   const err = (k: string) => errors[k] ?? parsed.errors[k];
 
   const persist = async () => {
-    await saveContrato(db, c.id, { datos: parsed.datos, partes, titulo: shown.titulo, parrafos: shown.parrafos, textoEditado: editado });
+    await saveContrato(db, c.id, { datos: parsed.datos, partes, titulo: shown.titulo, parrafos: esPdf ? [] : shown.parrafos, textoEditado: editado, ...(pdf ? { pdf } : {}) });
   };
 
   const run = async (fn: () => Promise<void>) => {
@@ -135,6 +139,7 @@ function Editor({ c, settings, clientes, pisos }: { c: Contrato; settings: Agent
 
   const prepare = () => run(async () => {
     const e = { ...parsed.errors, ...validateContrato(c.kind, parsed.datos, partes) };
+    if (esPdf && !pdf) e.pdf = 'Sube el PDF del contrato.';
     setErrors(e);
     if (Object.keys(e).length > 0) {
       setMsg('Revisa los campos marcados en rojo.');
@@ -159,20 +164,39 @@ function Editor({ c, settings, clientes, pisos }: { c: Contrato; settings: Agent
   const owner = c.propertyId ? pisos.find((p) => p.id === c.propertyId)?.propietario : undefined;
 
   return (
-    <Screen title={info.nombre} back={`/contratos/${c.id}`}>
+    <Screen title={esPdf ? 'Contrato en PDF' : info.nombre} back={`/contratos/${c.id}`}>
       {!agente && <div className="alert warn">Completa tus datos de agente en <Link to="/ajustes">Ajustes</Link>: salen en el contrato y hacen falta para firmarlo.</div>}
 
+      {esPdf && (
+        <PdfCard
+          pdf={pdf}
+          error={errors.pdf}
+          titulo={texto.titulo}
+          onTitulo={(v) => { setTexto((t) => ({ ...t, titulo: v })); setSaved(false); }}
+          onPdf={(p) => {
+            setPdf(p);
+            setSaved(false);
+            setErrors((e) => { const n = { ...e }; delete n.pdf; return n; });
+            if (!texto.titulo.trim()) setTexto((t) => ({ ...t, titulo: tituloDesdeArchivo(p.nombre) }));
+          }}
+          rolA={String(f.rolA ?? '')}
+          rolB={String(f.rolB ?? '')}
+          setRol={set}
+          errRol={err}
+        />
+      )}
+
       {([0, 1] as const).map((lado) => (
-        <section key={lado} className="card" aria-label={info.roles[lado]}>
-          <h2>{info.roles[lado]}{partes.filter((p) => p.lado === lado).length > 1 ? 'es' : ''}</h2>
+        <section key={lado} className="card" aria-label={roles[lado]}>
+          <h2>{partes.filter((p) => p.lado === lado).length > 1 ? pluralRol(roles[lado]) : roles[lado]}</h2>
           {errors[`partes${lado}`] && <div className="alert error" role="alert">{errors[`partes${lado}`]}</div>}
           {partes.filter((p) => p.lado === lado).map((p, i) => (
             <div key={p.id} className="list parte" data-testid={`parte-${lado}`}>
               {i > 0 && <hr />}
               {partes.filter((x) => x.lado === lado).length > 1 && (
                 <div className="row">
-                  <strong className="small">{info.roles[lado]} {i + 1}</strong>
-                  <button type="button" className="link-btn danger" onClick={() => setPartes((ps) => ps.filter((x) => x.id !== p.id))} aria-label={`Quitar ${p.nombre || info.roles[lado]}`}><IconX /></button>
+                  <strong className="small">{roles[lado]} {i + 1}</strong>
+                  <button type="button" className="link-btn danger" onClick={() => setPartes((ps) => ps.filter((x) => x.id !== p.id))} aria-label={`Quitar ${p.nombre || roles[lado]}`}><IconX /></button>
                 </div>
               )}
               <div className="field">
@@ -197,11 +221,12 @@ function Editor({ c, settings, clientes, pisos }: { c: Contrato; settings: Agent
             </div>
           ))}
           {partes.length < 8 && (
-            <button type="button" className="btn secondary block" onClick={() => setPartes((ps) => [...ps, newParte(lado)])}><IconPlus />Añadir otro {info.roles[lado].toLowerCase()}</button>
+            <button type="button" className="btn secondary block" onClick={() => setPartes((ps) => [...ps, newParte(lado)])}><IconPlus />Añadir {/\d$/.test(roles[lado]) ? 'otra persona' : `otro ${roles[lado].toLowerCase()}`}</button>
           )}
         </section>
       ))}
 
+      {!esPdf && <>
       <section className="card" aria-label="Inmueble">
         <h2>Inmueble</h2>
         {field('direccion', 'Dirección')}
@@ -294,12 +319,80 @@ function Editor({ c, settings, clientes, pisos }: { c: Contrato; settings: Agent
           </article>
         )}
       </section>
+      </>}
 
       <ErrorBox message={msg} />
       {saved && <div className="alert ok" role="status">Borrador guardado.</div>}
       <button type="button" className="btn primary block" onClick={prepare} disabled={busy}>{busy ? 'Guardando…' : 'Preparar para firmar'}</button>
       <button type="button" className="btn secondary block" onClick={save} disabled={busy}>Guardar borrador</button>
-      <p className="muted small">Al prepararlo para firmar, el texto queda fijo. Si nadie ha firmado aún, podrás volver a borrador para cambiarlo.</p>
+      <p className="muted small">{esPdf ? 'Al prepararlo para firmar, el PDF y las personas quedan fijos.' : 'Al prepararlo para firmar, el texto queda fijo.'} Si nadie ha firmado aún, podrás volver a borrador para cambiarlo.</p>
     </Screen>
+  );
+}
+
+/** Contrato en PDF: el archivo, su título y en calidad de qué firma cada lado. */
+function PdfCard({ pdf, error, titulo, onTitulo, onPdf, rolA, rolB, setRol, errRol }: {
+  pdf?: PdfContrato; error?: string; titulo: string; onTitulo: (v: string) => void; onPdf: (p: PdfContrato) => void;
+  rolA: string; rolB: string; setRol: (k: string, v: string) => void; errRol: (k: string) => string | undefined;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const preset = ROLES_PDF.findIndex(([a, b]) => a === rolA && b === rolB);
+  const [otro, setOtro] = useState(preset < 0);
+
+  const upload = async (file: File | undefined) => {
+    if (!file) return;
+    setBusy(true);
+    setMsg(null);
+    try {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      onPdf(await guardarPdf(db, bytes, file.name));
+    } catch (e) {
+      setMsg(e instanceof RepoError ? e.message : 'No se ha podido leer el PDF.');
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = '';
+    }
+  };
+
+  return (
+    <section className="card" aria-label="Documento">
+      <h2>Documento</h2>
+      {pdf ? (
+        <>
+          <p className="small"><strong>{pdf.nombre}</strong><br /><span className="muted">{pdf.paginas} {pdf.paginas === 1 ? 'página' : 'páginas'} · {pdf.bytes < 1024 * 1024 ? `${Math.max(1, Math.round(pdf.bytes / 1024))} KB` : `${(pdf.bytes / 1024 / 1024).toLocaleString('es-ES', { maximumFractionDigits: 1 })} MB`}</span></p>
+          <PdfPreview key={pdf.sha256} sha256={pdf.sha256} paginas={pdf.paginas} />
+        </>
+      ) : (
+        <p className="muted small">Sube el contrato ya redactado (exportado a PDF desde Word, Google Docs, Pages…). Lo que se firma es exactamente ese archivo.</p>
+      )}
+      {(error || msg) && <div className="alert error" role="alert">{msg ?? error}</div>}
+      <button type="button" className={`btn ${pdf ? 'secondary' : 'primary'} block`} onClick={() => input.current?.click()} disabled={busy}>
+        {busy ? 'Leyendo el PDF…' : pdf ? 'Cambiar el PDF' : 'Subir el PDF'}
+      </button>
+      <input ref={input} type="file" accept="application/pdf,.pdf" hidden data-testid="pdf-input" onChange={(e) => upload(e.target.files?.[0])} />
+      <TextField label="Título" value={titulo} onChange={onTitulo} placeholder="Contrato de arrendamiento de vivienda" />
+      <div className="field">
+        <label htmlFor="roles">Quién firma</label>
+        <select id="roles" value={otro ? 'otro' : String(preset)} onChange={(e) => {
+          const v = e.target.value;
+          if (v === 'otro') return setOtro(true);
+          setOtro(false);
+          const [a, b] = ROLES_PDF[Number(v)];
+          setRol('rolA', a);
+          setRol('rolB', b);
+        }}>
+          {ROLES_PDF.map(([a, b], i) => <option key={a} value={i}>{a} y {b.toLowerCase()}</option>)}
+          <option value="otro">Otros (escribirlos)</option>
+        </select>
+      </div>
+      {otro && (
+        <div className="grid2">
+          <TextField label="Primera parte" value={rolA} onChange={(v) => setRol('rolA', v)} error={errRol('rolA')} placeholder="Cedente" />
+          <TextField label="Segunda parte" value={rolB} onChange={(v) => setRol('rolB', v)} error={errRol('rolB')} placeholder="Cesionario" />
+        </div>
+      )}
+    </section>
   );
 }

@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { Actividad, AgentSettings, Attachment, Buyer, Contrato, Photo, Property, RemoteRequest, SignedDocument, Valoracion } from '../lib/types';
+import type { Actividad, AgentSettings, Archivo, Attachment, Buyer, Contrato, Photo, Property, RemoteRequest, SignedDocument, Valoracion } from '../lib/types';
 
 export class InmoDB extends Dexie {
   settings!: EntityTable<AgentSettings, 'id'>;
@@ -12,6 +12,7 @@ export class InmoDB extends Dexie {
   contratos!: EntityTable<Contrato, 'id'>;
   actividades!: EntityTable<Actividad, 'id'>;
   valoraciones!: EntityTable<Valoracion, 'id'>;
+  archivos!: EntityTable<Archivo, 'sha256'>;
 
   constructor(name = 'inmoagente') {
     super(name);
@@ -43,9 +44,13 @@ export class InmoDB extends Dexie {
     this.version(6).stores({
       valoraciones: 'id, &propertyId, updatedAt',
     });
+    // v7: PDF de contratos redactados fuera de la app (guardados por su huella). No cambia los datos existentes.
+    this.version(7).stores({
+      archivos: 'sha256',
+    });
   }
 }
 
 export const db = new InmoDB();
 
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;

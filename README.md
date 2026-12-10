@@ -15,6 +15,7 @@ Versión 0.7. Primer usuario: RSC Inmobiliaria.
 - **Hoja de visita**: el comprador firma que le enseñaste el piso, con plazo de intervención y, si quieres, tus honorarios como comprador. Puedes apuntar después su impresión (nota privada).
 - **PDF** con cabecera del agente, texto firmado, firmas y un **registro de firma**: fecha y hora, dispositivo e **huella SHA-256**.
 - **Integridad**: la app comprueba la huella cada vez que abres un documento y avisa si alguien lo ha alterado.
+- **Contratos en PDF** (v0.8): sube un contrato ya redactado en PDF y mándalo a firmar a todas las partes (en tu móvil o por enlace). El PDF viaja cifrado por el servidor de PresuFirma: pega su clave en Ajustes → «Envío de PDF a distancia».
 - **Contratos** (v0.5): alquiler de vivienda, temporada y local, arras penitenciales y reserva/oferta de compra. Se rellenan con los datos del piso y de las partes, el texto se puede retocar y cada persona firma en tu móvil o con su propio enlace por WhatsApp. PDF con todas las firmas y el registro.
 - **Enlace para propietarios** (v0.6): el propietario te manda los datos de su piso desde su móvil y lo das de alta con un toque.
 - **Seguimiento** (v0.6): historial de llamadas, visitas y ofertas de cada cliente y piso, con recordatorios y lista «Para hoy» en Inicio.

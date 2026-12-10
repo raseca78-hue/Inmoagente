@@ -54,7 +54,14 @@ export function buildContratoPdf(c: Contrato): jsPDF {
   pdf.setTextColor(20);
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(15);
-  for (const l of pdf.splitTextToSize(safe(f.titulo.toUpperCase()), W) as string[]) {
+  // Contrato en PDF: esto es la hoja de firmas que va detrás de sus páginas.
+  const hoja = !!c.final?.pdf;
+  if (hoja) {
+    pdf.text('HOJA DE FIRMAS', PAGE_W / 2, y, { align: 'center' });
+    y += 7;
+    pdf.setFontSize(11);
+  }
+  for (const l of pdf.splitTextToSize(safe(hoja ? f.titulo : f.titulo.toUpperCase()), W) as string[]) {
     pdf.text(l, PAGE_W / 2, y, { align: 'center' });
     y += 7;
   }
@@ -178,7 +185,7 @@ export function buildContratoPdf(c: Contrato): jsPDF {
     pdf.setFontSize(7.8);
     pdf.setFont('helvetica', 'normal');
     pdf.setTextColor(110);
-    pdf.text(`${safe(f.titulo)} · Página ${i} de ${pages}`, M, FOOTER_Y);
+    pdf.text(`${hoja ? 'Hoja de firmas · ' : ''}${safe(f.titulo)} · Página ${i} de ${pages}`.slice(0, 110), M, FOOTER_Y);
     if (!c.final) {
       pdf.setTextColor(160, 80, 0);
       pdf.text('BORRADOR SIN PREPARAR PARA FIRMAR', PAGE_W - M, FOOTER_Y, { align: 'right' });

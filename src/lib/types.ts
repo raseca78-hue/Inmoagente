@@ -13,6 +13,31 @@ export interface AgentSettings {
   textosRevisados: boolean;
   /** Firma del agente guardada una vez; se añade a los documentos nuevos. */
   firmaAgentePng?: string;
+  /** Clave del servidor de PDF (la misma que PresuFirma en este móvil) para enviar contratos en PDF a distancia. */
+  clavePdf?: string;
+}
+
+/** PDF cifrado en el servidor: dónde está y la clave para leerlo (solo viaja en el enlace). */
+export interface Remoto {
+  server: string;
+  fileId: string;
+  key: string;
+}
+
+/** Un PDF guardado en el móvil (por su huella, para no repetirlo). */
+export interface Archivo {
+  sha256: string;
+  nombre: string;
+  blob: Blob;
+  createdAt: string;
+}
+
+/** PDF de un contrato redactado fuera de la app. */
+export interface PdfContrato {
+  sha256: string;
+  nombre: string;
+  paginas: number;
+  bytes: number;
 }
 
 export interface Owner {
@@ -179,6 +204,8 @@ export interface ParteFinal {
 export interface ContratoFinal {
   titulo: string;
   parrafos: string[];
+  /** Contrato en PDF redactado fuera: lo que se firma es este archivo (por su huella). */
+  pdf?: { sha256: string; nombre: string; paginas: number };
   partes: ParteFinal[];
   agente: AgentSnapshot;
   borrador: boolean;
@@ -229,6 +256,10 @@ export interface Contrato {
   /** El texto se ha cambiado a mano (regenerarlo perdería esos cambios). */
   textoEditado: boolean;
   estado: EstadoContrato;
+  /** Contrato en PDF redactado fuera de la app (tipo «pdf»). */
+  pdf?: PdfContrato;
+  /** El PDF subido cifrado para que lo lean quienes firman a distancia. */
+  remoto?: Remoto;
   final?: ContratoFinal;
   firmas: FirmaParte[];
   envios: EnvioParte[];

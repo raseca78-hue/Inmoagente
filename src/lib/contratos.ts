@@ -7,7 +7,7 @@ import { formatCents } from './money';
 import { isValidNif } from './nif';
 import type { AgentSnapshot } from './types';
 
-export type ContractKind = 'alquiler-vivienda' | 'alquiler-temporada' | 'alquiler-local' | 'arras' | 'reserva';
+export type ContractKind = 'alquiler-vivienda' | 'alquiler-temporada' | 'alquiler-local' | 'arras' | 'reserva' | 'pdf';
 
 export interface ContractKindInfo {
   kind: ContractKind;
@@ -25,7 +25,24 @@ export const CONTRACT_KINDS: ContractKindInfo[] = [
   { kind: 'alquiler-local', nombre: 'Alquiler de local', descripcion: 'Local para un negocio o actividad.', roles: ['Arrendador', 'Arrendatario'], etiquetas: ['LA PARTE ARRENDADORA', 'LA PARTE ARRENDATARIA'] },
   { kind: 'arras', nombre: 'Arras penitenciales', descripcion: 'Compraventa con señal: quien se echa atrás pierde las arras o las devuelve dobladas.', roles: ['Vendedor', 'Comprador'], etiquetas: ['LA PARTE VENDEDORA', 'LA PARTE COMPRADORA'] },
   { kind: 'reserva', nombre: 'Reserva / oferta de compra', descripcion: 'El comprador ofrece un precio con un depósito y el vendedor lo acepta.', roles: ['Vendedor', 'Comprador'], etiquetas: ['LA PARTE VENDEDORA', 'LA PARTE COMPRADORA'] },
+  { kind: 'pdf', nombre: 'Contrato en PDF ya redactado', descripcion: 'Subes un contrato hecho fuera de la app (Word, PDF…) y lo firman todas las partes.', roles: ['Arrendador', 'Arrendatario'], etiquetas: ['', ''] },
 ];
+
+/** Parejas de papeles para un contrato en PDF. */
+export const ROLES_PDF: [string, string][] = [['Arrendador', 'Arrendatario'], ['Vendedor', 'Comprador'], ['Propietario', 'Agente'], ['Parte 1', 'Parte 2']];
+
+/** «Arrendatario» → «Arrendatarios», «Vendedor» → «Vendedores»; «Parte 1» se queda igual. */
+export function pluralRol(rol: string): string {
+  if (/[aeiouáéó]$/i.test(rol)) return `${rol}s`;
+  if (/[a-zñ]$/i.test(rol)) return `${rol}es`;
+  return rol;
+}
+
+/** Papel de cada lado: el del tipo, o el elegido si es un contrato en PDF. */
+export function rolesDe(kind: ContractKind, d: Pick<DatosContrato, 'rolA' | 'rolB'>): [string, string] {
+  if (kind !== 'pdf') return kindInfo(kind).roles;
+  return [d.rolA?.trim() || 'Parte 1', d.rolB?.trim() || 'Parte 2'];
+}
 
 export function kindInfo(kind: ContractKind): ContractKindInfo {
   const k = CONTRACT_KINDS.find((x) => x.kind === kind);
@@ -86,6 +103,9 @@ export interface DatosContrato {
   depositoCents?: number;
   diasAceptacion?: number;
   financiacion?: boolean;
+  // ---- contrato en PDF ----
+  rolA?: string;
+  rolB?: string;
   // ---- todos ----
   otrasCondiciones?: string;
 }
@@ -106,6 +126,8 @@ export function defaultDatos(kind: ContractKind, base: Partial<DatosContrato> = 
       return { cargas: '', ...common };
     case 'reserva':
       return { diasAceptacion: 3, financiacion: false, ...common };
+    case 'pdf':
+      return { rolA: 'Arrendador', rolB: 'Arrendatario', ...common };
   }
 }
 
@@ -114,12 +136,19 @@ export type Errors = Record<string, string>;
 /** Errores por campo. Vacío = se puede preparar para firmar. */
 export function validateContrato(kind: ContractKind, d: DatosContrato, partes: Parte[]): Errors {
   const e: Errors = {};
-  const info = kindInfo(kind);
-  if (!d.direccion.trim()) e.direccion = 'Indica la dirección del inmueble.';
-  if (!d.localidad.trim()) e.localidad = 'Indica la localidad del inmueble.';
-  if (!d.lugar.trim()) e.lugar = 'Indica dónde se firma.';
+  const roles = rolesDe(kind, d);
+  if (kind === 'pdf') {
+    if (!d.rolA?.trim()) e.rolA = 'Indica en calidad de qué firma.';
+    else if (d.rolA.trim().length > 40) e.rolA = 'Máximo 40 caracteres.';
+    if (!d.rolB?.trim()) e.rolB = 'Indica en calidad de qué firma.';
+    else if (d.rolB.trim().length > 40) e.rolB = 'Máximo 40 caracteres.';
+  } else {
+    if (!d.direccion.trim()) e.direccion = 'Indica la dirección del inmueble.';
+    if (!d.localidad.trim()) e.localidad = 'Indica la localidad del inmueble.';
+    if (!d.lugar.trim()) e.lugar = 'Indica dónde se firma.';
+  }
   for (const lado of [0, 1] as const) {
-    if (!partes.some((p) => p.lado === lado)) e[`partes${lado}`] = `Falta ${info.roles[lado].toLowerCase()}.`;
+    if (!partes.some((p) => p.lado === lado)) e[`partes${lado}`] = `Falta ${roles[lado].toLowerCase()}.`;
   }
   for (const p of partes) {
     if (!p.nombre.trim()) e[`parte-${p.id}-nombre`] = 'Indica el nombre.';
@@ -231,6 +260,7 @@ export interface TextoContrato {
  * `agente`: interviene como intermediario si se indica.
  */
 export function buildContrato(kind: ContractKind, d: DatosContrato, partes: Parte[], agente?: AgentSnapshot): TextoContrato {
+  if (kind === 'pdf') return { titulo: 'Contrato', parrafos: [] };
   const info = kindInfo(kind);
   const [A, B] = info.etiquetas;
   const ladoA = partes.filter((p) => p.lado === 0);
@@ -341,12 +371,24 @@ function titleOf(kind: ContractKind): string {
     case 'alquiler-local': return 'arrendamiento de local';
     case 'arras': return 'arras penitenciales';
     case 'reserva': return 'reserva y oferta de compra';
+    case 'pdf': return 'contrato';
   }
 }
 
+/** Texto que firman todas las partes de un contrato en PDF: identifica el archivo por su huella. */
+export function textoContratoPdf(titulo: string, pdf: { sha256: string; nombre: string; paginas: number }, partes: { rol: string; nombre: string; dni: string }[]): string[] {
+  const huella = pdf.sha256.replace(/(.{4})/g, '$1 ').trim();
+  return [
+    `Las personas abajo indicadas han leído íntegramente el documento «${titulo}», contenido en el archivo «${pdf.nombre}» (${pdf.paginas} ${pdf.paginas === 1 ? 'página' : 'páginas'}), cuya huella SHA-256 es ${huella}, y lo firman aceptando todo su contenido.`,
+    ...partes.map((p) => `${p.rol}: ${p.nombre}${p.dni ? `, con DNI/NIE/CIF ${p.dni}` : ''}.`),
+    'Firma electrónica. Las partes aceptan firmar este documento mediante firma electrónica en dispositivo móvil, con registro de fecha, hora y huella del contenido, con el mismo valor que la firma manuscrita.',
+    'Protección de datos. Los datos personales se tratarán para gestionar este documento y cumplir las obligaciones legales, y no se cederán salvo obligación legal.',
+  ];
+}
+
 /** Etiqueta de una parte para mostrar: «Arrendador», «Compradora 2»… */
-export function rolDe(kind: ContractKind, p: Parte, partes: Parte[]): string {
-  const base = kindInfo(kind).roles[p.lado];
+export function rolDe(kind: ContractKind, p: Parte, partes: Parte[], d: Pick<DatosContrato, 'rolA' | 'rolB'> = {}): string {
+  const base = rolesDe(kind, d)[p.lado];
   const mismos = partes.filter((x) => x.lado === p.lado);
   return mismos.length > 1 ? `${base} ${mismos.indexOf(p) + 1}` : base;
 }
