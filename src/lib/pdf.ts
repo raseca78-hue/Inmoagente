@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import { formatDateTime } from './dates';
 import { formatHash } from './audit';
+import { drawLogoRight, validLogo } from './logo-pdf';
 import type { SignedDocument } from './types';
 
 const MARGIN = 20;
@@ -9,8 +10,11 @@ const PAGE_H = 297;
 const CONTENT_W = PAGE_W - MARGIN * 2;
 const FOOTER_Y = PAGE_H - 12;
 
-/** Genera el PDF de un documento firmado. Devuelve el objeto jsPDF (para .output). */
-export function buildPdf(d: SignedDocument): jsPDF {
+/**
+ * Genera el PDF de un documento firmado. Devuelve el objeto jsPDF (para .output).
+ * El logo es solo presentación: no forma parte de lo firmado ni de su huella.
+ */
+export function buildPdf(d: SignedDocument, logoPng?: string): jsPDF {
   const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
   pdf.setProperties({ title: d.titulo, author: d.agente.nombreComercial || d.agente.titular, creator: 'InmoAgente' });
   let y = MARGIN;
@@ -23,10 +27,14 @@ export function buildPdf(d: SignedDocument): jsPDF {
   };
 
   // Cabecera del agente
+  const logo = drawLogoRight(pdf, validLogo(logoPng), PAGE_W - MARGIN, MARGIN - 6);
+  const headW = CONTENT_W - (logo.w ? logo.w + 6 : 0);
+  const logoBottom = logo.h ? MARGIN - 6 + logo.h + 3 : 0;
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(14);
-  pdf.text(d.agente.nombreComercial || d.agente.titular, MARGIN, y);
-  y += 6;
+  const nameLines: string[] = pdf.splitTextToSize(d.agente.nombreComercial || d.agente.titular, headW);
+  pdf.text(nameLines, MARGIN, y);
+  y += nameLines.length * 6;
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(9);
   pdf.setTextColor(80);
@@ -35,10 +43,11 @@ export function buildPdf(d: SignedDocument): jsPDF {
     [d.agente.direccion, d.agente.localidad].filter(Boolean).join(', '),
     [d.agente.telefono, d.agente.email].filter(Boolean).join(' · '),
   ].filter(Boolean);
-  for (const line of headerLines) {
+  for (const line of headerLines.flatMap((l) => pdf.splitTextToSize(l, headW) as string[])) {
     pdf.text(line, MARGIN, y);
     y += 4.5;
   }
+  y = Math.max(y, logoBottom);
   pdf.setDrawColor(200);
   pdf.line(MARGIN, y, PAGE_W - MARGIN, y);
   y += 10;

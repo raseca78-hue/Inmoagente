@@ -1,3 +1,4 @@
+import { TextoDictado } from './TextoDictado';
 import { useId, type InputHTMLAttributes, type ReactNode } from 'react';
 
 interface FieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange'> {
@@ -27,12 +28,26 @@ export function TextField({ label, value, onChange, error, hint, ...rest }: Fiel
   );
 }
 
-export function TextArea({ label, value, onChange, rows = 3 }: { label: string; value: string; onChange: (v: string) => void; rows?: number }) {
+interface TextAreaProps {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  rows?: number;
+  placeholder?: string;
+  /** Con botón para dictar por voz. */
+  dictado?: boolean;
+}
+
+export function TextArea({ dictado, rows = 3, ...p }: TextAreaProps) {
+  return dictado ? <TextoDictado rows={rows} {...p} /> : <PlainTextArea rows={rows} {...p} />;
+}
+
+function PlainTextArea({ label, value, onChange, rows, placeholder }: TextAreaProps) {
   const id = useId();
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <textarea id={id} rows={rows} value={value} onChange={(e) => onChange(e.target.value)} />
+      <textarea id={id} rows={rows} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
 }

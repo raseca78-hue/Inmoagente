@@ -9,8 +9,12 @@ export interface AgentSettings {
   localidad: string;
   telefono: string;
   email: string;
-  /** El agente confirma que un abogado ha revisado los textos de los documentos. */
+  /** El agente confirma que un abogado ha revisado los textos de la nota de encargo y la hoja de visita. */
   textosRevisados: boolean;
+  /** Lo mismo para los contratos (alquiler, arras, reserva). Aparte, porque son textos distintos. */
+  contratosRevisados?: boolean;
+  /** Logo del agente (PNG, data URL) para la cabecera de los PDF. */
+  logoPng?: string;
   /** Firma del agente guardada una vez; se añade a los documentos nuevos. */
   firmaAgentePng?: string;
   /** Clave del servidor de PDF (la misma que PresuFirma en este móvil) para enviar contratos en PDF a distancia. */
@@ -93,7 +97,7 @@ export interface Buyer {
 export type DocumentKind = 'encargo' | 'visita';
 
 /** Datos del agente congelados en el momento de la firma. */
-export type AgentSnapshot = Omit<AgentSettings, 'id' | 'textosRevisados' | 'firmaAgentePng'>;
+export type AgentSnapshot = Omit<AgentSettings, 'id' | 'textosRevisados' | 'contratosRevisados' | 'firmaAgentePng' | 'logoPng' | 'clavePdf'>;
 
 export interface SignedDocument {
   id: string;
@@ -323,4 +327,44 @@ export interface Valoracion {
   notas: string;
   createdAt: string;
   updatedAt: string;
+}
+
+// ---------- Agenda (v0.10) ----------
+export type TipoCita = 'visita' | 'captacion' | 'firma' | 'llamada' | 'otra';
+export const TIPOS_CITA: { tipo: TipoCita; nombre: string }[] = [
+  { tipo: 'visita', nombre: 'Visita' },
+  { tipo: 'captacion', nombre: 'Captación' },
+  { tipo: 'firma', nombre: 'Firma' },
+  { tipo: 'llamada', nombre: 'Llamada' },
+  { tipo: 'otra', nombre: 'Otra' },
+];
+
+export interface Cita {
+  id: string;
+  tipo: TipoCita;
+  /** Título escrito a mano; si está vacío se compone con el tipo, el piso y el cliente. */
+  titulo: string;
+  /** Inicio (ISO, UTC). */
+  inicio: string;
+  duracionMin: number;
+  lugar: string;
+  notas: string;
+  propertyId?: string;
+  buyerId?: string;
+  hecha: 0 | 1;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Cuántas filas había en cada tabla al hacer la copia de seguridad, para saber si hay algo nuevo sin copiar. */
+export type ConteosCopia = Record<string, number>;
+
+/** Datos de este móvil que no van en la copia de seguridad. */
+export interface MetaCopia {
+  id: 'copia';
+  /** Cuándo se hizo la última copia (ISO). */
+  at?: string;
+  conteos?: ConteosCopia;
+  /** «Ahora no»: no volver a avisar hasta esta fecha (ISO). */
+  posponerHasta?: string;
 }

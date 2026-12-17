@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import { formatHash } from './audit';
 import { formatDate, formatDateTime } from './dates';
+import { drawLogoRight, validLogo } from './logo-pdf';
 import type { Contrato, ContratoFinal } from './types';
 
 const M = 20;
@@ -19,7 +20,7 @@ function safe(t: string): string {
  * PDF de un contrato. Si está preparado para firmar, usa el texto congelado y añade las firmas que haya
  * (con huecos para las que faltan) y el registro de firma. Si es un borrador, lo indica en cada página.
  */
-export function buildContratoPdf(c: Contrato): jsPDF {
+export function buildContratoPdf(c: Contrato, logoPng?: string): jsPDF {
   const f: Pick<ContratoFinal, 'titulo' | 'parrafos' | 'agente' | 'borrador'> & { partes: { id: string; rol: string; nombre: string; dni: string }[] } =
     c.final ?? { titulo: c.titulo, parrafos: c.parrafos, agente: { nombreComercial: '', titular: '', nif: '', direccion: '', localidad: '', telefono: '', email: '' }, borrador: true, partes: c.partes.map((p) => ({ id: p.id, rol: '', nombre: p.nombre, dni: p.dni })) };
   const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
@@ -33,19 +34,23 @@ export function buildContratoPdf(c: Contrato): jsPDF {
   };
 
   if (f.agente.titular) {
+    const logo = drawLogoRight(pdf, validLogo(logoPng), PAGE_W - M, M - 6, 38, 15);
+    const headW = W - (logo.w ? logo.w + 6 : 0);
     pdf.setFont('helvetica', 'bold');
     pdf.setFontSize(12);
     pdf.setTextColor(30);
-    pdf.text(safe(f.agente.nombreComercial || f.agente.titular), M, y);
-    y += 5;
+    const nameLines: string[] = pdf.splitTextToSize(safe(f.agente.nombreComercial || f.agente.titular), headW);
+    pdf.text(nameLines, M, y);
+    y += nameLines.length * 5;
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(8.5);
     pdf.setTextColor(90);
     const head = [[f.agente.titular, f.agente.nif && `NIF ${f.agente.nif}`].filter(Boolean).join(' · '), [f.agente.telefono, f.agente.email].filter(Boolean).join(' · ')].filter(Boolean);
-    for (const l of head) {
-      pdf.text(safe(l), M, y);
+    for (const l of head.flatMap((t) => pdf.splitTextToSize(safe(t), headW) as string[])) {
+      pdf.text(l, M, y);
       y += 4;
     }
+    if (logo.h) y = Math.max(y, M - 6 + logo.h + 3);
     pdf.setDrawColor(200);
     pdf.line(M, y, PAGE_W - M, y);
     y += 9;

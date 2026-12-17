@@ -99,7 +99,7 @@ function Editor({ p, v, settings, propios }: { p: Property; v: Valoracion | null
     await saveValoracion(db, p.id, input());
     const saved = (await getValoracion(db, p.id))!;
     const { buildValoracionPdf, valoracionPdfName } = await import('../lib/valoracion-pdf');
-    await shareOrDownload(buildValoracionPdf(p, saved, resultado, agentSnapshot(settings)).output('blob'), valoracionPdfName(p), `Valoración ${p.titulo}`);
+    await shareOrDownload(buildValoracionPdf(p, saved, resultado, agentSnapshot(settings), settings.logoPng).output('blob'), valoracionPdfName(p), `Valoración ${p.titulo}`);
   });
   const usarPrecio = () => run(async () => {
     if (!resultado) return;
@@ -197,7 +197,7 @@ function Editor({ p, v, settings, propios }: { p: Property; v: Valoracion | null
         </section>
       ) : testigos.length > 0 && <div className="alert warn">Faltan {Math.max(0, MIN_TESTIGOS - testigos.length)} comparables{!m2n.ok || !m2n.value ? ' y los metros del piso' : ''} para calcular.</div>}
 
-      <TextArea label="Observaciones para el informe (opcional)" value={notas} onChange={setNotas} rows={2} />
+      <TextArea label="Observaciones para el informe (opcional)" value={notas} onChange={setNotas} rows={2} dictado />
       <ErrorBox message={msg} />
       {ok && <div className="alert ok" role="status">{ok}</div>}
       <button type="button" className="btn primary block" onClick={pdf} disabled={busy || !resultado}><IconShare />Informe en PDF para el propietario</button>

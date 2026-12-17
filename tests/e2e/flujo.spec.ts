@@ -232,7 +232,7 @@ test('flujo completo: ajustes, piso, encargo firmado, comprador, visita firmada'
   await page.getByRole('button', { name: 'Firmar y guardar' }).click();
   await expect(page.getByText('Documento firmado y guardado.')).toBeVisible();
   await expect(page.getByText('Integridad comprobada')).toBeVisible();
-  await page.getByLabel(/Impresión del comprador/).fill('Le gusta la terraza');
+  await page.getByRole('textbox', { name: /Impresión del comprador/ }).fill('Le gusta la terraza');
   await page.getByRole('button', { name: 'Guardar nota' }).click();
   await expect(page.getByRole('button', { name: 'Nota guardada' })).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/10-visita-firmada.png`, fullPage: true });
@@ -354,7 +354,7 @@ test('coincidencias piso–comprador y ficha comercial', async () => {
 
 test('copia de seguridad: exportar, borrar todo e importar', async () => {
   await page.goto('/#/ajustes');
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Descargar copia de seguridad' }).click()]);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Guardar copia de seguridad' }).click()]);
   const path = `${SHOTS}/copia.json`;
   await dl.saveAs(path);
   const json = JSON.parse(readFileSync(path, 'utf8'));
@@ -367,6 +367,7 @@ test('copia de seguridad: exportar, borrar todo e importar', async () => {
   await expect(page.getByRole('heading', { name: 'Pisos', exact: true })).toBeVisible();
   await expect(page.getByText('Todavía no has dado de alta ningún piso.')).toBeVisible();
 
+  await page.getByRole('link', { name: 'Inicio', exact: true }).click();
   await page.getByRole('link', { name: 'Ajustes', exact: true }).click();
   await page.getByTestId('import-input').setInputFiles({ name: 'mala.json', mimeType: 'application/json', buffer: Buffer.from('{"app":"otra"}') });
   await expect(page.getByText('Este archivo no es una copia de InmoAgente.')).toBeVisible();
@@ -480,7 +481,7 @@ test('sin errores ni avisos en consola', () => {
 });
 
 test('sin scroll horizontal en móvil', async () => {
-  for (const path of ['/', '/#/pisos', '/#/compradores', '/#/ajustes', '/#/visitas/nueva']) {
+  for (const path of ['/', '/#/pisos', '/#/compradores', '/#/agenda', '/#/agenda/nueva', '/#/ajustes', '/#/visitas/nueva']) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

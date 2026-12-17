@@ -23,6 +23,25 @@ export async function resizeImage(file: Blob, maxSide = 1600): Promise<Blob> {
   return blob;
 }
 
+/** Prepara el logo para los PDF: PNG (con su transparencia) de 600×300 px como mucho. */
+export async function logoToPng(file: Blob): Promise<string> {
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error('No se ha podido leer el logo. Usa una imagen PNG o JPG.');
+  }
+  const scale = Math.min(1, 600 / bitmap.width, 300 / bitmap.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('El navegador no permite procesar imágenes.');
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return canvas.toDataURL('image/png');
+}
+
 export function downloadBlob(blob: Blob, fileName: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

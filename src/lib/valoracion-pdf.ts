@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import { formatDate } from './dates';
+import { drawLogoRight, validLogo } from './logo-pdf';
 import { formatCents } from './money';
 import { AJUSTE, type ResultadoValoracion } from './valoracion';
 import type { AgentSnapshot, Property, Valoracion } from './types';
@@ -13,7 +14,7 @@ const fmtM2 = (n: number) => `${n.toLocaleString('es-ES', { maximumFractionDigit
 const safe = (t: string) => t.replace(/²/g, '2').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-');
 
 /** Informe de valoración orientativa para enseñar al propietario. */
-export function buildValoracionPdf(p: Property, v: Valoracion, r: ResultadoValoracion, agente: AgentSnapshot): jsPDF {
+export function buildValoracionPdf(p: Property, v: Valoracion, r: ResultadoValoracion, agente: AgentSnapshot, logoPng?: string): jsPDF {
   const pdf = new jsPDF({ unit: 'mm', format: 'a4' });
   const alq = v.operacion === 'alquiler';
   const sufijo = alq ? '/mes' : '';
@@ -27,8 +28,14 @@ export function buildValoracionPdf(p: Property, v: Valoracion, r: ResultadoValor
   pdf.setFontSize(8.5);
   pdf.setTextColor(90);
   pdf.text(safe([agente.telefono, agente.email].filter(Boolean).join(' · ')), M, y + 5);
-  pdf.text(formatDate(v.updatedAt), PAGE_W - M, y, { align: 'right' });
-  y += 14;
+  const logo = drawLogoRight(pdf, validLogo(logoPng), PAGE_W - M, M - 6);
+  if (logo.h) {
+    pdf.text(formatDate(v.updatedAt), M, y + 10);
+    y += 20;
+  } else {
+    pdf.text(formatDate(v.updatedAt), PAGE_W - M, y, { align: 'right' });
+    y += 14;
+  }
   pdf.setTextColor(...ACCENT);
   pdf.setFont('helvetica', 'bold');
   pdf.setFontSize(18);

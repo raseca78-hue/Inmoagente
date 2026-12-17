@@ -59,6 +59,7 @@ export default function BuyerDetail() {
         </dl>
         {b.notas && <p className="small" style={{ whiteSpace: 'pre-line' }}>{b.notas}</p>}
       </section>
+      <Link to={`/agenda/nueva?comprador=${id}`} className="btn secondary block">Dar cita</Link>
       <MatchesForBuyer buyer={b} />
       <Seguimiento buyerId={b.id} />
       <ContratosDe buyer={b} />

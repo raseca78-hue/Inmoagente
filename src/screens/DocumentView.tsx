@@ -2,8 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { db } from '../db/db';
-import { updateNotaPrivada } from '../db/repo';
-import { ErrorBox } from '../components/Fields';
+import { getSettings, updateNotaPrivada } from '../db/repo';
+import { ErrorBox, TextArea } from '../components/Fields';
 import { Loading, NotFound, Screen } from '../components/Layout';
 import { IconShare } from '../components/icons';
 import { downloadBlob, shareOrDownload } from '../lib/browser';
@@ -28,7 +28,7 @@ export default function DocumentView() {
   /** jsPDF es grande: se carga solo cuando hace falta generar un PDF. */
   const makePdf = async () => {
     const { buildPdf, pdfFileName } = await import('../lib/pdf');
-    return { blob: buildPdf(doc).output('blob'), fileName: pdfFileName(doc) };
+    return { blob: buildPdf(doc, (await getSettings(db)).logoPng).output('blob'), fileName: pdfFileName(doc) };
   };
 
   const share = async () => {
@@ -113,10 +113,7 @@ function NotaEditor({ docId, initial, onError }: { docId: string; initial: strin
   };
   return (
     <div className="card">
-      <div className="field">
-        <label htmlFor="nota">Impresión del comprador (solo para ti, no sale en el PDF)</label>
-        <textarea id="nota" rows={3} value={nota} onChange={(e) => { setNota(e.target.value); setSaved(false); }} />
-      </div>
+      <TextArea label="Impresión del comprador (solo para ti, no sale en el PDF)" value={nota} onChange={(v) => { setNota(v); setSaved(false); }} dictado />
       <button type="button" className="btn secondary" onClick={save}>{saved ? 'Nota guardada' : 'Guardar nota'}</button>
     </div>
   );

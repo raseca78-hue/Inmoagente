@@ -137,7 +137,7 @@ export async function prepararParaFirmar(db: InmoDB, id: string): Promise<void> 
   } else {
     const parrafos = c.parrafos.map((p) => p.trim()).filter(Boolean);
     if (!c.titulo.trim() || parrafos.length === 0) throw new RepoError('El contrato no tiene texto.');
-    base = { titulo: c.titulo.trim(), parrafos, partes, agente: agentSnapshot(settings), borrador: !settings.textosRevisados, preparadoAt: now() };
+    base = { titulo: c.titulo.trim(), parrafos, partes, agente: agentSnapshot(settings), borrador: !settings.contratosRevisados, preparadoAt: now() };
   }
   const final = { ...base, huella: await contenidoHash(base) };
   await db.transaction('rw', db.contratos, async () => {

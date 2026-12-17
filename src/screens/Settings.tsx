@@ -2,11 +2,13 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useRef, useState, type FormEvent } from 'react';
 import { db } from '../db/db';
 import { eraseAll, getSettings, saveSettings } from '../db/repo';
-import { BackupError, exportAll, importAll, parseBackup } from '../db/backup';
+import { BackupError, importAll, parseBackup } from '../db/backup';
 import { ErrorBox, TextField } from '../components/Fields';
 import { Loading, Screen } from '../components/Layout';
 import { SignaturePad, type SignaturePadHandle } from '../components/SignaturePad';
-import { downloadBlob } from '../lib/browser';
+import { hacerCopia } from '../db/copia-archivo';
+import { logoToPng } from '../lib/browser';
+import { formatDateTime } from '../lib/dates';
 import { CloudError, PDF_SERVER, serverStatus } from '../lib/cloud';
 import { checkEmail, checkNif, checkPhone, clean, type FieldErrors } from '../lib/validation';
 import type { AgentSettings } from '../lib/types';
@@ -16,7 +18,7 @@ type Form = Omit<AgentSettings, 'id'>;
 export default function Settings() {
   const stored = useLiveQuery(() => getSettings(db));
   const [msg, setMsg] = useState<Msg | null>(null);
-  if (!stored) return <Screen title="Ajustes"><Loading /></Screen>;
+  if (!stored) return <Screen title="Ajustes" back="/"><Loading /></Screen>;
   const { id: _id, ...initial } = stored;
   // Si los datos guardados cambian (al guardar, restaurar o borrar), el formulario se vuelve a montar con los nuevos.
   return <SettingsInner key={JSON.stringify(initial)} initial={initial} msg={msg} setMsg={setMsg} />;
@@ -29,6 +31,7 @@ function SettingsInner({ initial, msg, setMsg }: { initial: Form; msg: Msg | nul
   const [errors, setErrors] = useState<FieldErrors>({});
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const ultima = useLiveQuery(async () => (await db.meta.get('copia'))?.at);
 
   const set = (k: keyof Form) => (v: string) => setF((s) => ({ ...s, [k]: v }));
 
@@ -57,10 +60,7 @@ function SettingsInner({ initial, msg, setMsg }: { initial: Form; msg: Msg | nul
   const doExport = async () => {
     setBusy(true);
     try {
-      const data = await exportAll(db);
-      const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
-      downloadBlob(blob, `inmoagente-copia-${new Date().toISOString().slice(0, 10)}.json`);
-      setMsg({ kind: 'ok', text: 'Copia de seguridad descargada. Guárdala en un sitio seguro (iCloud, Drive…).' });
+      if (await hacerCopia()) setMsg({ kind: 'ok', text: 'Copia de seguridad creada. Comprueba que está guardada en un sitio seguro (iCloud, Drive…).' });
     } catch {
       setMsg({ kind: 'error', text: 'No se ha podido crear la copia de seguridad.' });
     } finally {
@@ -97,7 +97,7 @@ function SettingsInner({ initial, msg, setMsg }: { initial: Form; msg: Msg | nul
   };
 
   return (
-    <Screen title="Ajustes">
+    <Screen title="Ajustes" back="/">
       {msg && msg.kind === 'ok' && <div className="alert ok" role="status">{msg.text}</div>}
       <ErrorBox message={msg?.kind === 'error' ? msg.text : null} />
       <form onSubmit={save} noValidate className="list">
@@ -111,16 +111,26 @@ function SettingsInner({ initial, msg, setMsg }: { initial: Form; msg: Msg | nul
           <TextField label="Localidad" value={f.localidad} onChange={set('localidad')} />
           <TextField label="Teléfono" value={f.telefono} onChange={set('telefono')} error={errors.telefono} inputMode="tel" autoComplete="tel" />
           <TextField label="Email" value={f.email} onChange={set('email')} error={errors.email} inputMode="email" autoComplete="email" />
+          <p className="small"><strong>Textos revisados por un abogado</strong></p>
           <label className="check">
             <input type="checkbox" checked={f.textosRevisados} onChange={(e) => setF({ ...f, textosRevisados: e.target.checked })} />
             <span>Un abogado ha revisado los textos de la nota de encargo y la hoja de visita (quita el aviso de borrador de los PDF nuevos).</span>
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={!!f.contratosRevisados} onChange={(e) => setF({ ...f, contratosRevisados: e.target.checked })} />
+            <span>Un abogado ha revisado los textos de los contratos: alquiler, arras y reserva (quita el aviso de los contratos nuevos).</span>
           </label>
           <button type="submit" className="btn primary block">Guardar mis datos</button>
         </div>
       </form>
 
+      <Logo logo={initial.logoPng} onSave={async (png) => {
+        await saveSettings(db, { ...(await getSettings(db)), logoPng: png });
+        setMsg({ kind: 'ok', text: png ? 'Logo guardado. Saldrá en la cabecera de tus PDF.' : 'Logo quitado.' });
+      }} />
+
       <AgentSignature saved={initial.firmaAgentePng} onSave={async (png) => {
-        await saveSettings(db, { ...initial, firmaAgentePng: png });
+        await saveSettings(db, { ...(await getSettings(db)), firmaAgentePng: png });
         setMsg({ kind: 'ok', text: png ? 'Firma guardada. Se añadirá a los documentos nuevos.' : 'Firma borrada.' });
       }} />
 
@@ -131,8 +141,9 @@ function SettingsInner({ initial, msg, setMsg }: { initial: Form; msg: Msg | nul
 
       <section className="card" aria-label="Copia de seguridad">
         <h2>Copia de seguridad</h2>
-        <p className="muted small">Los datos solo están en este móvil. Haz una copia a menudo.</p>
-        <button type="button" className="btn secondary block" onClick={doExport} disabled={busy}>Descargar copia de seguridad</button>
+        <p className="muted small">Los datos solo están en este móvil. {ultima ? `Última copia: ${formatDateTime(ultima)}.` : 'Aún no has hecho ninguna copia.'}</p>
+        <p className="muted small">El archivo lleva datos personales y contratos de tus clientes: guárdalo en tu iCloud o Drive y no lo compartas.</p>
+        <button type="button" className="btn secondary block" onClick={doExport} disabled={busy}>Guardar copia de seguridad</button>
         <button type="button" className="btn secondary block" onClick={() => fileRef.current?.click()} disabled={busy}>Restaurar una copia…</button>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden data-testid="import-input" onChange={(e) => doImport(e.target.files?.[0])} />
       </section>
@@ -141,8 +152,38 @@ function SettingsInner({ initial, msg, setMsg }: { initial: Form; msg: Msg | nul
         <h2>Borrar todo</h2>
         <button type="button" className="btn danger block" onClick={doErase}>Borrar todos los datos</button>
       </section>
-      <p className="muted small" style={{ textAlign: 'center' }}>InmoAgente v0.8</p>
+      <p className="muted small" style={{ textAlign: 'center' }}>InmoAgente v{__APP_VERSION__}</p>
     </Screen>
+  );
+}
+
+/** Logo para la cabecera de los PDF. */
+function Logo({ logo, onSave }: { logo?: string; onSave: (png: string | undefined) => Promise<void> }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const pick = async (file: File | undefined) => {
+    if (!file) return;
+    setError(null);
+    try {
+      await onSave(await logoToPng(file));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'No se ha podido guardar el logo.');
+    } finally {
+      if (ref.current) ref.current.value = '';
+    }
+  };
+  return (
+    <section className="card" aria-label="Mi logo">
+      <h2>Mi logo</h2>
+      <p className="muted small">Sale en la cabecera de documentos, contratos, fichas y valoraciones en PDF. Queda mejor con fondo blanco o transparente.</p>
+      {logo && <img src={logo} alt="Mi logo guardado" className="logo-img" />}
+      <ErrorBox message={error} />
+      <div className={logo ? 'btn-row' : 'list'}>
+        <button type="button" className="btn secondary" onClick={() => ref.current?.click()}>{logo ? 'Cambiar' : 'Elegir logo…'}</button>
+        {logo && <button type="button" className="btn danger" onClick={() => onSave(undefined)}>Quitar logo</button>}
+      </div>
+      <input ref={ref} type="file" accept="image/png,image/jpeg,image/webp" hidden data-testid="logo-input" onChange={(e) => pick(e.target.files?.[0])} />
+    </section>
   );
 }
 

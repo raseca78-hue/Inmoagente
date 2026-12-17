@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { Actividad, AgentSettings, Archivo, Attachment, Buyer, Contrato, Photo, Property, RemoteRequest, SignedDocument, Valoracion } from '../lib/types';
+import type { Actividad, AgentSettings, Archivo, Attachment, Buyer, Cita, Contrato, MetaCopia, Photo, Property, RemoteRequest, SignedDocument, Valoracion } from '../lib/types';
 
 export class InmoDB extends Dexie {
   settings!: EntityTable<AgentSettings, 'id'>;
@@ -13,6 +13,8 @@ export class InmoDB extends Dexie {
   actividades!: EntityTable<Actividad, 'id'>;
   valoraciones!: EntityTable<Valoracion, 'id'>;
   archivos!: EntityTable<Archivo, 'sha256'>;
+  citas!: EntityTable<Cita, 'id'>;
+  meta!: EntityTable<MetaCopia, 'id'>;
 
   constructor(name = 'inmoagente') {
     super(name);
@@ -48,9 +50,14 @@ export class InmoDB extends Dexie {
     this.version(7).stores({
       archivos: 'sha256',
     });
+    // v8: agenda de citas y fecha de la última copia de seguridad. No cambia los datos existentes.
+    this.version(8).stores({
+      citas: 'id, inicio, propertyId, buyerId, updatedAt',
+      meta: 'id',
+    });
   }
 }
 
 export const db = new InmoDB();
 
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;

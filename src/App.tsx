@@ -22,6 +22,9 @@ import ContratoFirmar from './screens/ContratoFirmar';
 import FirmarContrato from './screens/FirmarContrato';
 import Captar from './screens/Captar';
 import RecibirPiso from './screens/RecibirPiso';
+import Agenda from './screens/Agenda';
+import CitaForm from './screens/CitaForm';
+import CitaDetail from './screens/CitaDetail';
 import ValoracionScreen from './screens/ValoracionScreen';
 
 function ScrollToTop() {
@@ -45,6 +48,10 @@ export default function App() {
           <Route path="/pisos/:id/editar" element={<PropertyForm />} />
           <Route path="/pisos/:id/encargo" element={<EncargoFlow />} />
           <Route path="/pisos/:id/valoracion" element={<ValoracionScreen />} />
+          <Route path="/agenda" element={<Agenda />} />
+          <Route path="/agenda/nueva" element={<CitaForm />} />
+          <Route path="/agenda/:id" element={<CitaDetail />} />
+          <Route path="/agenda/:id/editar" element={<CitaForm />} />
           <Route path="/compradores" element={<Buyers />} />
           <Route path="/compradores/nuevo" element={<BuyerForm />} />
           <Route path="/compradores/:id" element={<BuyerDetail />} />

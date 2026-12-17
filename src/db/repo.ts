@@ -57,7 +57,8 @@ export async function saveProperty(db: InmoDB, input: PropertyInput, id?: string
 }
 
 export async function deleteProperty(db: InmoDB, id: string): Promise<void> {
-  await db.transaction('rw', [db.properties, db.photos, db.documents, db.attachments, db.contratos, db.actividades, db.valoraciones, db.archivos], async () => {
+  await db.transaction('rw', [db.properties, db.photos, db.documents, db.attachments, db.contratos, db.actividades, db.valoraciones, db.archivos, db.citas], async () => {
+    const prop = await db.properties.get(id);
     const docs = await db.documents.where('propertyId').equals(id).count();
     const contratos = (await db.contratos.where('propertyId').equals(id).toArray()).filter((c) => c.firmas.length > 0).length;
     if (docs + contratos > 0) throw new RepoError('Este piso tiene documentos firmados y no se puede borrar: hay que conservarlos como prueba.');
@@ -68,7 +69,16 @@ export async function deleteProperty(db: InmoDB, id: string): Promise<void> {
     const shas = (await db.contratos.where('propertyId').equals(id).toArray()).flatMap((c) => (c.pdf ? [c.pdf.sha256] : []));
     await db.contratos.where('propertyId').equals(id).delete();
     for (const sha of shas) if (!(await db.contratos.filter((x) => x.pdf?.sha256 === sha).count())) await db.archivos.delete(sha);
+    await soltarCitas(db, 'propertyId', id, prop?.titulo ?? '');
     await db.properties.delete(id);
+  });
+}
+
+/** Al borrar un piso o un cliente, sus citas se quedan en la agenda con el nombre escrito. */
+async function soltarCitas(db: InmoDB, campo: 'propertyId' | 'buyerId', id: string, nombre: string): Promise<void> {
+  await db.citas.where(campo).equals(id).modify((c) => {
+    c.titulo = [c.titulo, nombre].filter(Boolean).join(' · ');
+    delete c[campo];
   });
 }
 
@@ -143,10 +153,12 @@ export async function saveBuyer(db: InmoDB, input: BuyerInput, id?: string): Pro
 }
 
 export async function deleteBuyer(db: InmoDB, id: string): Promise<void> {
-  await db.transaction('rw', db.buyers, db.documents, db.actividades, async () => {
+  await db.transaction('rw', db.buyers, db.documents, db.actividades, db.citas, async () => {
+    const buyer = await db.buyers.get(id);
     const docs = await db.documents.where('buyerId').equals(id).count();
     if (docs > 0) throw new RepoError('Este comprador tiene hojas de visita firmadas y no se puede borrar: hay que conservarlas como prueba.');
     await db.actividades.where('buyerId').equals(id).delete();
+    await soltarCitas(db, 'buyerId', id, buyer?.nombre ?? '');
     await db.buyers.delete(id);
   });
 }
@@ -215,7 +227,7 @@ export async function importRemoteSignature(
 }
 
 export async function eraseAll(db: InmoDB): Promise<void> {
-  await db.transaction('rw', [db.settings, db.properties, db.photos, db.buyers, db.documents, db.attachments, db.solicitudes, db.contratos, db.actividades, db.valoraciones, db.archivos], async () => {
-    await Promise.all([db.settings.clear(), db.properties.clear(), db.photos.clear(), db.buyers.clear(), db.documents.clear(), db.attachments.clear(), db.solicitudes.clear(), db.contratos.clear(), db.actividades.clear(), db.valoraciones.clear(), db.archivos.clear()]);
+  await db.transaction('rw', [db.settings, db.properties, db.photos, db.buyers, db.documents, db.attachments, db.solicitudes, db.contratos, db.actividades, db.valoraciones, db.archivos, db.citas, db.meta], async () => {
+    await Promise.all([db.settings.clear(), db.properties.clear(), db.photos.clear(), db.buyers.clear(), db.documents.clear(), db.attachments.clear(), db.solicitudes.clear(), db.contratos.clear(), db.actividades.clear(), db.valoraciones.clear(), db.archivos.clear(), db.citas.clear(), db.meta.clear()]);
   });
 }

@@ -7,7 +7,7 @@ import { RepoError } from '../db/repo';
 import { addDays, diaText, formatShort, todayMadrid } from '../lib/dates';
 import { waUrl } from '../lib/remote';
 import { TIPOS_ACTIVIDAD, type Actividad, type TipoActividad } from '../lib/types';
-import { ErrorBox } from './Fields';
+import { ErrorBox, TextArea } from './Fields';
 
 const nombreTipo = (t: TipoActividad) => TIPOS_ACTIVIDAD.find((x) => x.tipo === t)?.nombre ?? t;
 
@@ -55,10 +55,7 @@ export function Seguimiento({ buyerId, propertyId }: { buyerId?: string; propert
             <label key={t.tipo}><input type="radio" name={`tipo-${buyerId ?? propertyId}`} checked={tipo === t.tipo} onChange={() => setTipo(t.tipo)} />{t.nombre}</label>
           ))}
         </div>
-        <div className="field">
-          <label htmlFor="act-texto">Qué ha pasado</label>
-          <textarea id="act-texto" rows={2} value={texto} onChange={(e) => { setTexto(e.target.value); setSaved(false); setError(null); }} placeholder="Le interesa, pero quiere ver el piso con su pareja" />
-        </div>
+        <TextArea label="Qué ha pasado" rows={2} value={texto} onChange={(v) => { setTexto(v); setSaved(false); setError(null); }} placeholder="Le interesa, pero quiere ver el piso con su pareja" dictado />
         <div className="field">
           <label htmlFor="act-cuando">Volver a contactar</label>
           <select id="act-cuando" value={cuando} onChange={(e) => setCuando(e.target.value as typeof cuando)}>

@@ -1,6 +1,7 @@
 /** Ficha comercial del piso en PDF, para enviar a compradores. */
 import { jsPDF } from 'jspdf';
 import { formatDate } from './dates';
+import { validLogo } from './logo-pdf';
 import { formatCents } from './money';
 import type { AgentSnapshot, Property } from './types';
 
@@ -13,6 +14,8 @@ export interface FichaOptions {
   direccionExacta: boolean;
   /** Fecha de la ficha (ISO). */
   fecha: string;
+  /** Logo del agente, para la cabecera. */
+  logoPng?: string;
 }
 
 const M = 16;
@@ -52,14 +55,33 @@ export function buildFicha(p: Property, photos: FichaPhoto[], agente: AgentSnaps
   // Cabecera
   pdf.setFillColor(...ACCENT);
   pdf.rect(0, 0, W, 18, 'F');
+  // El logo va sobre una etiqueta blanca: así se ve bien sea del color que sea
+  let nameX = M;
+  const logo = validLogo(opts.logoPng);
+  if (logo) {
+    const pr = pdf.getImageProperties(logo);
+    const r = Math.min(34 / pr.width, 11 / pr.height);
+    const lw = pr.width * r;
+    const lh = pr.height * r;
+    pdf.setFillColor(255, 255, 255);
+    pdf.roundedRect(M, 2.5, lw + 4, 13, 1.5, 1.5, 'F');
+    pdf.addImage(logo, 'PNG', M + 2, 9 - lh / 2, lw, lh, 'logo', 'FAST');
+    nameX = M + lw + 8;
+  }
   pdf.setTextColor(255);
   pdf.setFont('helvetica', 'bold');
-  pdf.setFontSize(13);
-  pdf.text(agente.nombreComercial || agente.titular, M, 11.5);
+  const nombre = agente.nombreComercial || agente.titular;
+  const contactoTxt = [agente.telefono, agente.email].filter(Boolean).join('  ·  ');
+  // Con logo queda menos sitio: el nombre se reduce lo justo para no pisar los datos de contacto
+  pdf.setFontSize(9);
+  const libre = W - M - pdf.getStringUnitWidth(contactoTxt) * 9 * 0.3528 - 5 - nameX;
+  let size = 13;
+  pdf.setFontSize(size);
+  while (size > 8 && pdf.getTextWidth(nombre) > libre) pdf.setFontSize(--size);
+  pdf.text((pdf.splitTextToSize(nombre, Math.max(libre, 20)) as string[])[0], nameX, 11.5);
   pdf.setFont('helvetica', 'normal');
   pdf.setFontSize(9);
-  const contacto = [agente.telefono, agente.email].filter(Boolean).join('  ·  ');
-  if (contacto) pdf.text(contacto, W - M, 11.5, { align: 'right' });
+  if (contactoTxt) pdf.text(contactoTxt, W - M, 11.5, { align: 'right' });
 
   let y = 26;
   const [cover, ...rest] = photos;

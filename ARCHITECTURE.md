@@ -21,6 +21,8 @@
 - Ids: `crypto.randomUUID()`. Fechas: ISO en UTC; se muestran en Europe/Madrid.
 - Dinero: céntimos enteros.
 - **Documentos firmados inmutables**: se guarda una copia del texto exacto y de los datos del agente en el momento de la firma. Solo `notaPrivada` de una visita se puede cambiar después.
+- v8: `citas` (agenda) y `meta` (última copia de seguridad y cuántas filas tenía; no va en la copia). El aviso de copia compara recuentos, no fechas: una firma a distancia puede llegar días después de hacerse.
+- El logo (`settings.logoPng`) se pasa al generar el PDF; no se guarda en los documentos ni viaja en los enlaces.
 - Desde v4–v7 hay además `contratos`, `actividades`, `valoraciones` y `archivos` (PDF de contratos redactados fuera, por su huella SHA-256). Cada versión del esquema solo añade tablas: los datos anteriores no cambian.
 - **Contratos en PDF (v0.8)**: el contrato congelado (`final`) incluye `pdf {sha256, nombre, paginas}`, que entra en su huella. Para firmar a distancia, el PDF se cifra en el móvil (AES-GCM 256) y se sube al Worker de PresuFirma (`POST /pdf` con la clave de PresuFirma, guardada en Ajustes); el enlace lleva servidor, id y clave de descifrado detrás del «#». Quien firma comprueba la huella del PDF descargado. Al quedar firmado por todos, se borra del servidor.
 - Borrar un piso con documentos firmados no está permitido (hay que conservar la prueba); sin documentos, se borra con sus fotos.

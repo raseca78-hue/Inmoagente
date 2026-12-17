@@ -1,5 +1,16 @@
 # Cambios
 
+## 0.10.0 — 17/12/2026 · Agenda, logo, dictado y copia de seguridad
+- **Agenda** (pestaña nueva): citas de visita, captación, firma, llamada u otras, con piso, cliente, lugar y duración. Semana con los días ocupados, próximas y pasadas, y los recordatorios del seguimiento. Avisa si dos citas se pisan.
+- En cada cita: confirmar por **WhatsApp** con el mensaje ya escrito (la dirección solo si tú quieres), llamar, cómo llegar, **añadirla al calendario del móvil** (avisa una hora antes) y pasar a la hoja de visita.
+- **Tu logo** en los PDF: documentos, contratos, fichas y valoraciones. Se elige en Ajustes. Es solo presentación: no cambia lo firmado ni su huella.
+- **Dictar** en notas, descripciones y seguimiento. Si el móvil no lo permite, la app lo explica.
+- **Aviso de copia de seguridad** en Inicio: enseguida si hay firmas sin copiar, o a los 7 días si hay otros cambios.
+- La copia incluye ahora las **notas de encargo pendientes de firma** y la agenda: si restauras en otro móvil, la firma que llegue después se guarda. Las copias antiguas se siguen pudiendo restaurar.
+- **Corregido**: la casilla «textos revisados» quitaba también el aviso de borrador de los contratos. Ahora los contratos tienen la suya.
+- Ajustes pasa a la rueda de arriba a la derecha, en Inicio. La versión que se enseña es siempre la real.
+- Base de datos v8 con migración automática.
+
 ## 0.9.0 — 10/12/2026 · Contratos en papel con fotos
 - En **Contrato en PDF ya redactado** ahora también puedes **hacer fotos de cada hoja** de un contrato en papel (o elegirlas de la galería). Se ven en orden, puedes añadir más o quitar alguna, y con un botón se **unen en un PDF** (una hoja por página, en A4 vertical o apaisado según la foto). Ese PDF se firma igual que cualquier otro: en tu móvil o por enlace de WhatsApp.
 - Las fotos se enderezan solas y se reducen para que el PDF no pese demasiado. Hasta 30 hojas por contrato.

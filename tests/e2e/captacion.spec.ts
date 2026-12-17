@@ -122,7 +122,7 @@ test('seguimiento: apuntar una llamada con recordatorio y verla en «Para hoy»'
   await expect(page.getByRole('heading', { name: 'Lucía Gómez Ruiz' })).toBeVisible();
   const seg = page.getByRole('region', { name: 'Seguimiento' });
   await seg.getByLabel('Llamada').check();
-  await seg.getByLabel('Qué ha pasado').fill('Busca casa en alquiler para enero');
+  await seg.getByRole('textbox', { name: 'Qué ha pasado' }).fill('Busca casa en alquiler para enero');
   await seg.getByLabel('Volver a contactar').selectOption('otro');
   const hoy = await page.evaluate(() => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date()));
   await seg.getByLabel('Día', { exact: true }).fill(hoy);

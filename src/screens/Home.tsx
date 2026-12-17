@@ -9,10 +9,14 @@ import { extractLinkData } from '../lib/remote';
 import type { RemoteRequest } from '../lib/types';
 import { Loading, Screen } from '../components/Layout';
 import { formatShort } from '../lib/dates';
-import { IconPlus } from '../components/icons';
+import { IconPlus, IconSettings } from '../components/icons';
 import { expiringEncargos } from '../lib/audit';
 import { MatchesSummary } from '../components/Matches';
 import { ContratoItem } from './Contratos';
+import { CopiaAviso } from '../components/CopiaSeguridad';
+import { CitaItem } from '../components/CitaItem';
+import { addDays, todayMadrid } from '../lib/dates';
+import { diaDe, inicioDia } from '../lib/agenda';
 import { ParaHoy } from '../components/Seguimiento';
 
 export default function Home() {
@@ -32,26 +36,38 @@ export default function Home() {
     const ids = new Set([...proximas, ...recientes, ...vencen.map((v) => v.doc)].map((d) => d.propertyId));
     const props = await db.properties.bulkGet([...ids]);
     const titles = new Map(props.filter(Boolean).map((p) => [p!.id, p!.titulo]));
-    return { settings, pisos, compradores, firmados, proximas, recientes, vencen, pendientes, titles, contratos };
+    const hoy = todayMadrid();
+    const citas = (await db.citas.where('inicio').aboveOrEqual(inicioDia(hoy)).toArray()).filter((c) => !c.hecha);
+    const citasCerca = citas.filter((c) => c.inicio < inicioDia(addDays(hoy, 2)));
+    const [citasP, citasB] = await Promise.all([db.properties.bulkGet(citasCerca.map((c) => c.propertyId ?? '')), db.buyers.bulkGet(citasCerca.map((c) => c.buyerId ?? ''))]);
+    const agenda = citasCerca.map((c, i) => ({ c, p: citasP[i], b: citasB[i], dia: diaDe(c.inicio) === hoy ? 'Hoy' : 'Mañana' }));
+    return { nCitas: citas.length + proximas.length, agenda, settings, pisos, compradores, firmados, proximas, recientes, vencen, pendientes, titles, contratos };
   });
 
   if (!data) return <Screen title="Inicio"><Loading /></Screen>;
-  const { settings, pisos, compradores, firmados, proximas, recientes, vencen, pendientes, titles, contratos } = data;
+  const { nCitas, agenda, settings, pisos, compradores, firmados, proximas, recientes, vencen, pendientes, titles, contratos } = data;
   const name = settings.titular.trim().split(/\s+/)[0];
 
   return (
-    <Screen title={name ? `Hola, ${name}` : 'InmoAgente'}>
+    <Screen title={name ? `Hola, ${name}` : 'InmoAgente'} action={<Link to="/ajustes" className="icon-btn" aria-label="Ajustes"><IconSettings /></Link>}>
       {!agentReady(settings) && (
         <div className="alert warn">
           Antes de firmar documentos, completa tus datos de agente. <Link to="/ajustes">Ir a Ajustes</Link>
         </div>
       )}
+      <CopiaAviso />
       <div className="stats">
         <Link to="/pisos" className="stat"><span className="muted small">Pisos</span><strong>{pisos}</strong></Link>
         <Link to="/compradores" className="stat"><span className="muted small">Clientes</span><strong>{compradores}</strong></Link>
         <div className="stat"><span className="muted small">Documentos firmados</span><strong>{firmados}</strong></div>
-        <div className="stat"><span className="muted small">Próximas visitas</span><strong>{proximas.length}</strong></div>
+        <Link to="/agenda" className="stat"><span className="muted small">Próximas citas</span><strong>{nCitas}</strong></Link>
       </div>
+      {agenda.length > 0 && (
+        <section className="list" aria-label="Agenda de hoy y mañana">
+          <h2>Agenda</h2>
+          {agenda.map((a) => <CitaItem key={a.c.id} cita={a.c} property={a.p} buyer={a.b} dia={a.dia} />)}
+        </section>
+      )}
       <ParaHoy />
       <MatchesSummary />
       <Link to="/pisos/nuevo" className="btn dark block"><IconPlus />Captar piso nuevo</Link>

@@ -2,7 +2,7 @@
 
 App para el agente inmobiliario independiente: pisos con fotos, compradores, **nota de encargo** y **hoja de visita** firmadas con el dedo en el móvil, y PDF de cada documento listo para enviar por WhatsApp o correo.
 
-Versión 0.7. Primer usuario: RSC Inmobiliaria.
+Versión 0.10. Primer usuario: RSC Inmobiliaria.
 
 ## Qué hace
 - **Pisos**: alta con datos, propietario y fotos (se reducen a 1600 px para no llenar el móvil).
@@ -20,14 +20,17 @@ Versión 0.7. Primer usuario: RSC Inmobiliaria.
 - **Enlace para propietarios** (v0.6): el propietario te manda los datos de su piso desde su móvil y lo das de alta con un toque.
 - **Seguimiento** (v0.6): historial de llamadas, visitas y ofertas de cada cliente y piso, con recordatorios y lista «Para hoy» en Inicio.
 - **Valoración por comparables** (v0.7): búsqueda filtrada en los portales, cálculo del precio o la renta con los comparables que elijas e informe en PDF para el propietario. Es orientativa, no una tasación oficial.
+- **Agenda** (v0.10): citas con aviso de solapes, confirmación por WhatsApp y archivo para el calendario del móvil.
+- **Logo propio** en los PDF y **dictado por voz** en las notas (v0.10).
 - **Panel**: totales, próximas visitas, últimos documentos y **encargos que vencen** en 30 días.
-- **Copia de seguridad**: exportar e importar todo (fotos y firmas incluidas) en un archivo.
+- **Copia de seguridad**: exportar e importar todo (fotos, firmas y notas pendientes incluidas) en un archivo, con aviso en Inicio cuando falta.
 - Funciona **sin conexión** y se instala en el iPhone («Compartir › Añadir a pantalla de inicio»).
 
 ## Importante
-- Los textos de los documentos son **borradores**. Que los revise un abogado antes de usarlos con clientes. Mientras no marques «textos revisados» en Ajustes, el PDF lo indica.
+- Los textos de los documentos son **borradores**. Que los revise un abogado antes de usarlos con clientes. Mientras no marques «textos revisados» en Ajustes (una casilla para encargo y visita, otra para contratos), el PDF lo indica.
 - La firma es **firma electrónica simple** (trazo + fecha y hora + texto exacto + huella). Sirve como prueba, pero no es firma avanzada ni cualificada.
-- Los datos están **solo en el móvil**. Haz copias de seguridad a menudo.
+- Los datos están **solo en el móvil**. Haz copias de seguridad a menudo. El archivo va sin cifrar y lleva datos personales: no lo compartas.
+- El dictado lo hace el reconocimiento de voz del navegador, que puede enviar el audio a Apple o Google.
 
 ## Arrancar en tu Mac (VS Code)
 ```bash
@@ -37,7 +40,7 @@ npm run dev        # abre http://localhost:5173
 
 ## Comprobar que todo funciona
 ```bash
-npm run check      # linter + 75 pruebas unitarias + 8 recorridos E2E en móvil
+npm run check      # linter + 138 pruebas unitarias + 21 recorridos E2E en móvil
 ```
 Las capturas de pantalla de las pruebas quedan en `capturas/`.
 

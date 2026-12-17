@@ -6,10 +6,10 @@ import { PDFDocument } from 'pdf-lib';
 import { buildContratoPdf } from './contrato-pdf';
 import type { Contrato } from './types';
 
-export async function buildContratoPdfConOriginal(c: Contrato, original: Uint8Array<ArrayBuffer>): Promise<Blob> {
+export async function buildContratoPdfConOriginal(c: Contrato, original: Uint8Array<ArrayBuffer>, logoPng?: string): Promise<Blob> {
   if (!c.final) return new Blob([original], { type: 'application/pdf' });
   const out = await PDFDocument.load(original, { updateMetadata: false });
-  const hoja = await PDFDocument.load(buildContratoPdf(c).output('arraybuffer'));
+  const hoja = await PDFDocument.load(buildContratoPdf(c, logoPng).output('arraybuffer'));
   const pages = await out.copyPages(hoja, hoja.getPageIndices());
   for (const p of pages) out.addPage(p);
   out.setTitle(c.final.titulo);

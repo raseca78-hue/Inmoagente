@@ -7,7 +7,7 @@ import { getSettings, RepoError } from '../db/repo';
 import { PdfGuardado } from '../components/PdfGuardado';
 import { CloudError, deleteRemote, PDF_SERVER, uploadPdf } from '../lib/cloud';
 import { RemoteError } from '../lib/remote';
-import { ErrorBox, TextField } from '../components/Fields';
+import { ErrorBox, TextArea, TextField } from '../components/Fields';
 import { Loading, NotFound, Screen } from '../components/Layout';
 import { IconShare } from '../components/icons';
 import { EstadoBadge } from './Contratos';
@@ -66,14 +66,15 @@ function Detail({ c }: { c: Contrato }) {
 
   const pdf = (share: boolean) => run(async () => {
     const { buildContratoPdf, contratoPdfName } = await import('../lib/contrato-pdf');
+    const { logoPng } = await getSettings(db);
     let blob: Blob;
     if (c.kind === 'pdf') {
       const sha = c.final?.pdf?.sha256 ?? c.pdf?.sha256;
       if (!sha) throw new RepoError('Este contrato aún no tiene PDF.');
       const { buildContratoPdfConOriginal } = await import('../lib/contrato-pdfmerge');
-      blob = await buildContratoPdfConOriginal(c, await leerPdf(db, sha));
+      blob = await buildContratoPdfConOriginal(c, await leerPdf(db, sha), logoPng);
     } else {
-      blob = buildContratoPdf(c).output('blob');
+      blob = buildContratoPdf(c, logoPng).output('blob');
     }
     if (share) await shareOrDownload(blob, contratoPdfName(c), c.final?.titulo ?? c.titulo);
     else downloadBlob(blob, contratoPdfName(c));
@@ -161,10 +162,7 @@ function Detail({ c }: { c: Contrato }) {
       )}
 
       <div className="card">
-        <div className="field">
-          <label htmlFor="nota">Nota privada (no sale en el contrato)</label>
-          <textarea id="nota" rows={3} value={nota} onChange={(e) => { setNota(e.target.value); setNotaSaved(false); }} />
-        </div>
+        <TextArea label="Nota privada (no sale en el contrato)" value={nota} onChange={(v) => { setNota(v); setNotaSaved(false); }} dictado />
         <button type="button" className="btn secondary" onClick={() => run(async () => { await updateContratoNota(db, c.id, nota.trim()); setNotaSaved(true); })} disabled={busy || nota === c.notaPrivada}>{notaSaved && nota === c.notaPrivada ? 'Nota guardada' : 'Guardar nota'}</button>
       </div>
       {c.firmas.length === 0 && <button type="button" className="btn danger block" onClick={remove} disabled={busy}>Borrar contrato</button>}

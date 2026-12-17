@@ -135,3 +135,23 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pdf-viewer { display: flex; flex-direction: column; gap: 8px; }
 .pdf-pages { display: flex; flex-direction: column; gap: 10px; }
 .pdf-pages canvas { width: 100%; height: auto; display: block; background: #fff; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,0.15); }
+
+/* Agenda, dictado, logo y aviso de copia (v0.10) */
+.copia-aviso { display: flex; flex-direction: column; gap: 8px; }
+.logo-img { max-width: 220px; max-height: 110px; object-fit: contain; align-self: flex-start; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+.mic-btn { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 12px; border: none; border-radius: 999px; background: transparent; color: var(--accent); font-weight: 600; font-size: 14px; cursor: pointer; flex-shrink: 0; }
+.mic-btn.on { background: var(--danger); color: #fff; }
+.semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.semana button { min-height: 62px; border: 1px solid transparent; border-radius: 12px; background: transparent; padding: 6px 0; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.semana .dow { font-size: 11px; color: var(--muted); }
+.semana .num { font-size: 17px; font-weight: 600; }
+.semana .dot { width: 6px; height: 6px; border-radius: 3px; background: transparent; }
+.semana .dot.si { background: var(--accent); }
+.semana .hoy { border-color: var(--accent); }
+.semana .sel { background: var(--accent); }
+.semana .sel .num, .semana .sel .dow { color: #fff; }
+.semana .sel .dot.si { background: #fff; }
+.cita { flex-direction: row; align-items: flex-start; gap: 12px; }
+.cita .hora { font-weight: 650; font-size: 16px; min-width: 46px; font-variant-numeric: tabular-nums; }
+.cita .cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.cita.hecha strong { color: var(--muted); text-decoration: line-through; }

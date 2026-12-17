@@ -95,7 +95,7 @@ function BuyerFormInner({ id, initial }: { id?: string; initial: BuyerFormState 
             <TextField label="Habitaciones mín." value={f.habMin} onChange={set('habMin')} error={errors.habMin} inputMode="numeric" />
             <TextField label="Presupuesto máx. (€)" value={f.presupuesto} onChange={set('presupuesto')} error={errors.presupuesto} inputMode="decimal" />
           </div>
-          <TextArea label="Notas" value={f.notas} onChange={set('notas')} />
+          <TextArea label="Notas" value={f.notas} onChange={set('notas')} dictado />
         </div>
         <button type="submit" className="btn primary block" disabled={saving}>{saving ? 'Guardando…' : 'Guardar comprador'}</button>
       </form>

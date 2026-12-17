@@ -106,7 +106,7 @@ function PropertyFormInner({ id, initial }: { id?: string; initial: FormState })
           <div className="grid2">
             <TextField label="Baños" value={f.banos} onChange={set('banos')} error={errors.banos} inputMode="numeric" />
           </div>
-          <TextArea label="Descripción" value={f.descripcion} onChange={set('descripcion')} />
+          <TextArea label="Descripción" value={f.descripcion} onChange={set('descripcion')} dictado />
         </div>
         <div className="card">
           <h2>Propietario</h2>

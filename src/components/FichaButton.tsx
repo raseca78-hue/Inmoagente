@@ -20,7 +20,7 @@ export function FichaButton({ property }: { property: Property }) {
       listPhotos(db, property.id),
     ]);
     const fotos = await Promise.all(photos.slice(0, 7).map(async (ph) => ({ dataUrl: await blobToDataUrl(ph.blob) })));
-    const pdf = buildFicha(property, fotos, agentSnapshot(settings), { direccionExacta, fecha: new Date().toISOString() });
+    const pdf = buildFicha(property, fotos, agentSnapshot(settings), { direccionExacta, fecha: new Date().toISOString(), logoPng: settings.logoPng });
     return { blob: pdf.output('blob'), fileName: fichaFileName(property) };
   };
 
