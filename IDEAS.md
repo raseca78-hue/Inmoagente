@@ -26,4 +26,14 @@ Consultado el 28/11/2026. Solo se han tomado **ideas**, no código: DocuSeal, Do
 4. **Historial de actividad** por piso y comprador: llamadas, visitas, ofertas (Twenty, Monica).
 5. **Trazo con grosor variable** según la velocidad (signature_pad, MIT): firma más natural.
 6. **Ficha comercial del piso en PDF** con fotos para enviar a compradores.
-7. **Caducidad y rechazo de documentos** con motivo (OpenSign).
+7. ~~**Caducidad y rechazo de documentos** con motivo (OpenSign).~~ Hecho en la 1.1.
+
+## Segunda búsqueda (17/12/2026)
+| Proyecto | Estrellas | Licencia | Para qué |
+|---|---|---|---|
+| [puffinsoft/jscanify](https://github.com/puffinsoft/jscanify) | ~1.800 | MIT | Escáner de documentos. Idea usada en la 1.1 con código propio: su base, OpenCV, ocupa más de 10 MB |
+| [LibPDF-js/core](https://github.com/LibPDF-js/core) | ~1.900 | MIT (beta) | Sellar los PDF con certificado y sello de tiempo |
+| [naptha/tesseract.js](https://github.com/naptha/tesseract.js) | ~38.900 | Apache-2.0 | Leer texto de una foto (DNI) |
+| [mpetroff/pannellum](https://github.com/mpetroff/pannellum) | ~4.900 | MIT | Visitas en 360° |
+
+Pendiente: plantillas de contrato editables (microrealestate), sellado de PDF, leer el DNI y visitas en 360°.

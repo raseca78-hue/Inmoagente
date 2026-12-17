@@ -12,6 +12,7 @@
 import type { Buzon } from './buzon';
 import { esNativa, WEB_URL } from './nativo';
 import type { Point } from './signature';
+import { leerCaducidad } from './envios';
 import type { AgentSnapshot, EncargoProperty, RemoteRequest } from './types';
 import type { DocumentText } from './documents';
 
@@ -115,6 +116,7 @@ export interface SignLinkData {
   borrador: boolean;
   /** Dónde dejar la firma para que le llegue sola al agente. */
   buzon?: Buzon;
+  caducaAt?: string;
 }
 
 /** Lo que vuelve al agente. */
@@ -133,7 +135,7 @@ export function appBaseUrl(): string {
 }
 
 export async function makeSignLink(r: RemoteRequest, base = appBaseUrl()): Promise<string> {
-  const d = await packJson({ v: VERSION, i: r.id, k: r.kind, a: r.agente, p: r.inmueble, c: r.condiciones, b: r.borrador, ...(r.buzon ? { z: [r.buzon.id, r.buzon.key] } : {}) });
+  const d = await packJson({ v: VERSION, i: r.id, k: r.kind, a: r.agente, p: r.inmueble, c: r.condiciones, b: r.borrador, ...(r.buzon ? { z: [r.buzon.id, r.buzon.key] } : {}), ...(r.caducaAt ? { x: r.caducaAt } : {}) });
   return `${base}#/firmar?d=${d}`;
 }
 
@@ -160,6 +162,7 @@ export async function readSignLink(d: string): Promise<SignLinkData> {
     condiciones: raw.c as RemoteRequest['condiciones'],
     borrador: raw.b === true,
     ...leerBuzon(raw.z),
+    ...leerCaducidad(raw.x),
   };
 }
 

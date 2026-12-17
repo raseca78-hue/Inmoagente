@@ -3,11 +3,14 @@ import { useSearchParams } from 'react-router-dom';
 import { Screen } from '../components/Layout';
 import { ErrorBox } from '../components/Fields';
 import { EnvioFirma } from '../components/EnvioFirma';
+import { Caducado, Rechazar } from '../components/Rechazar';
 import { SignStep } from '../components/SignStep';
 import { addMonths } from '../lib/audit';
 import { buildEncargo, type DocumentText } from '../lib/documents';
 import { downloadBlob } from '../lib/browser';
-import { makeReturnLink, readSignLink, RemoteError, textHash, type SignLinkData } from '../lib/remote';
+import { formatDate } from '../lib/dates';
+import { haCaducado } from '../lib/envios';
+import { makeReturnLink, readSignLink, waUrl, RemoteError, textHash, type SignLinkData } from '../lib/remote';
 import type { Point } from '../lib/signature';
 import type { SignedDocument } from '../lib/types';
 
@@ -26,6 +29,7 @@ export default function RemoteSign() {
   const d = search.get('d') ?? '';
   const [state, setState] = useState<State>({ step: 'loading' });
   const [error, setError] = useState<string | null>(null);
+  const [rechazada, setRechazada] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -43,9 +47,18 @@ export default function RemoteSign() {
   const { data } = state;
   const agentName = data.agente.nombreComercial || data.agente.titular;
 
+  if (state.step === 'sign' && haCaducado(data.caducaAt)) {
+    return (
+      <Screen title="Nota de encargo">
+        <Caducado caducaEl={formatDate(data.caducaAt!)} agente={agentName} pedirUrl={waUrl(data.agente.telefono, `Hola, el enlace para firmar la nota de encargo de «${data.inmueble.titulo.trim()}» ha caducado. ¿Me puedes enviar otro?`)} />
+      </Screen>
+    );
+  }
+
   if (state.step === 'sign') {
     const sign = async (png: string, strokes: Point[][]): Promise<string | null> => {
       const signedAt = new Date().toISOString();
+      if (haCaducado(data.caducaAt)) return 'El enlace acaba de caducar. Pida otro al agente.';
       const text = buildEncargo(data.agente, data.inmueble, data.condiciones, signedAt);
       if (JSON.stringify(text) !== JSON.stringify(state.preview)) {
         setState({ ...state, preview: text, notice: 'La fecha del documento ha cambiado. Revise el texto y vuelva a firmar.' });
@@ -68,9 +81,14 @@ export default function RemoteSign() {
     };
     return (
       <Screen title="Nota de encargo">
-        <p className="muted">{agentName} le envía esta nota de encargo para que la lea y, si está de acuerdo, la firme con el dedo.</p>
-        {state.notice && <div className="alert warn">{state.notice}</div>}
-        <SignStep doc={state.preview} borrador={data.borrador} onSign={sign} remote />
+        {!rechazada && (
+          <>
+            <p className="muted">{agentName} le envía esta nota de encargo para que la lea y, si está de acuerdo, la firme con el dedo.{data.caducaAt ? ` Puede firmarla hasta el ${formatDate(data.caducaAt)}.` : ''}</p>
+            {state.notice && <div className="alert warn">{state.notice}</div>}
+            <SignStep doc={state.preview} borrador={data.borrador} onSign={sign} remote />
+          </>
+        )}
+        <Rechazar id={data.id} documento={`la nota de encargo de «${data.inmueble.titulo.trim()}»`} nombre={data.inmueble.propietario.nombre} agente={agentName} telefono={data.agente.telefono} buzon={data.buzon} onRechazado={() => setRechazada(true)} />
       </Screen>
     );
   }

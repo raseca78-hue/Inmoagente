@@ -1,5 +1,12 @@
 # Cambios
 
+## 1.1.0 — 17/12/2026 · Responder a una firma y escáner de documentos
+- **«No estoy de acuerdo»**: quien recibe un contrato o una nota de encargo puede no firmar y decir qué cambiaría. El motivo llega solo a la app, como una firma. Si cambia de opinión, firma con el mismo enlace.
+- **Los enlaces caducan**: 15 días por defecto; en Ajustes se elige 7, 15, 30 o 60. Caducado, no se puede firmar y el cliente te pide otro con un botón. Una firma hecha fuera de plazo no se guarda. Los enlaces enviados antes de esta versión no caducan.
+- **Recordar**: a los 3 días sin firmar, la app lo marca y prepara el mensaje de WhatsApp. En el iPhone, además, avisa a las 10:00.
+- **Escáner**: encuentra la hoja en la foto, la recorta, la pone recta y quita las sombras. Las esquinas se corrigen con el dedo, con lupa. Sirve para contratos en papel y para la documentación del piso (varias hojas en un PDF). En el iPhone se abre el escáner de Apple.
+- El escáner de la web es código propio, sin bibliotecas: todo pasa en el móvil.
+
 ## 1.0.0 — 17/12/2026 · App de iPhone y firma a distancia propia
 - **App de iPhone** (Capacitor), uniendo la versión del Mac del 2/12 con la web 0.10. Los datos de las dos se conservan al actualizar.
 - **La firma a distancia es de InmoAgente**: ya no hace falta PresuFirma ni pegar ninguna clave. El servidor propio (`worker/`) solo guarda datos cifrados que no puede leer.

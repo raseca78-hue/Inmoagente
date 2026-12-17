@@ -3,7 +3,7 @@ import { copiarTexto } from '../lib/nativo';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { db } from '../db/db';
-import { anularEnvioParte, contratoLabel, crearEnvioParte, deleteContrato, guardarRemoto, leerPdf, pendientesDeFirma, quitarRemoto, updateContratoNota, volverABorrador } from '../db/contratos';
+import { anularEnvioParte, contratoLabel, crearEnvioParte, deleteContrato, guardarRemoto, leerPdf, marcarEnvioEnviado, pendientesDeFirma, quitarRemoto, updateContratoNota, volverABorrador } from '../db/contratos';
 import { getClaveMovil, getSettings, RepoError } from '../db/repo';
 import { PdfGuardado } from '../components/PdfGuardado';
 import { CloudError, deleteRemote, SERVIDOR, uploadPdf } from '../lib/cloud';
@@ -12,6 +12,8 @@ import { ErrorBox, TextArea, TextField } from '../components/Fields';
 import { Loading, NotFound, Screen } from '../components/Layout';
 import { IconShare } from '../components/icons';
 import { EstadoBadge } from './Contratos';
+import { EnvioBadge, EnvioDetalle } from '../components/EstadoEnvio';
+import { textoCaduca } from '../lib/envios';
 import { formatHash } from '../lib/audit';
 import { downloadBlob, shareOrDownload } from '../lib/browser';
 import { verifyContrato } from '../lib/contrato-hash';
@@ -176,7 +178,7 @@ function ParteSinFirmar({ c, p }: { c: Contrato; p: ParteFinal }) {
   const [open, setOpen] = useState(false);
   const [tel, setTel] = useState(envio?.telefono ?? parte?.telefono ?? '');
   const [telError, setTelError] = useState<string | undefined>();
-  const [ready, setReady] = useState<{ text: string; tel: string } | null>(null);
+  const [ready, setReady] = useState<{ text: string; tel: string; envioId: string; recordar: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -190,6 +192,7 @@ function ParteSinFirmar({ c, p }: { c: Contrato; p: ParteFinal }) {
     if (busy) return;
     setBusy(true);
     setError(null);
+    const recordar = !!envio;
     try {
       // Contrato en PDF: se sube cifrado una vez y todos los enlaces lo comparten.
       if (c.final?.pdf && !(await db.contratos.get(c.id))?.remoto) {
@@ -198,11 +201,11 @@ function ParteSinFirmar({ c, p }: { c: Contrato; p: ParteFinal }) {
       }
       const env = await crearEnvioParte(db, c.id, p.id, tel);
       const cur = (await db.contratos.get(c.id))!;
-      const link = await makeContratoSignLink({ envioId: env.id, parteId: p.id, final: cur.final!, firmados: cur.firmas.map((f) => ({ rol: f.rol, nombre: f.nombre, signedAt: f.signedAt })), ...(cur.remoto ? { remoto: cur.remoto } : {}), buzon: env.buzon });
+      const link = await makeContratoSignLink({ envioId: env.id, parteId: p.id, final: cur.final!, firmados: cur.firmas.map((f) => ({ rol: f.rol, nombre: f.nombre, signedAt: f.signedAt })), ...(cur.remoto ? { remoto: cur.remoto } : {}), buzon: env.buzon, caducaAt: env.caducaAt });
       const agente = cur.final!.agente.nombreComercial || cur.final!.agente.titular;
       setReady({
-        tel: env.telefono,
-        text: `Hola ${nombre}, te envío el ${cur.final!.titulo.charAt(0).toLowerCase()}${cur.final!.titulo.slice(1)} para que lo leas y lo firmes desde el móvil como ${p.rol.toLowerCase().replace(/ \d+$/, '')}:\n\n${link}\n\nCuando firmes, me llegará sola.\n\n${agente}`,
+        tel: env.telefono, envioId: env.id, recordar,
+        text: `Hola ${nombre}, ${recordar ? 'te recuerdo que tienes pendiente de firmar el' : 'te envío el'} ${cur.final!.titulo.charAt(0).toLowerCase()}${cur.final!.titulo.slice(1)}${recordar ? '. Puedes leerlo y firmarlo' : ' para que lo leas y lo firmes'} desde el móvil como ${p.rol.toLowerCase().replace(/ \d+$/, '')}${recordar ? ', o decirme qué cambiarías' : ''}:\n\n${link}\n\nCuando firmes, me llegará sola. ${textoCaduca(env.caducaAt)}\n\n${agente}`,
       });
     } catch (err) {
       setError(err instanceof RepoError || err instanceof CloudError || err instanceof RemoteError ? err.message : 'No se ha podido preparar el enlace.');
@@ -210,11 +213,15 @@ function ParteSinFirmar({ c, p }: { c: Contrato; p: ParteFinal }) {
       setBusy(false);
     }
   };
+  const enviado = () => {
+    if (ready?.recordar) void marcarEnvioEnviado(db, c.id, ready.envioId);
+  };
   const copy = async () => {
     if (!ready) return;
     try {
       await copiarTexto(ready.text);
       setCopied(true);
+      enviado();
     } catch {
       setError('No se ha podido copiar.');
     }
@@ -227,11 +234,13 @@ function ParteSinFirmar({ c, p }: { c: Contrato; p: ParteFinal }) {
 
   return (
     <div className="card" data-testid="firma-pendiente">
-      <div className="row"><strong>{p.nombre}</strong><span className="badge warn">Sin firmar</span></div>
+      <div className="row"><strong>{p.nombre}</strong>{envio ? <EnvioBadge s={envio} enviadoAt={envio.at} /> : <span className="badge warn">Sin firmar</span>}</div>
       <span className="muted small">{p.rol}{envio ? ` · enlace enviado ${formatDateTime(envio.at)}${envio.telefono ? ` al ${envio.telefono}` : ''}` : ''}</span>
+      {envio && <EnvioDetalle s={envio} enviadoAt={envio.at} nombre={nombre} />}
+      {envio?.rechazo && <span className="small">{c.firmas.length === 0 ? 'Para cambiar el texto, usa «Volver a borrador para cambiarlo», más abajo.' : 'Ya ha firmado alguien: para cambiar el texto hay que crear un contrato nuevo.'}</span>}
       <Link to={`/contratos/${c.id}/firmar/${p.id}`} className="btn dark block">Firmar aquí, en persona</Link>
       {!open && !ready && (
-        <button type="button" className="btn secondary block" onClick={() => setOpen(true)}>{envio ? `Reenviar enlace a ${nombre}` : `Enviar enlace a ${nombre} por WhatsApp`}</button>
+        <button type="button" className="btn secondary block" onClick={() => setOpen(true)}>{envio ? `Recordárselo a ${nombre}` : `Enviar enlace a ${nombre} por WhatsApp`}</button>
       )}
       {open && !ready && (
         <form className="list" onSubmit={prepare} noValidate>
@@ -241,7 +250,7 @@ function ParteSinFirmar({ c, p }: { c: Contrato; p: ParteFinal }) {
       )}
       {ready && (
         <div className="list">
-          <a className="btn primary block" href={waUrl(ready.tel, ready.text)} target="_blank" rel="noopener noreferrer">Abrir WhatsApp{ready.tel ? ` (${ready.tel})` : ''}</a>
+          <a className="btn primary block" href={waUrl(ready.tel, ready.text)} onClick={enviado} target="_blank" rel="noopener noreferrer">Abrir WhatsApp{ready.tel ? ` (${ready.tel})` : ''}</a>
           <button type="button" className="btn secondary block" onClick={copy}>{copied ? 'Mensaje copiado' : 'Copiar mensaje'}</button>
         </div>
       )}

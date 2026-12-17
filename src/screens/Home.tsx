@@ -2,7 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { db } from '../db/db';
-import { agentReady, cancelRemoteRequest, getSettings } from '../db/repo';
+import { agentReady, cancelRemoteRequest, getSettings, renovarSolicitud } from '../db/repo';
+import { EnvioBadge, EnvioDetalle } from '../components/EstadoEnvio';
 import { RemoteSend } from '../components/RemoteSend';
 import { ErrorBox } from '../components/Fields';
 import { extractLinkData } from '../lib/remote';
@@ -145,6 +146,11 @@ export default function Home() {
 
 function PendingCard({ r }: { r: RemoteRequest }) {
   const [open, setOpen] = useState(false);
+  const nombre = r.inmueble.propietario.nombre.trim().split(/\s+/)[0];
+  const reenviar = async () => {
+    await renovarSolicitud(db, r.id);
+    setOpen(true);
+  };
   const cancel = async () => {
     if (!confirm(`¿Anular la nota enviada a ${r.inmueble.propietario.nombre}? Si firma después, la firma no se podrá guardar.`)) return;
     await cancelRemoteRequest(db, r.id);
@@ -153,14 +159,16 @@ function PendingCard({ r }: { r: RemoteRequest }) {
     <div className="card">
       <div className="row">
         <strong>{r.inmueble.titulo}</strong>
-        <span className="badge warn">Sin firmar</span>
+        <EnvioBadge s={r} enviadoAt={r.createdAt} />
       </div>
       <span className="muted small">Nota de encargo · {r.inmueble.propietario.nombre} · enviada {formatShort(r.createdAt)}</span>
+      <EnvioDetalle s={r} enviadoAt={r.createdAt} nombre={nombre} />
+      {r.rechazo && <span className="small">Para cambiar la nota, anula esta y <Link to={`/pisos/${r.propertyId}/encargo`}>prepara otra</Link>.</span>}
       {open ? (
-        <RemoteSend request={r} />
+        <RemoteSend request={r} recordar />
       ) : (
         <div className="btn-row">
-          <button type="button" className="btn secondary" onClick={() => setOpen(true)}>Reenviar</button>
+          <button type="button" className="btn secondary" onClick={reenviar}>Recordárselo</button>
           <button type="button" className="btn secondary" onClick={cancel}>Anular</button>
         </div>
       )}

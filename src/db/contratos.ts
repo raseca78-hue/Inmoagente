@@ -4,6 +4,7 @@ import { buildContrato, defaultDatos, kindInfo, rolDe, textoContratoPdf, validat
 import { contenidoHash, firmaParteHash, firmaTextHash, sha256Bytes, verifyContrato, type FirmaParteInput } from '../lib/contrato-hash';
 import type { ContratoReturnData } from '../lib/contrato-remote';
 import { crearBuzon } from '../lib/buzon';
+import { caducidad, diasFirma, firmadaTarde } from '../lib/envios';
 import { inspectPdf, PdfError } from '../lib/pdfdoc';
 import type { Contrato, ContratoFinal, EnvioParte, FirmaParte, ParteFinal, PdfContrato, Remoto } from '../lib/types';
 
@@ -229,8 +230,9 @@ export async function firmarEnPersona(db: InmoDB, id: string, parteId: string, d
   });
 }
 
-/** Prepara (o reutiliza) el enlace para que una parte firme a distancia. */
+/** Prepara (o reutiliza) el enlace para que una parte firme a distancia. Al reutilizarlo, vale otra vez los días de Ajustes. */
 export async function crearEnvioParte(db: InmoDB, id: string, parteId: string, telefono: string): Promise<EnvioParte> {
+  const caducaAt = caducidad(diasFirma((await getSettings(db)).diasFirma));
   return db.transaction('rw', db.contratos, async () => {
     const c = await getOrFail(db, id);
     if (c.estado !== 'firmando') throw new RepoError(c.estado === 'firmado' ? 'El contrato ya está firmado por todos.' : 'Prepara el contrato para firmar antes.');
@@ -238,13 +240,28 @@ export async function crearEnvioParte(db: InmoDB, id: string, parteId: string, t
     if (c.firmas.some((f) => f.parteId === parteId)) throw new RepoError(`${p.nombre} ya ha firmado.`);
     const existing = c.envios.find((e) => e.parteId === parteId);
     if (existing) {
-      const e = { ...existing, buzon: existing.buzon ?? crearBuzon(), telefono: telefono.trim() };
+      const e = { ...existing, buzon: existing.buzon ?? crearBuzon(), telefono: telefono.trim(), caducaAt };
       await db.contratos.put({ ...c, envios: c.envios.map((x) => (x.id === e.id ? e : x)) });
       return e;
     }
-    const envio: EnvioParte = { id: uuid(), parteId, at: now(), telefono: telefono.trim(), buzon: crearBuzon() };
+    const envio: EnvioParte = { id: uuid(), parteId, at: now(), telefono: telefono.trim(), buzon: crearBuzon(), caducaAt };
     await db.contratos.put({ ...c, envios: [...c.envios, envio], updatedAt: now() });
     return envio;
+  });
+}
+
+/** Se le ha vuelto a mandar: se olvida su respuesta anterior y se cuentan los días desde hoy. */
+export async function marcarEnvioEnviado(db: InmoDB, id: string, envioId: string): Promise<void> {
+  await db.transaction('rw', db.contratos, async () => {
+    const c = await db.contratos.get(id);
+    if (!c?.envios.some((e) => e.id === envioId)) return;
+    await db.contratos.put({
+      ...c, envios: c.envios.map((e) => {
+        if (e.id !== envioId) return e;
+        const { rechazo: _r, ...rest } = e;
+        return { ...rest, recordadoAt: now() };
+      }),
+    });
   });
 }
 
@@ -275,6 +292,7 @@ export async function importarFirmaContrato(db: InmoDB, ret: ContratoReturnData,
   if ((await firmaTextHash(c.final.huella, p)) !== ret.hash)
     throw new RepoError('Lo firmado no coincide con el contrato que enviaste. No se ha guardado. Envía un enlace nuevo.');
   if (Date.parse(ret.signedAt) < Date.parse(envio.at) - 5 * 60_000) throw new RepoError('La fecha de la firma es anterior al envío. No se ha guardado.');
+  if (firmadaTarde(envio.caducaAt, ret.signedAt)) throw new RepoError(`${p.nombre} firmó cuando el enlace ya había caducado. No se ha guardado. Envíale uno nuevo.`);
   if (!firmaPng?.startsWith('data:image/png;base64,')) throw new RepoError('La firma recibida está vacía.');
   if (!(await verifyContrato(c))) throw new RepoError('El contrato guardado no coincide con su huella. No se ha guardado la firma.');
   await addFirma(db, c.id, {

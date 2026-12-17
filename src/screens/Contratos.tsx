@@ -9,12 +9,17 @@ import { Loading, Screen } from '../components/Layout';
 import { IconPlus } from '../components/icons';
 import { CONTRACT_KINDS, type ContractKind } from '../lib/contratos';
 import { formatShort } from '../lib/dates';
+import { estadoEnvio } from '../lib/envios';
 import type { Contrato } from '../lib/types';
 
 export function EstadoBadge({ c }: { c: Contrato }) {
   if (c.estado === 'firmado') return <span className="badge ok">Firmado</span>;
   if (c.estado === 'firmando') {
     const falta = pendientesDeFirma(c).length;
+    const estados = c.envios.map((e) => estadoEnvio(e, e.at));
+    if (estados.includes('rechazado')) return <span className="badge mal">No está de acuerdo</span>;
+    if (estados.includes('caducado')) return <span className="badge mal">Enlace caducado</span>;
+    if (estados.includes('recordar')) return <span className="badge warn">Recuérdaselo</span>;
     return <span className="badge warn">{falta === 1 ? 'Falta 1 firma' : `Faltan ${falta} firmas`}</span>;
   }
   return <span className="badge">Borrador</span>;

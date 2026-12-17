@@ -80,7 +80,7 @@ describe('firma a distancia', () => {
     const parsed = extractLinkData(`Mira esto:\n${link}\nGracias`);
     expect(parsed?.route).toBe('firmar');
     const data = await readSignLink(parsed!.d);
-    expect(data).toEqual({ id: r.id, buzon: r.buzon, kind: 'encargo', agente, inmueble: r.inmueble, condiciones, borrador: true });
+    expect(data).toEqual({ id: r.id, buzon: r.buzon, caducaAt: r.caducaAt, kind: 'encargo', agente, inmueble: r.inmueble, condiciones, borrador: true });
   });
 
   it('enlace dañado → error claro', async () => {

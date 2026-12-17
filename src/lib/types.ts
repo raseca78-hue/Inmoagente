@@ -18,10 +18,22 @@ export interface AgentSettings {
   logoPng?: string;
   /** Firma del agente guardada una vez; se añade a los documentos nuevos. */
   firmaAgentePng?: string;
+  /** Días que valen los enlaces de firma (15 si no se elige). */
+  diasFirma?: number;
   /** Clave de este móvil en el servidor de InmoAgente (se crea sola): solo él puede borrar lo que sube. */
   claveMovil?: string;
   /** Hasta la 0.10: clave de PresuFirma. Solo se usa para borrar los PDF que se subieron allí. */
   clavePdf?: string;
+}
+
+/** Qué ha pasado con un enlace de firma desde que se envió (ver lib/envios.ts). */
+export interface Seguimiento {
+  /** Hasta cuándo se puede firmar. Los enviados antes de la 1.1 no caducan. */
+  caducaAt?: string;
+  /** Última vez que se le volvió a mandar. */
+  recordadoAt?: string;
+  /** No está de acuerdo y por qué. Si cambia de opinión, puede firmar con el mismo enlace. */
+  rechazo?: { at: string; motivo: string };
 }
 
 /** PDF cifrado en el servidor: dónde está y la clave para leerlo (solo viaja en el enlace). */
@@ -174,7 +186,7 @@ export interface EncargoProperty {
  * Nota de encargo enviada por WhatsApp para que el propietario la firme en su móvil.
  * Se guarda en el móvil del agente hasta que llega la firma: así se comprueba que el texto firmado es el enviado.
  */
-export interface RemoteRequest {
+export interface RemoteRequest extends Seguimiento {
   id: string;
   kind: 'encargo';
   propertyId: string;
@@ -272,7 +284,7 @@ export interface FirmaParte {
 }
 
 /** Enlace enviado a una parte para que firme a distancia. */
-export interface EnvioParte {
+export interface EnvioParte extends Seguimiento {
   /** Dónde dejará su firma (cifrada) para que llegue sola. */
   buzon?: Buzon;
   id: string;

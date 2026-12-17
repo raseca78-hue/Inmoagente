@@ -53,7 +53,7 @@ export function FirmasRecibidas() {
   };
   return (
     <div className="update-bar" role="status">
-      <span>{firma ? `Ha llegado la firma de ${firma.nombre}.` : error}</span>
+      <span>{!firma ? error : firma.motivo ? `${firma.nombre} no está de acuerdo y no ha firmado.` : `Ha llegado la firma de ${firma.nombre}.`}</span>
       <span style={{ display: 'flex', gap: 8 }}>
         {firma && <Link to={firma.ruta} onClick={cerrar} className="bar-btn">Ver</Link>}
         <button type="button" onClick={cerrar}>Cerrar</button>

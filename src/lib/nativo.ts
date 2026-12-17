@@ -56,6 +56,22 @@ export function ponerBloqueo(si: boolean): void {
   localStorage.setItem(CLAVE_BLOQUEO, si ? '1' : '0');
 }
 
+// ---------- Escáner de Apple (complemento propio: ios/App/App/CapacitorView.swift) ----------
+
+interface EscanerPlugin {
+  /** Hojas en JPEG (base64), ya recortadas y rectas. Vacío si se cancela. */
+  escanear(): Promise<{ disponible: boolean; hojas: string[] }>;
+}
+const EscanerNativo = registerPlugin<EscanerPlugin>('Escaner');
+
+/** Abre el escáner de Apple. «no-disponible» en la web (y en el simulador): entonces se usa el de la app. */
+export async function escanearNativo(): Promise<Blob[] | 'no-disponible'> {
+  if (!esNativa()) return 'no-disponible';
+  const r = await EscanerNativo.escanear();
+  if (!r.disponible) return 'no-disponible';
+  return r.hojas.map((h) => new Blob([Uint8Array.from(atob(h), (c) => c.charCodeAt(0))], { type: 'image/jpeg' }));
+}
+
 /** Enlace que abre iOS (inmoagente://… o https://…#/recibir…) → ruta de la app, o null si no es nuestro. */
 export function rutaDeEnlace(url: string): string | null {
   const m = /#(\/(?:recibir|recibir-piso)\?d=[A-Za-z0-9_-]+)$/.exec(url);

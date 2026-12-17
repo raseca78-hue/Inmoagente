@@ -1,9 +1,10 @@
-/** Avisos en el iPhone: citas (una hora antes), recordatorios y encargos que vencen (a las 9:00). */
+/** Avisos en el iPhone: citas (una hora antes), recordatorios, encargos que vencen (a las 9:00) y firmas que no llegan (a las 10:00). */
 import { LocalNotifications } from '@capacitor/local-notifications';
 import type { InmoDB } from '../db/db';
 import { horaDe, tituloCita } from './agenda';
 import { expiringEncargos } from './audit';
 import { addDays, localInputToIso, todayMadrid } from './dates';
+import { diaDeRecordar } from './envios';
 import { esNativa } from './nativo';
 
 const MAX = 60; // iOS admite 64 avisos pendientes por app.
@@ -46,6 +47,14 @@ export async function calcularAvisos(db: InmoDB, now = Date.now()): Promise<Avis
       key: `v-${doc.id}`, title: 'Un encargo vence en una semana', body: `${p?.titulo ?? 'Piso'} · ${doc.firmante.nombre}. Renuévalo a tiempo.`,
       at: new Date(localInputToIso(`${dia}T09:00`)!), ruta: `/pisos/${doc.propertyId}`,
     });
+  }
+  const firmas = [
+    ...(await db.solicitudes.toArray()).map((s) => ({ id: s.id, s, at: s.createdAt, nombre: s.inmueble.propietario.nombre, que: `la nota de encargo de «${s.inmueble.titulo.trim()}»`, ruta: '/' })),
+    ...(await db.contratos.where('estado').equals('firmando').toArray()).flatMap((c) => c.envios.map((e) => ({ id: e.id, s: e, at: e.at, nombre: c.final?.partes.find((p) => p.id === e.parteId)?.nombre ?? 'Alguien', que: `«${c.final?.titulo ?? c.titulo}»`, ruta: `/contratos/${c.id}` }))),
+  ];
+  for (const f of firmas) {
+    const dia = diaDeRecordar(f.s, f.at);
+    if (dia) out.push({ key: `f-${f.id}`, title: `${f.nombre} no ha firmado todavía`, body: `Recuérdale ${f.que}.`, at: new Date(localInputToIso(`${dia}T10:00`)!), ruta: f.ruta });
   }
   return out.filter((x) => x.at.getTime() > now).sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, MAX);
 }

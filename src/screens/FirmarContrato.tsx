@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { ErrorBox } from '../components/Fields';
 import { Screen } from '../components/Layout';
 import { EnvioFirma } from '../components/EnvioFirma';
+import { Caducado, Rechazar } from '../components/Rechazar';
 import { SignStep } from '../components/SignStep';
 import { PdfViewer } from '../components/PdfViewer';
 import { CloudError, downloadPdf } from '../lib/cloud';
@@ -10,8 +11,9 @@ import { sha256Bytes } from '../lib/contrato-hash';
 import { downloadBlob } from '../lib/browser';
 import { firmaTextHash } from '../lib/contrato-hash';
 import { makeContratoReturnLink, readContratoSignLink, type ContratoLinkData } from '../lib/contrato-remote';
-import { formatDateTime } from '../lib/dates';
-import { RemoteError } from '../lib/remote';
+import { formatDate, formatDateTime } from '../lib/dates';
+import { haCaducado } from '../lib/envios';
+import { RemoteError, waUrl } from '../lib/remote';
 import type { Point } from '../lib/signature';
 import type { Contrato, ParteFinal } from '../lib/types';
 
@@ -31,12 +33,13 @@ export default function FirmarContrato() {
   const d = search.get('d') ?? '';
   const [state, setState] = useState<State>({ step: 'loading' });
   const [error, setError] = useState<string | null>(null);
+  const [rechazado, setRechazado] = useState(false);
 
   useEffect(() => {
     let alive = true;
     (async (): Promise<Data> => {
       const data = await readContratoSignLink(d);
-      if (!data.final.pdf || !data.remoto) return data;
+      if (!data.final.pdf || !data.remoto || haCaducado(data.caducaAt)) return data;
       // Contrato en PDF: se descarga cifrado y se comprueba que es exactamente el que se preparó.
       const bytes = await downloadPdf(data.remoto);
       if ((await sha256Bytes(bytes)) !== data.final.pdf.sha256) throw new RemoteError('El PDF recibido no coincide con el del contrato. Pida que se lo vuelvan a enviar.');
@@ -55,15 +58,26 @@ export default function FirmarContrato() {
   const f = data.final;
   const agente = f.agente.nombreComercial || f.agente.titular;
 
+  const enFrase = `${f.titulo.charAt(0).toLowerCase()}${f.titulo.slice(1)}`;
+
+  if (state.step === 'sign' && haCaducado(data.caducaAt)) {
+    return (
+      <Screen title={f.titulo}>
+        <Caducado caducaEl={formatDate(data.caducaAt!)} agente={agente} pedirUrl={waUrl(f.agente.telefono, `Hola, soy ${data.parte.nombre}. El enlace para firmar «${f.titulo}» ha caducado. ¿Me puedes enviar otro?`)} />
+      </Screen>
+    );
+  }
+
   if (state.step === 'sign') {
     const sign = async (png: string, strokes: Point[][]): Promise<string | null> => {
       try {
         const signedAt = new Date().toISOString();
+        if (haCaducado(data.caducaAt)) return 'El enlace acaba de caducar. Pida otro al agente.';
         const dispositivo = navigator.userAgent;
         const link = await makeContratoReturnLink({ envioId: data.envioId, signedAt, hash: await firmaTextHash(f.huella, data.parte), strokes, dispositivo });
         setState({
           step: 'done', data, link, png, signedAt, dispositivo,
-          text: `He firmado el ${f.titulo.charAt(0).toLowerCase()}${f.titulo.slice(1)} como ${data.parte.rol.toLowerCase().replace(/ \d+$/, '')}. Abre este enlace para guardar mi firma:\n\n${link}`,
+          text: `He firmado el ${enFrase} como ${data.parte.rol.toLowerCase().replace(/ \d+$/, '')}. Abre este enlace para guardar mi firma:\n\n${link}`,
         });
         window.scrollTo(0, 0);
         return null;
@@ -73,15 +87,20 @@ export default function FirmarContrato() {
     };
     return (
       <Screen title={f.titulo}>
-        <p className="muted">{agente} le envía este contrato para que lo lea y, si está de acuerdo, lo firme con el dedo como <strong>{data.parte.rol.toLowerCase().replace(/ \d+$/, '')}</strong>.</p>
-        {data.firmados.length > 0 && <div className="alert ok">Ya han firmado: {data.firmados.map((x) => `${x.nombre} (${x.rol}, ${formatDateTime(x.signedAt)})`).join('; ')}.</div>}
-        {data.bytes && (
-          <section className="card" aria-label="PDF del contrato">
-            <h2>Lea el contrato</h2>
-            <PdfViewer data={data.bytes} />
-          </section>
+        {!rechazado && (
+          <>
+            <p className="muted">{agente} le envía este contrato para que lo lea y, si está de acuerdo, lo firme con el dedo como <strong>{data.parte.rol.toLowerCase().replace(/ \d+$/, '')}</strong>.{data.caducaAt ? ` Puede firmarlo hasta el ${formatDate(data.caducaAt)}.` : ''}</p>
+            {data.firmados.length > 0 && <div className="alert ok">Ya han firmado: {data.firmados.map((x) => `${x.nombre} (${x.rol}, ${formatDateTime(x.signedAt)})`).join('; ')}.</div>}
+            {data.bytes && (
+              <section className="card" aria-label="PDF del contrato">
+                <h2>Lea el contrato</h2>
+                <PdfViewer data={data.bytes} />
+              </section>
+            )}
+            <SignStep doc={{ titulo: f.titulo, parrafos: f.parrafos, firmante: { nombre: data.parte.nombre, dni: data.parte.dni } }} borrador={f.borrador} onSign={sign} remote />
+          </>
         )}
-        <SignStep doc={{ titulo: f.titulo, parrafos: f.parrafos, firmante: { nombre: data.parte.nombre, dni: data.parte.dni } }} borrador={f.borrador} onSign={sign} remote />
+        <Rechazar id={data.envioId} documento={`el ${enFrase}`} nombre={data.parte.nombre} agente={agente} telefono={f.agente.telefono} buzon={data.buzon} onRechazado={() => setRechazado(true)} />
       </Screen>
     );
   }

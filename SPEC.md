@@ -83,7 +83,8 @@ Como agente quiero redactar contratos de alquiler y compraventa y que los firmen
 Como agente quiero subir un contrato redactado fuera de la app y que lo firmen todas las partes, en persona o a distancia.
 - Dado un PDF válido, cuando lo subo, entonces veo nombre, páginas y tamaño, puedo ver sus páginas y el título se propone a partir del nombre del archivo. Un archivo que no es PDF o protegido con contraseña se rechaza con un mensaje claro.
 - Cuando lo preparo para firmar, entonces el PDF queda fijado por su huella SHA-256 junto con las partes y su papel (arrendador/arrendatario, vendedor/comprador, propietario/agente o escritos a mano).
-- Dado que no hay clave del servidor en Ajustes, cuando intento enviar un enlace, entonces se me pide pegar la clave de PresuFirma; la firma en persona sigue disponible.
+- Dado un enlace caducado, cuando el cliente lo abre, entonces no puede firmar y puede pedir otro; la firma en persona sigue disponible.
+- Dado un enlace en vigor, cuando el cliente pulsa «No estoy de acuerdo» y escribe el motivo, entonces el agente lo ve y el documento sigue sin firmar.
 - Cuando envío un enlace, entonces el PDF se sube cifrado una sola vez; quien firma lo descarga, se comprueba su huella y ve todas las páginas antes de firmar.
 - Cuando han firmado todos, entonces la copia del servidor se borra y el PDF firmado contiene las páginas originales y la hoja de firmas con el registro.
 

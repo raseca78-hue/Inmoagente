@@ -68,8 +68,11 @@ test('logo en Ajustes y casilla de contratos aparte', async () => {
   await page.getByText('textos de la nota de encargo y la hoja de visita').click();
   await page.getByRole('button', { name: 'Guardar mis datos' }).click();
   await expect(page.getByText('Datos guardados.')).toBeVisible();
-  await page.getByTestId('logo-input').setInputFiles({ name: 'malo.png', mimeType: 'image/png', buffer: Buffer.from('no es una imagen') });
-  await expect(page.getByText('No se ha podido leer el logo.')).toBeVisible();
+  // Al guardar, el formulario se vuelve a montar: si el archivo llega justo entonces, se repite.
+  await expect(async () => {
+    await page.getByTestId('logo-input').setInputFiles({ name: 'malo.png', mimeType: 'image/png', buffer: Buffer.from('no es una imagen') });
+    await expect(page.getByText('No se ha podido leer el logo.')).toBeVisible({ timeout: 2000 });
+  }).toPass();
   const logo = await page.evaluate(() => {
     const c = document.createElement('canvas');
     c.width = 900; c.height = 360;

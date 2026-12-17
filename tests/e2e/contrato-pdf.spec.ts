@@ -208,12 +208,12 @@ test('subir un contrato en PDF y mandarlo a firmar', async ({ browser }) => {
   }
 });
 
-test('contrato en papel: fotos de las hojas que se unen en un PDF', async () => {
+test('contrato en papel: se escanean las hojas y se unen en un PDF', async () => {
   // Dos «fotos» de hojas de papel (una vertical y otra apaisada), hechas aquí como imágenes PNG.
   const hoja = async (w: number, h: number, texto: string) => {
     const p = await ctx.newPage();
     await p.setViewportSize({ width: w, height: h });
-    await p.setContent(`<body style="margin:0;background:#fff;font:24px serif;padding:40px">${texto}</body>`);
+    await p.setContent(`<body style="margin:0;background:#5d4632;height:100vh;display:grid;place-items:center"><div style="width:74%;height:78%;background:#fff;font:24px serif;padding:30px;box-sizing:border-box;transform:rotate(4deg)">${texto}</div></body>`);
     const buf = await p.screenshot();
     await p.close();
     return buf;
@@ -235,16 +235,42 @@ test('contrato en papel: fotos de las hojas que se unen en un PDF', async () => 
     { name: 'hoja1.png', mimeType: 'image/png', buffer: h1 },
     { name: 'hoja2.png', mimeType: 'image/png', buffer: h2 },
   ]);
+  // La app marca el borde de la hoja en cada foto
+  const dlg = page.getByRole('dialog', { name: 'Ajustar la hoja' });
+  await expect(dlg.getByText('Hoja 1 de 2')).toBeVisible();
+  await expect(dlg.getByText('Si el borde no coincide')).toBeVisible();
+  await shot(page, '63-escaner-ajustar');
+  // Una esquina se puede mover con el dedo
+  const esq = dlg.getByRole('button', { name: 'Esquina superior izquierda' });
+  const antes = (await esq.boundingBox())!;
+  await page.mouse.move(antes.x + 22, antes.y + 22);
+  await page.mouse.down();
+  await page.mouse.move(antes.x + 52, antes.y + 62, { steps: 4 });
+  await shot(page, '63-escaner-lupa');
+  await page.mouse.up();
+  const despues = (await esq.boundingBox())!;
+  expect(Math.round(despues.x - antes.x)).toBeGreaterThan(25);
+  await page.mouse.move(despues.x + 22, despues.y + 22);
+  await page.mouse.down();
+  await page.mouse.move(antes.x + 22, antes.y + 22, { steps: 4 });
+  await page.mouse.up();
+  await dlg.getByRole('button', { name: 'Girar' }).click();
+  for (let i = 0; i < 3; i++) await dlg.getByRole('button', { name: 'Girar' }).click();
+  await dlg.getByRole('button', { name: 'Usar esta hoja' }).click();
+  await expect(dlg.getByText('Hoja 2 de 2')).toBeVisible();
+  await dlg.getByRole('button', { name: 'Usar esta hoja' }).click();
+  await expect(dlg).toHaveCount(0);
   await expect(page.getByText('2 hojas, en este orden:')).toBeVisible();
   // Se puede añadir otra y quitarla
   await page.getByTestId('fotos-input').setInputFiles({ name: 'hoja3.png', mimeType: 'image/png', buffer: h1 });
+  await dlg.getByRole('button', { name: 'Usar esta hoja' }).click();
   await expect(page.getByText('3 hojas, en este orden:')).toBeVisible();
   await page.getByRole('button', { name: 'Quitar la hoja 3' }).click();
   await expect(page.getByText('2 hojas, en este orden:')).toBeVisible();
   await shot(page, '64-contrato-fotos-elegidas');
 
-  await page.getByRole('button', { name: 'Unir las 2 fotos en un PDF' }).click();
-  await expect(page.getByText('Arras calle Real 3 (fotos).pdf')).toBeVisible();
+  await page.getByRole('button', { name: 'Unir las 2 hojas en un PDF' }).click();
+  await expect(page.getByText('Arras calle Real 3 (escaneado).pdf')).toBeVisible();
   await expect(page.getByText(/^2 páginas · \d+ KB$/)).toBeVisible();
   await page.getByRole('button', { name: 'Ver el PDF (2 páginas)' }).click();
   await expect(page.getByTestId('pdf-page')).toHaveCount(2);
@@ -256,5 +282,5 @@ test('contrato en papel: fotos de las hojas que se unen en un PDF', async () => 
   await page.getByTestId('parte-1').getByLabel('DNI / NIE / CIF').fill('12345678Z');
   await page.getByRole('button', { name: 'Preparar para firmar' }).click();
   await expect(page.getByText('Contrato listo para firmar.')).toBeVisible();
-  await expect(page.getByRole('article', { name: 'Texto del contrato' })).toContainText('«Arras calle Real 3 (fotos).pdf» (2 páginas)');
+  await expect(page.getByRole('article', { name: 'Texto del contrato' })).toContainText('«Arras calle Real 3 (escaneado).pdf» (2 páginas)');
 });

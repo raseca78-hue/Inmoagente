@@ -4,7 +4,8 @@ import { buildEncargo } from '../lib/documents';
 import { textHash, type ReturnLinkData } from '../lib/remote';
 import { borrarBuzon, crearBuzon } from '../lib/buzon';
 import { randomKey } from '../lib/cloud';
-import type { AgentSettings, AgentSnapshot, Attachment, AttachmentType, Buyer, Photo, Property, RemoteRequest, SignedDocument } from '../lib/types';
+import { caducidad, diasFirma, firmadaTarde } from '../lib/envios';
+import type { AgentSettings, AgentSnapshot, Attachment, AttachmentType, Buyer, Photo, Property, RemoteRequest, SignedDocument, Seguimiento } from '../lib/types';
 
 export const EMPTY_SETTINGS: AgentSettings = {
   id: 'agent',
@@ -194,14 +195,32 @@ export async function updateNotaPrivada(db: InmoDB, id: string, nota: string): P
   if (n === 0) throw new RepoError('El documento ya no existe.');
 }
 
-export type RemoteRequestInput = Omit<RemoteRequest, 'id' | 'createdAt' | 'buzon'>;
+export type RemoteRequestInput = Omit<RemoteRequest, 'id' | 'createdAt' | 'buzon' | keyof Seguimiento>;
 
 /** Guarda la nota de encargo que se va a enviar por WhatsApp, para comprobar luego la firma que vuelva. */
 export async function createRemoteRequest(db: InmoDB, r: RemoteRequestInput): Promise<RemoteRequest> {
   if (!(await db.properties.get(r.propertyId))) throw new RepoError('El piso ya no existe.');
-  const row: RemoteRequest = { ...r, id: uuid(), buzon: crearBuzon(), createdAt: now() };
+  const { diasFirma: dias } = await getSettings(db);
+  const row: RemoteRequest = { ...r, id: uuid(), buzon: crearBuzon(), createdAt: now(), caducaAt: caducidad(diasFirma(dias)) };
   await db.solicitudes.add(row);
   return row;
+}
+
+/** Alarga el enlace antes de volver a mandarlo (los días de Ajustes, desde hoy). */
+export async function renovarSolicitud(db: InmoDB, id: string): Promise<void> {
+  const { diasFirma: dias } = await getSettings(db);
+  const n = await db.solicitudes.update(id, { caducaAt: caducidad(diasFirma(dias)) });
+  if (n === 0) throw new RepoError('La nota ya no está pendiente de firma.');
+}
+
+/** Se le ha vuelto a mandar: se olvida su respuesta anterior y se cuentan los días desde hoy. */
+export async function marcarSolicitudEnviada(db: InmoDB, id: string): Promise<void> {
+  await db.transaction('rw', db.solicitudes, async () => {
+    const s = await db.solicitudes.get(id);
+    if (!s) return;
+    const { rechazo: _r, ...rest } = s;
+    await db.solicitudes.put({ ...rest, recordadoAt: now() });
+  });
 }
 
 export async function cancelRemoteRequest(db: InmoDB, id: string): Promise<void> {
@@ -230,6 +249,7 @@ export async function importRemoteSignature(
     throw new RepoError('El texto que ha firmado el propietario no coincide con la nota que le enviaste. No se ha guardado. Envíale un enlace nuevo.');
   if (Date.parse(ret.signedAt) < Date.parse(sol.createdAt) - 5 * 60_000)
     throw new RepoError('La fecha de la firma es anterior al envío de la nota. No se ha guardado.');
+  if (firmadaTarde(sol.caducaAt, ret.signedAt)) throw new RepoError('El propietario firmó cuando el enlace ya había caducado. No se ha guardado. Envíale uno nuevo.');
   const id = await createSignedDocument(db, {
     kind: 'encargo', propertyId: sol.propertyId, titulo: text.titulo, parrafos: text.parrafos, firmante: text.firmante,
     agente: sol.agente, borrador: sol.borrador, firmaPng, consentimiento: true, signedAt: ret.signedAt,

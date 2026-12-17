@@ -9,6 +9,7 @@ import { SignaturePad, type SignaturePadHandle } from '../components/SignaturePa
 import { hacerCopia } from '../db/copia-archivo';
 import { logoToPng } from '../lib/browser';
 import { formatDateTime } from '../lib/dates';
+import { DIAS_FIRMA, diasFirma } from '../lib/envios';
 import { bloqueoActivo, desbloquear, ponerBloqueo, tipoBloqueo } from '../lib/nativo';
 import { checkEmail, checkNif, checkPhone, clean, type FieldErrors } from '../lib/validation';
 import type { AgentSettings } from '../lib/types';
@@ -111,6 +112,13 @@ function SettingsInner({ initial, msg, setMsg }: { initial: Form; msg: Msg | nul
           <TextField label="Localidad" value={f.localidad} onChange={set('localidad')} />
           <TextField label="Teléfono" value={f.telefono} onChange={set('telefono')} error={errors.telefono} inputMode="tel" autoComplete="tel" />
           <TextField label="Email" value={f.email} onChange={set('email')} error={errors.email} inputMode="email" autoComplete="email" />
+          <div className="field">
+            <label htmlFor="dias-firma">Los enlaces de firma valen</label>
+            <select id="dias-firma" value={diasFirma(f.diasFirma)} onChange={(e) => setF({ ...f, diasFirma: Number(e.target.value) })}>
+              {DIAS_FIRMA.map((d) => <option key={d} value={d}>{d} días</option>)}
+            </select>
+            <span className="muted small">Después, el cliente no puede firmar y tiene que pedirte otro. Vale para los enlaces nuevos.</span>
+          </div>
           <p className="small"><strong>Textos revisados por un abogado</strong></p>
           <label className="check">
             <input type="checkbox" checked={f.textosRevisados} onChange={(e) => setF({ ...f, textosRevisados: e.target.checked })} />

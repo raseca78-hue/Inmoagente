@@ -9,6 +9,7 @@ import { Loading, NotFound, Screen } from '../components/Layout';
 import { SignStep } from '../components/SignStep';
 import { RemoteSend } from '../components/RemoteSend';
 import { buildEncargo, validateEncargoConditions, type DocumentText, type EncargoConditions } from '../lib/documents';
+import { formatDate } from '../lib/dates';
 import { parseFees, type FeesMode } from '../lib/fees';
 import { addMonths } from '../lib/audit';
 import { centsToInput, parseEurosToCents, parsePositiveNumber } from '../lib/money';
@@ -138,15 +139,15 @@ export default function EncargoFlow() {
           <ol className="small" style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 4 }}>
             <li>Envíale el enlace por WhatsApp.</li>
             <li>Lo abre en su móvil, lee la nota y firma con el dedo.</li>
-            <li>Pulsa «Enviar firma» y te llega otro enlace por WhatsApp.</li>
-            <li>Abres ese enlace y la nota firmada se guarda en tus documentos.</li>
+            <li>Su firma te llega sola al abrir la app con internet y la nota se guarda en tus documentos.</li>
+            <li>Si no está de acuerdo, puede decírtelo ahí mismo y verás el motivo.</li>
           </ol>
         </div>
         {!settings.telefono.trim() && (
           <div className="alert warn">No tienes teléfono en Ajustes: el propietario tendrá que elegir tu chat a mano para devolverte la firma.</div>
         )}
         <RemoteSend request={remote} />
-        <p className="muted small">Mientras no firme, la verás en Inicio › «Esperando firma», donde puedes reenviarla o anularla.</p>
+        <p className="muted small">{remote.caducaAt ? `El enlace vale hasta el ${formatDate(remote.caducaAt)}. ` : ''}Mientras no firme, la verás en Inicio › «Esperando firma», donde puedes recordárselo o anularla.</p>
         <Link to={back} className="btn secondary block">Volver al piso</Link>
       </Screen>
     );

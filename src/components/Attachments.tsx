@@ -3,9 +3,10 @@ import { useId, useRef, useState } from 'react';
 import { db } from '../db/db';
 import { addAttachment, checkAttachmentFile, deleteAttachment, listAttachments, missingRequired, RepoError } from '../db/repo';
 import { ErrorBox } from './Fields';
+import { Escaner } from './Escaner';
 import { IconPlus } from './icons';
 import { formatBytes, openBlob, resizeImage, shareOrDownload } from '../lib/browser';
-import { formatShort } from '../lib/dates';
+import { formatShort, todayMadrid } from '../lib/dates';
 import { ATTACHMENT_TYPES, REQUIRED_ATTACHMENTS, type AttachmentType } from '../lib/types';
 
 /** Documentación del piso: nota simple, certificado energético, IBI… en PDF o foto. */
@@ -82,6 +83,16 @@ export function Attachments({ propertyId }: { propertyId: string }) {
         onChange={(e) => onFiles(e.target.files)}
       />
       <ErrorBox message={error} />
+      <p className="small"><strong>Si lo tienes en papel</strong></p>
+      <Escaner
+        titulo={tipoActual} disabled={busy} textoGuardar={(n) => `Guardar como «${tipoActual}» (${n} ${n === 1 ? 'hoja' : 'hojas'})`}
+        mensajeError={(e) => (e instanceof RepoError ? e.message : null)}
+        onPdf={async (bytes) => {
+          const nombre = `${tipoActual.replace(/[\\/:*?"<>|]+/g, '-')} ${todayMadrid()}.pdf`;
+          await addAttachment(db, { propertyId, tipo: tipoActual, nombre, blob: new Blob([bytes], { type: 'application/pdf' }) });
+          setTipo('');
+        }}
+      />
 
       {items.length > 0 && (
         <ul className="list" style={{ listStyle: 'none', padding: 0, margin: 0 }} aria-label="Documentos adjuntos">
