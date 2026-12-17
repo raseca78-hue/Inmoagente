@@ -10,7 +10,6 @@ import { jsPDF } from 'jspdf';
 const dir = process.argv[2] ?? 'capturas-android';
 mkdirSync(dir, { recursive: true });
 const adb = (...a) => execFileSync('adb', a, { encoding: 'buffer', maxBuffer: 64 << 20 });
-const pantalla = (n) => writeFileSync(`${dir}/${n}.png`, adb('exec-out', 'screencap', '-p'));
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // API de Android de Playwright: habla con el emulador por adb y abre la vista web de la app.
@@ -22,6 +21,12 @@ const errores = [];
 page.on('console', (m) => ['error', 'warning'].includes(m.type()) && errores.push(m.text()));
 page.on('pageerror', (e) => errores.push(e.message));
 page.on('dialog', (d) => d.accept());
+/** Captura de la pantalla real, cuando la app ya ha terminado de pintar. */
+const pantalla = async (n) => {
+  await page.getByText('Cargando…').first().waitFor({ state: 'detached', timeout: 15000 }).catch(() => undefined);
+  await espera(1500);
+  writeFileSync(`${dir}/${n}.png`, adb('exec-out', 'screencap', '-p'));
+};
 const ir = async (hash) => {
   await page.evaluate((h) => { location.hash = h; }, hash);
   await espera(400);
@@ -35,7 +40,7 @@ const arriba = await page.evaluate(() => document.querySelector('h1')?.getBoundi
 const barra = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('padding-top')) || 0);
 console.log('h1 top', arriba, 'padding', barra);
 await sinDesborde();
-pantalla('01-inicio');
+await pantalla('01-inicio');
 
 // Alta de un piso
 await ir('#/pisos/nuevo');
@@ -44,7 +49,7 @@ await page.getByLabel('Dirección *').fill('Calle Sol 1');
 await page.getByRole('button', { name: 'Guardar piso' }).click();
 await expect(page.getByRole('heading', { name: 'Piso de prueba' })).toBeVisible();
 await sinDesborde();
-pantalla('02-piso');
+await pantalla('02-piso');
 
 // Subir un contrato ya firmado (se lee en el móvil)
 const d = new jsPDF();
@@ -53,27 +58,27 @@ const d = new jsPDF();
 await ir('#/subir');
 await page.getByTestId('subir-input').setInputFiles({ name: 'contrato.pdf', mimeType: 'application/pdf', buffer: Buffer.from(d.output('arraybuffer')) });
 await expect(page.getByLabel('Fecha de la firma')).toHaveValue('2026-11-03', { timeout: 20000 });
-pantalla('03-subir-leido');
+await pantalla('03-subir-leido');
 await page.getByRole('button', { name: 'Guardar', exact: true }).click();
 await expect(page.getByText(/^Guardado en Contratos/)).toBeVisible();
-pantalla('04-subido');
+await pantalla('04-subido');
 
 // Ajustes: versión y Pro
 await ir('#/ajustes');
 await expect(page.getByText('InmoAgente Pro llegará pronto a Android.', { exact: false })).toBeVisible();
 await expect(page.getByText(/InmoAgente v1\.4\.0/)).toBeVisible();
-pantalla('05-ajustes');
+await pantalla('05-ajustes');
 
 // Botón atrás del sistema: vuelve dentro de la app
 adb('shell', 'input', 'keyevent', 'KEYCODE_BACK');
 await espera(800);
 console.log('tras atrás:', await page.evaluate(() => location.hash));
-pantalla('06-atras');
+await pantalla('06-atras');
 
 // Enlace inmoagente:// abre la app
 adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW', '-d', 'inmoagente://abrir', 'com.rafaelsegarra.inmoagente');
 await espera(1500);
-pantalla('07-enlace');
+await pantalla('07-enlace');
 
 const malos = errores.filter((e) => !/Download the React DevTools/.test(e));
 if (malos.length) throw new Error('Errores en la consola:\n' + malos.join('\n'));
