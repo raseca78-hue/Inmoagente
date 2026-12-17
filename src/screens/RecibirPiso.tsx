@@ -3,9 +3,11 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { db } from '../db/db';
 import { addActividad } from '../db/actividades';
+import { exigirHueco, LimiteError } from '../db/limites';
 import { RepoError, saveProperty } from '../db/repo';
 import { ErrorBox } from '../components/Fields';
 import { Loading, Screen } from '../components/Layout';
+import { LimiteAviso } from '../components/Pro';
 import { readFichaReturnLink, tituloFicha, type FichaPropietario } from '../lib/captacion';
 import { formatShort } from '../lib/dates';
 import { formatCents } from '../lib/money';
@@ -18,6 +20,7 @@ export default function RecibirPiso() {
   const navigate = useNavigate();
   const [ficha, setFicha] = useState<FichaPropietario | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [limite, setLimite] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     readFichaReturnLink(d).then(setFicha).catch((e) => setError(e instanceof RemoteError ? e.message : 'No se ha podido abrir el enlace.'));
@@ -31,7 +34,9 @@ export default function RecibirPiso() {
     if (busy) return;
     setBusy(true);
     setError(null);
+    setLimite(false);
     try {
+      await exigirHueco(db, 'piso');
       const id = await saveProperty(db, {
         titulo: tituloFicha(ficha), tipo: ficha.tipo, direccion: ficha.direccion, localidad: ficha.localidad,
         operacion: ficha.operacion,
@@ -48,7 +53,8 @@ export default function RecibirPiso() {
       await addActividad(db, { tipo: 'nota', texto: extra, propertyId: id, fecha: ficha.enviadoAt, recordarEl: undefined });
       navigate(`/pisos/${id}`, { replace: true });
     } catch (e) {
-      setError(e instanceof RepoError ? e.message : 'No se ha podido dar de alta.');
+      if (e instanceof LimiteError) setLimite(true);
+      else setError(e instanceof RepoError ? e.message : 'No se ha podido dar de alta.');
       setBusy(false);
     }
   };
@@ -73,6 +79,7 @@ export default function RecibirPiso() {
         {ficha.descripcion && <p className="small" style={{ whiteSpace: 'pre-line' }}>{ficha.descripcion}</p>}
       </div>
       <ErrorBox message={error} />
+      {limite && <LimiteAviso tipo="piso" />}
       {!existing && <button type="button" className="btn primary block" onClick={alta} disabled={busy}>Dar de alta el piso</button>}
     </Screen>
   );

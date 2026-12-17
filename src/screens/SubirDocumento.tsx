@@ -5,10 +5,12 @@ import { Escaner } from '../components/Escaner';
 import { ErrorBox } from '../components/Fields';
 import { Loading, Screen } from '../components/Layout';
 import { PdfSlot } from '../components/PdfSlot';
+import { LimiteAviso } from '../components/Pro';
 import { SubidoForm } from '../components/SubidoForm';
 import { db } from '../db/db';
 import { addAttachment, getSettings, RepoError } from '../db/repo';
 import { CLASES, clienteDe, comprobarArchivo, CREAR, guardarSubido, validarSubido, venceElDe, type DatosSubido } from '../db/subidos';
+import { exigirHueco, LimiteError } from '../db/limites';
 import { todayMadrid } from '../lib/dates';
 import { textoDePdf } from '../lib/pdf-texto';
 import { buscarCliente, buscarPiso, esClase, reconocer, type Reconocido } from '../lib/reconocer';
@@ -35,6 +37,7 @@ export default function SubirDocumento() {
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [yaEsta, setYaEsta] = useState<string | null>(null);
+  const [limite, setLimite] = useState(false);
   const [busy, setBusy] = useState(false);
   const data = useLiveQuery(async () => ({
     pisos: await db.properties.orderBy('updatedAt').reverse().toArray(),
@@ -116,6 +119,7 @@ export default function SubirDocumento() {
   const guardar = async () => {
     if (busy) return;
     setError(null);
+    setLimite(false);
     const blob = new Blob([archivo.bytes], { type: 'application/pdf' });
     if (!firmado) {
       if (!pisoElegido) return setErrores({ piso: 'Elige el piso al que pertenece.' });
@@ -131,6 +135,7 @@ export default function SubirDocumento() {
         return navigate(`/pisos/${pisoElegido!.id}`, { replace: true });
       }
       const nuevoPiso = d.propertyId === CREAR;
+      if (nuevoPiso) await exigirHueco(db, 'piso');
       const nuevoCliente = d.clase !== 'encargo' && d.buyerId === CREAR && !!cliente;
       const id = await guardarSubido(
         db, { ...d, propertyId: nuevoPiso ? '' : d.propertyId, buyerId: d.buyerId === CREAR || d.clase === 'encargo' ? '' : d.buyerId },
@@ -139,7 +144,8 @@ export default function SubirDocumento() {
       );
       navigate(`/subidos/${id}?nuevo=1`, { replace: true });
     } catch (e) {
-      setError(e instanceof RepoError ? e.message : 'No se ha podido guardar el documento.');
+      if (e instanceof LimiteError) setLimite(true);
+      else setError(e instanceof RepoError ? e.message : 'No se ha podido guardar el documento.');
       setBusy(false);
     }
   };
@@ -176,6 +182,7 @@ export default function SubirDocumento() {
         </section>
       )}
       <ErrorBox message={error} />
+      {limite && <><LimiteAviso tipo="piso" /><p className="muted small">También puedes guardar el documento sin piso nuevo: elige otro en «Piso».</p></>}
       <button type="button" className="btn primary block" onClick={guardar} disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button>
       <button type="button" className="btn secondary block" onClick={() => { setArchivo(null); setD(null); setRec(null); setErrores({}); setError(null); }} disabled={busy}>Elegir otro documento</button>
     </Screen>

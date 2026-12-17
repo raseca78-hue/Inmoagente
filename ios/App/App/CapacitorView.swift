@@ -16,6 +16,7 @@ class InmoViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(BloqueoPlugin())
         bridge?.registerPluginInstance(EscanerPlugin())
+        bridge?.registerPluginInstance(TiendaPlugin())
     }
 }
 

@@ -5,14 +5,18 @@ import { eraseAll, getSettings, saveSettings } from '../db/repo';
 import { BackupError, importAll, parseBackup } from '../db/backup';
 import { ErrorBox, TextField } from '../components/Fields';
 import { Loading, Screen } from '../components/Layout';
+import { AjustesPro } from '../components/Pro';
 import { SignaturePad, type SignaturePadHandle } from '../components/SignaturePad';
 import { hacerCopia } from '../db/copia-archivo';
 import { logoToPng } from '../lib/browser';
 import { formatDateTime } from '../lib/dates';
 import { DIAS_FIRMA, diasFirma } from '../lib/envios';
-import { bloqueoActivo, desbloquear, ponerBloqueo, tipoBloqueo } from '../lib/nativo';
+import { bloqueoActivo, desbloquear, ponerBloqueo, tipoBloqueo, WEB_URL } from '../lib/nativo';
 import { checkEmail, checkNif, checkPhone, clean, type FieldErrors } from '../lib/validation';
 import type { AgentSettings } from '../lib/types';
+
+/** Las condiciones estándar de Apple para las apps del App Store. */
+const CONDICIONES = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
 
 type Form = Omit<AgentSettings, 'id'>;
 
@@ -142,6 +146,8 @@ function SettingsInner({ initial, msg, setMsg }: { initial: Form; msg: Msg | nul
         setMsg({ kind: 'ok', text: png ? 'Firma guardada. Se añadirá a los documentos nuevos.' : 'Firma borrada.' });
       }} />
 
+      <AjustesPro />
+
       <BloqueoAjuste />
 
       <section className="card" aria-label="Copia de seguridad">
@@ -156,6 +162,12 @@ function SettingsInner({ initial, msg, setMsg }: { initial: Form; msg: Msg | nul
       <section className="card" aria-label="Borrar datos">
         <h2>Borrar todo</h2>
         <button type="button" className="btn danger block" onClick={doErase}>Borrar todos los datos</button>
+      </section>
+      <section className="card" aria-label="Ayuda y privacidad">
+        <h2>Ayuda y privacidad</h2>
+        <a className="btn secondary block" href={`${WEB_URL}/soporte`} target="_blank" rel="noopener noreferrer">Ayuda y contacto</a>
+        <a className="btn secondary block" href={`${WEB_URL}/privacidad`} target="_blank" rel="noopener noreferrer">Política de privacidad</a>
+        <a className="btn secondary block" href={CONDICIONES} target="_blank" rel="noopener noreferrer">Condiciones de uso</a>
       </section>
       <p className="muted small" style={{ textAlign: 'center' }}>InmoAgente v{__APP_VERSION__}</p>
     </Screen>

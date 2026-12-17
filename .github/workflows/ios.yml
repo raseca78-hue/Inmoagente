@@ -34,6 +34,15 @@ jobs:
           xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tee ../../xcodebuild.log | grep -E "error:|warning: .*App/App|BUILD" || true
           grep -q "BUILD SUCCEEDED" ../../xcodebuild.log
+      - name: Compilar como para la App Store (sin firmar)
+        working-directory: ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath build-release CODE_SIGNING_ALLOWED=NO build | tee ../../xcodebuild-release.log | grep -E "error:|warning: .*App/App|BUILD" || true
+          grep -q "BUILD SUCCEEDED" ../../xcodebuild-release.log
+          APP=build-release/Build/Products/Release-iphoneos/App.app
+          test -f "$APP/PrivacyInfo.xcprivacy" && ! test -e "$APP/InmoAgente.storekit"
+          plutil -p "$APP/Info.plist" | grep -E "ShortVersion|MinimumOS|BundleIdentifier"
       - name: Abrir en el simulador
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k,v in sorted(d.items()) if 'iOS' in k for x in v if x['name'].startswith('iPhone')][-1])")
@@ -57,3 +66,4 @@ jobs:
           path: |
             capturas-ios
             xcodebuild.log
+            xcodebuild-release.log

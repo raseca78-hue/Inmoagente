@@ -46,3 +46,6 @@ Inicio · Pisos (lista, alta/edición, detalle) · Nota de encargo (condiciones 
 
 ## Offline
 Todo funciona sin conexión: datos en IndexedDB y la app en caché del service worker. Se pide `navigator.storage.persist()` para que el navegador no borre los datos.
+
+## InmoAgente Pro
+`ios/App/App/Tienda.swift` (StoreKit 2) dice si hay suscripción y enseña la pantalla de Apple; `src/lib/pro.ts` lo une con las pantallas y `src/db/limites.ts` cuenta el uso. Las pantallas que crean algo van dentro de `<ConHueco>`; donde el alta es un botón se llama a `exigirHueco`. Las pruebas de navegador (compiladas con `VITE_SERVIDOR`) tienen Pro abierto salvo con `inmoagente-simular-gratis`.

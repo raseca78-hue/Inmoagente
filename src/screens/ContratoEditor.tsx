@@ -3,6 +3,8 @@ import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { db } from '../db/db';
 import { guardarPdf, newParte, prepararParaFirmar, saveContrato, tituloDesdeArchivo } from '../db/contratos';
+import { exigirHueco, LimiteError } from '../db/limites';
+import { LimiteAviso } from '../components/Pro';
 import { PdfGuardado as PdfPreview } from '../components/PdfGuardado';
 import { agentReady, agentSnapshot, getSettings, RepoError } from '../db/repo';
 import { ErrorBox, TextArea, TextField } from '../components/Fields';
@@ -84,6 +86,7 @@ function Editor({ c, settings, clientes, pisos }: { c: Contrato; settings: Agent
   const [editando, setEditando] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [msg, setMsg] = useState<string | null>(null);
+  const [limite, setLimite] = useState(false);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
   const [pdf, setPdf] = useState<PdfContrato | undefined>(c.pdf);
@@ -124,10 +127,12 @@ function Editor({ c, settings, clientes, pisos }: { c: Contrato; settings: Agent
     if (busy) return;
     setBusy(true);
     setMsg(null);
+    setLimite(false);
     try {
       await fn();
     } catch (e) {
-      setMsg(e instanceof RepoError ? e.message : 'No se ha podido guardar.');
+      if (e instanceof LimiteError) setLimite(true);
+      else setMsg(e instanceof RepoError ? e.message : 'No se ha podido guardar.');
     } finally {
       setBusy(false);
     }
@@ -151,7 +156,9 @@ function Editor({ c, settings, clientes, pisos }: { c: Contrato; settings: Agent
       setMsg('Antes de preparar contratos, completa tus datos de agente en Ajustes.');
       return;
     }
+    // El borrador se guarda siempre: si se ha llegado al límite, no se pierde nada.
     await persist();
+    await exigirHueco(db, 'firma');
     await prepararParaFirmar(db, c.id);
     navigate(`/contratos/${c.id}?preparado=1`, { replace: true });
   });
@@ -323,6 +330,7 @@ function Editor({ c, settings, clientes, pisos }: { c: Contrato; settings: Agent
       </>}
 
       <ErrorBox message={msg} />
+      {limite && <><LimiteAviso tipo="firma" /><p className="muted small">El contrato se ha guardado como borrador.</p></>}
       {saved && <div className="alert ok" role="status">Borrador guardado.</div>}
       <button type="button" className="btn primary block" onClick={prepare} disabled={busy}>{busy ? 'Guardando…' : 'Preparar para firmar'}</button>
       <button type="button" className="btn secondary block" onClick={save} disabled={busy}>Guardar borrador</button>

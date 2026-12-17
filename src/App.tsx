@@ -3,6 +3,7 @@ import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { BottomNav, NotFound } from './components/Layout';
 import { Bloqueo } from './components/Bloqueo';
 import { FirmasRecibidas } from './components/FirmasRecibidas';
+import { ConHueco } from './components/Pro';
 import { PuenteNativo } from './components/PuenteNativo';
 import { UpdateBar } from './components/UpdateBar';
 import Home from './screens/Home';
@@ -51,10 +52,10 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/pisos" element={<Properties />} />
-          <Route path="/pisos/nuevo" element={<PropertyForm />} />
+          <Route path="/pisos/nuevo" element={<ConHueco tipo="piso" titulo="Captar piso" back="/pisos"><PropertyForm /></ConHueco>} />
           <Route path="/pisos/:id" element={<PropertyDetail />} />
           <Route path="/pisos/:id/editar" element={<PropertyForm />} />
-          <Route path="/pisos/:id/encargo" element={<EncargoFlow />} />
+          <Route path="/pisos/:id/encargo" element={<ConHueco tipo="firma" titulo="Nota de encargo" back="/pisos"><EncargoFlow /></ConHueco>} />
           <Route path="/pisos/:id/valoracion" element={<ValoracionScreen />} />
           <Route path="/agenda" element={<Agenda />} />
           <Route path="/agenda/nueva" element={<CitaForm />} />
@@ -65,7 +66,7 @@ export default function App() {
           <Route path="/compradores/nuevo" element={<BuyerForm />} />
           <Route path="/compradores/:id" element={<BuyerDetail />} />
           <Route path="/compradores/:id/editar" element={<BuyerForm />} />
-          <Route path="/visitas/nueva" element={<VisitaFlow />} />
+          <Route path="/visitas/nueva" element={<ConHueco tipo="firma" titulo="Hoja de visita" back="/"><VisitaFlow /></ConHueco>} />
           <Route path="/documentos/:id" element={<DocumentView />} />
           <Route path="/subir" element={<SubirDocumento />} />
           <Route path="/subidos/:id" element={<SubidoDetail />} />

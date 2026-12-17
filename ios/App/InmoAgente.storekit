@@ -1,0 +1,40 @@
+{
+  "identifier" : "7D2B8F3C",
+  "nonRenewingSubscriptions" : [],
+  "products" : [],
+  "settings" : {
+    "_applicationInternalID" : "",
+    "_developerTeamID" : "W46JV33XK8",
+    "_locale" : "es_ES",
+    "_storefront" : "ESP",
+    "_storeKitErrors" : []
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "21600001",
+      "localizations" : [ { "description" : "Pisos y firmas sin límite", "displayName" : "InmoAgente Pro", "locale" : "es_ES" } ],
+      "name" : "InmoAgente Pro",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [], "codeOffers" : [], "winBackOffers" : [],
+          "displayPrice" : "79.99", "familyShareable" : false, "groupNumber" : 1,
+          "internalID" : "21600002",
+          "introductoryOffer" : { "internalID" : "21600004", "numberOfPeriods" : 1, "paymentMode" : "free", "subscriptionPeriod" : "P1W" },
+          "localizations" : [ { "description" : "Pisos y firmas sin límite. Pago anual.", "displayName" : "Pro anual", "locale" : "es_ES" } ],
+          "productID" : "com.rafaelsegarra.inmoagente.pro.anual",
+          "recurringSubscriptionPeriod" : "P1Y", "referenceName" : "Pro anual", "subscriptionGroupID" : "21600001", "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [], "codeOffers" : [], "winBackOffers" : [],
+          "displayPrice" : "9.99", "familyShareable" : false, "groupNumber" : 2,
+          "internalID" : "21600003",
+          "introductoryOffer" : { "internalID" : "21600005", "numberOfPeriods" : 1, "paymentMode" : "free", "subscriptionPeriod" : "P1W" },
+          "localizations" : [ { "description" : "Pisos y firmas sin límite. Pago mensual.", "displayName" : "Pro mensual", "locale" : "es_ES" } ],
+          "productID" : "com.rafaelsegarra.inmoagente.pro.mensual",
+          "recurringSubscriptionPeriod" : "P1M", "referenceName" : "Pro mensual", "subscriptionGroupID" : "21600001", "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : { "major" : 4, "minor" : 0 }
+}

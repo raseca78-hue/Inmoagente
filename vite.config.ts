@@ -30,6 +30,9 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // Las páginas legales se leen siempre de la red y no las tapa la app.
+        globIgnores: ['privacidad.html', 'soporte.html'],
+        navigateFallbackDenylist: [/^\/(privacidad|soporte)(\.html)?$/, /^\/\.well-known\//],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
       },
     }),

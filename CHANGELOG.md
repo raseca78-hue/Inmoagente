@@ -1,5 +1,13 @@
 # Cambios
 
+## 1.3.0 — 18/12/2026 · Preparada para la App Store
+- **InmoAgente Pro** (suscripción de Apple, mensual o anual): pisos y documentos sin límite. Gratis: 2 pisos y 3 documentos para firmar. Lo ya guardado se ve siempre, y subir documentos ya firmados no cuenta.
+- El límite se mira antes de empezar: nadie pierde lo que ya ha rellenado. Un contrato que no cabe queda como borrador.
+- Ajustes: suscripción, **restaurar compras**, gestionar la suscripción, ayuda, política de privacidad y condiciones.
+- Páginas públicas `/privacidad` y `/soporte`, que exige Apple.
+- Manifiesto de privacidad de iOS. La app necesita iOS 17 o posterior.
+- En la web no se vende nada: se usa con los límites de la versión gratis. Quien firma desde un enlace no tiene límite.
+
 ## 1.2.0 — 17/12/2026 · Subir documentos ya firmados
 - **Subir documento ya firmado** (Inicio, Contratos, pisos y clientes): se elige un PDF o se escanea el papel, y la app lee qué es, quién lo firma, cuándo y de qué piso. Propone dónde guardarlo y, si faltan, da de alta el piso y el cliente. Todo se puede corregir antes de guardar.
 - Los contratos salen en Contratos, en su piso y en la ficha del cliente. Una nota de encargo subida cuenta como encargo del piso y avisa cuando vence. La nota simple, el IBI y demás van a la documentación del piso.

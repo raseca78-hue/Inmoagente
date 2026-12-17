@@ -20,6 +20,7 @@ import { SubidoItem } from '../components/SubidoItem';
 import { CitaItem } from '../components/CitaItem';
 import { addDays, todayMadrid } from '../lib/dates';
 import { diaDe, inicioDia } from '../lib/agenda';
+import { UsoGratis } from '../components/Pro';
 import { ParaHoy } from '../components/Seguimiento';
 
 export default function Home() {
@@ -79,6 +80,8 @@ export default function Home() {
 
       <Link to="/contratos/nuevo" className="btn secondary block">Nuevo contrato</Link>
       <Link to="/subir" className="btn secondary block">Subir documento ya firmado</Link>
+
+      <UsoGratis />
 
       {contratos.length > 0 && (
         <section className="list" aria-label="Contratos esperando firmas">
