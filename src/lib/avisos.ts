@@ -1,4 +1,5 @@
 /** Avisos en el iPhone: citas (una hora antes), recordatorios, encargos que vencen (a las 9:00) y firmas que no llegan (a las 10:00). */
+import { encargosFirmados } from '../db/subidos';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import type { InmoDB } from '../db/db';
 import { horaDe, tituloCita } from './agenda';
@@ -23,7 +24,7 @@ export async function calcularAvisos(db: InmoDB, now = Date.now()): Promise<Avis
   const hoy = todayMadrid(new Date(now));
   const citas = (await db.citas.where('inicio').above(new Date(now).toISOString()).toArray()).filter((c) => !c.hecha);
   const recordatorios = await db.actividades.where('[hecho+recordarEl]').between([0, hoy], [0, '9999-12-31'], true, true).toArray();
-  const encargos = expiringEncargos(await db.documents.where('kind').equals('encargo').toArray(), new Date(now).toISOString(), 60);
+  const encargos = expiringEncargos(await encargosFirmados(db), new Date(now).toISOString(), 60);
   const piso = async (id?: string) => (id ? db.properties.get(id) : undefined);
   const out: Aviso[] = [];
   for (const c of citas) {

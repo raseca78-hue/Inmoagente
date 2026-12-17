@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { cargarPdfjs } from '../lib/pdf-texto';
 
 /**
  * Muestra todas las páginas de un PDF (pdf.js). Se usa pdf.js y no un <iframe>
@@ -13,9 +14,7 @@ export function PdfViewer({ data }: { data: Uint8Array }) {
     let destroy: (() => void) | undefined;
     (async () => {
       try {
-        const pdfjs = await import('pdfjs-dist/legacy/build/pdf.min.mjs');
-        const worker = (await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')).default;
-        pdfjs.GlobalWorkerOptions.workerSrc = worker;
+        const pdfjs = await cargarPdfjs();
         // pdf.js se queda con el buffer: se le pasa una copia.
         const task = pdfjs.getDocument({ data: data.slice() });
         destroy = () => void task.destroy();

@@ -239,6 +239,35 @@ export interface Attachment {
   createdAt: string;
 }
 
+// ---------- Documentos ya firmados que se suben (v1.2) ----------
+export type ClaseSubido = 'contrato' | 'encargo' | 'visita';
+export interface PersonaSubida {
+  rol: string;
+  nombre: string;
+  dni: string;
+}
+
+/** Documento firmado en papel, en otra app o en otro móvil. Se guarda el archivo tal cual. */
+export interface DocSubido {
+  id: string;
+  clase: ClaseSubido;
+  titulo: string;
+  /** Día de la firma (AAAA-MM-DD). */
+  firmadoEl: string;
+  /** Solo nota de encargo: día en que vence (AAAA-MM-DD). */
+  venceEl?: string;
+  personas: PersonaSubida[];
+  propertyId?: string;
+  buyerId?: string;
+  /** Archivo: nombre, contenido, huella y páginas. */
+  nombre: string;
+  blob: Blob;
+  sha256: string;
+  paginas?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 // ---------- Contratos (v0.5) ----------
 
 /** Quién firma, tal como queda en el contrato preparado para firmar. */

@@ -1,3 +1,4 @@
+import { encargosFirmados } from '../db/subidos';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -15,6 +16,7 @@ import { expiringEncargos } from '../lib/audit';
 import { MatchesSummary } from '../components/Matches';
 import { ContratoItem } from './Contratos';
 import { CopiaAviso } from '../components/CopiaSeguridad';
+import { SubidoItem } from '../components/SubidoItem';
 import { CitaItem } from '../components/CitaItem';
 import { addDays, todayMadrid } from '../lib/dates';
 import { diaDe, inicioDia } from '../lib/agenda';
@@ -27,11 +29,12 @@ export default function Home() {
       getSettings(db),
       db.properties.count(),
       db.buyers.count(),
-      db.documents.count(),
+      Promise.all([db.documents.count(), db.subidos.count()]).then(([a, b]) => a + b),
       db.documents.where('visitAt').aboveOrEqual(nowIso).limit(5).toArray(),
     ]);
     const recientes = await db.documents.orderBy('signedAt').reverse().limit(5).toArray();
-    const vencen = expiringEncargos(await db.documents.where('kind').equals('encargo').toArray(), nowIso);
+    const subidos = await db.subidos.orderBy('firmadoEl').reverse().limit(5).toArray();
+    const vencen = expiringEncargos(await encargosFirmados(db), nowIso);
     const pendientes = (await db.solicitudes.orderBy('createdAt').reverse().toArray());
     const contratos = await db.contratos.where('estado').equals('firmando').reverse().sortBy('updatedAt');
     const ids = new Set([...proximas, ...recientes, ...vencen.map((v) => v.doc)].map((d) => d.propertyId));
@@ -42,11 +45,11 @@ export default function Home() {
     const citasCerca = citas.filter((c) => c.inicio < inicioDia(addDays(hoy, 2)));
     const [citasP, citasB] = await Promise.all([db.properties.bulkGet(citasCerca.map((c) => c.propertyId ?? '')), db.buyers.bulkGet(citasCerca.map((c) => c.buyerId ?? ''))]);
     const agenda = citasCerca.map((c, i) => ({ c, p: citasP[i], b: citasB[i], dia: diaDe(c.inicio) === hoy ? 'Hoy' : 'Mañana' }));
-    return { nCitas: citas.length + proximas.length, agenda, settings, pisos, compradores, firmados, proximas, recientes, vencen, pendientes, titles, contratos };
+    return { nCitas: citas.length + proximas.length, agenda, settings, pisos, compradores, firmados, proximas, recientes, subidos, vencen, pendientes, titles, contratos };
   });
 
   if (!data) return <Screen title="Inicio"><Loading /></Screen>;
-  const { nCitas, agenda, settings, pisos, compradores, firmados, proximas, recientes, vencen, pendientes, titles, contratos } = data;
+  const { nCitas, agenda, settings, pisos, compradores, firmados, proximas, recientes, subidos, vencen, pendientes, titles, contratos } = data;
   const name = settings.titular.trim().split(/\s+/)[0];
 
   return (
@@ -75,6 +78,7 @@ export default function Home() {
       <Link to="/visitas/nueva" className="btn secondary block">Nueva hoja de visita</Link>
 
       <Link to="/contratos/nuevo" className="btn secondary block">Nuevo contrato</Link>
+      <Link to="/subir" className="btn secondary block">Subir documento ya firmado</Link>
 
       {contratos.length > 0 && (
         <section className="list" aria-label="Contratos esperando firmas">
@@ -127,7 +131,7 @@ export default function Home() {
 
       <section className="list" aria-label="Últimos documentos firmados">
         <h2>Últimos documentos firmados</h2>
-        {recientes.length === 0 && <p className="muted">Aún no hay documentos firmados.</p>}
+        {recientes.length + subidos.length === 0 && <p className="muted">Aún no hay documentos firmados.</p>}
         {recientes.map((d) => (
           <Link key={d.id} to={`/documentos/${d.id}`} className="card-link">
             <div className="card">
@@ -139,6 +143,7 @@ export default function Home() {
             </div>
           </Link>
         ))}
+        {subidos.map((s) => <SubidoItem key={s.id} s={s} />)}
       </section>
     </Screen>
   );

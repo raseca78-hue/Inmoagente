@@ -3,6 +3,8 @@ import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { db } from '../db/db';
 import { addPhotos, deletePhoto, deleteProperty, listPhotos, RepoError } from '../db/repo';
+import { subidosDePiso } from '../db/subidos';
+import { SubidoItem } from '../components/SubidoItem';
 import { ErrorBox } from '../components/Fields';
 import { Loading, NotFound, Screen } from '../components/Layout';
 import { BlobImage } from '../components/PhotoThumb';
@@ -27,14 +29,14 @@ export default function PropertyDetail() {
   const data = useLiveQuery(async () => {
     const p = await db.properties.get(id);
     if (!p) return null;
-    const [photos, docs] = await Promise.all([listPhotos(db, id), db.documents.where('propertyId').equals(id).sortBy('signedAt')]);
-    return { p, photos, docs: docs.reverse() };
+    const [photos, docs, subidos] = await Promise.all([listPhotos(db, id), db.documents.where('propertyId').equals(id).sortBy('signedAt'), subidosDePiso(db, id)]);
+    return { p, photos, docs: docs.reverse(), subidos: subidos.filter((s) => s.clase !== 'contrato') };
   }, [id]);
 
   if (data === undefined) return <Screen title="Piso" back="/pisos"><Loading /></Screen>;
   if (data === null) return <NotFound what="El piso" back="/pisos" />;
-  const { p, photos, docs } = data;
-  const encargo = docs.find((d) => d.kind === 'encargo');
+  const { p, photos, docs, subidos } = data;
+  const encargo = docs.some((d) => d.kind === 'encargo') || subidos.some((s) => s.clase === 'encargo');
 
   const onFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -165,6 +167,8 @@ export default function PropertyDetail() {
             </div>
           </Link>
         ))}
+        {subidos.map((s) => <SubidoItem key={s.id} s={s} />)}
+        <Link to={`/subir?piso=${id}`} className="btn secondary block">Subir un documento ya firmado</Link>
       </section>
 
       <div className="list">

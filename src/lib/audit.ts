@@ -45,8 +45,10 @@ export function addMonths(iso: string, months: number): string {
   return target.toISOString();
 }
 
+type Encargo = Pick<SignedDocument, 'id' | 'kind' | 'propertyId' | 'signedAt' | 'venceAt' | 'firmante'>;
+
 export interface ExpiringEncargo {
-  doc: SignedDocument;
+  doc: Encargo;
   diasRestantes: number;
 }
 
@@ -54,8 +56,8 @@ export interface ExpiringEncargo {
  * Último encargo de cada piso que vence en los próximos `dias` días o ya ha vencido (hasta 90 días atrás).
  * Ordenados del más urgente al menos.
  */
-export function expiringEncargos(docs: SignedDocument[], nowIso: string, dias = 30): ExpiringEncargo[] {
-  const latest = new Map<string, SignedDocument>();
+export function expiringEncargos(docs: Encargo[], nowIso: string, dias = 30): ExpiringEncargo[] {
+  const latest = new Map<string, Encargo>();
   for (const d of docs) {
     if (d.kind !== 'encargo' || !d.venceAt) continue;
     const prev = latest.get(d.propertyId);

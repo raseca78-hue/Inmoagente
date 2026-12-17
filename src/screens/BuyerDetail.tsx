@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { db } from '../db/db';
 import { deleteBuyer, RepoError } from '../db/repo';
+import { subidosDeCliente } from '../db/subidos';
+import { SubidoItem } from '../components/SubidoItem';
 import { ErrorBox } from '../components/Fields';
 import { Loading, NotFound, Screen } from '../components/Layout';
 import { IconPen } from '../components/icons';
@@ -21,12 +23,13 @@ export default function BuyerDetail() {
     if (!b) return null;
     const docs = (await db.documents.where('buyerId').equals(id).sortBy('signedAt')).reverse();
     const props = await db.properties.bulkGet(docs.map((d) => d.propertyId));
-    return { b, docs, titles: new Map(props.filter(Boolean).map((p) => [p!.id, p!.titulo])) };
+    const visitas = (await subidosDeCliente(db, b)).filter((s) => s.clase === 'visita');
+    return { b, docs, visitas, titles: new Map(props.filter(Boolean).map((p) => [p!.id, p!.titulo])) };
   }, [id]);
 
   if (data === undefined) return <Screen title="Comprador" back="/compradores"><Loading /></Screen>;
   if (data === null) return <NotFound what="El comprador" back="/compradores" />;
-  const { b, docs, titles } = data;
+  const { b, docs, visitas, titles } = data;
 
   const remove = async () => {
     if (!window.confirm(`¿Borrar a ${b.nombre}? No se puede deshacer.`)) return;
@@ -67,7 +70,7 @@ export default function BuyerDetail() {
       <ContratosDe buyer={b} />
       <section className="list" aria-label="Visitas">
         <h2>Visitas firmadas</h2>
-        {docs.length === 0 && <p className="muted">Todavía no ha firmado ninguna hoja de visita.</p>}
+        {docs.length + visitas.length === 0 && <p className="muted">Todavía no ha firmado ninguna hoja de visita.</p>}
         {docs.map((d) => (
           <Link key={d.id} to={`/documentos/${d.id}`} className="card-link">
             <div className="card">
@@ -76,8 +79,10 @@ export default function BuyerDetail() {
             </div>
           </Link>
         ))}
+        {visitas.map((s) => <SubidoItem key={s.id} s={s} />)}
       </section>
       <Link to={`/visitas/nueva?comprador=${id}`} className="btn primary block">Nueva hoja de visita</Link>
+      <Link to={`/subir?cliente=${id}`} className="btn secondary block">Subir un documento ya firmado</Link>
       <button type="button" className="btn danger block" onClick={remove}>Borrar comprador</button>
     </Screen>
   );

@@ -1,3 +1,4 @@
+import { encargosFirmados } from '../db/subidos';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
@@ -29,7 +30,7 @@ export default function Agenda() {
     const enSemana = new Set((await db.citas.where('inicio').between(sIni, sFin).toArray()).map((c) => diaDe(c.inicio)));
     for (const a of await db.actividades.where('[hecho+recordarEl]').between([0, semana[0]], [0, ultimo], true, true).toArray()) enSemana.add(a.recordarEl!);
 
-    const encargos = (await db.documents.where('kind').equals('encargo').toArray()).filter((d) => d.venceAt);
+    const encargos = (await encargosFirmados(db)).filter((d) => d.venceAt);
     for (const d of encargos) if (d.venceAt! >= sIni && d.venceAt! < sFin) enSemana.add(diaDe(d.venceAt!));
 
     const inicioHoy = inicioDia(hoy);

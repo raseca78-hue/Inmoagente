@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { db } from '../db/db';
 import { contratoLabel, createContrato, pendientesDeFirma } from '../db/contratos';
 import { RepoError } from '../db/repo';
+import { SubidoItem } from '../components/SubidoItem';
 import { ErrorBox } from '../components/Fields';
 import { Loading, Screen } from '../components/Layout';
 import { IconPlus } from '../components/icons';
@@ -42,23 +43,27 @@ export function ContratoItem({ c }: { c: Contrato }) {
 
 export default function Contratos() {
   const all = useLiveQuery(() => db.contratos.orderBy('updatedAt').reverse().toArray());
+  const subidos = useLiveQuery(async () => (await db.subidos.orderBy('firmadoEl').reverse().toArray()).filter((s) => s.clase === 'contrato'));
   const [filtro, setFiltro] = useState<'todos' | 'firmando' | 'firmado' | 'borrador'>('todos');
-  if (!all) return <Screen title="Contratos"><Loading /></Screen>;
+  if (!all || !subidos) return <Screen title="Contratos"><Loading /></Screen>;
   const list = filtro === 'todos' ? all : all.filter((c) => c.estado === filtro);
+  const firmadosFuera = filtro === 'todos' || filtro === 'firmado' ? subidos : [];
+  const total = all.length + subidos.length;
   return (
     <Screen title="Contratos" action={<Link to="/contratos/nuevo" className="icon-btn" aria-label="Nuevo contrato"><IconPlus /></Link>}>
       <Link to="/contratos/nuevo" className="btn primary block"><IconPlus />Nuevo contrato</Link>
-      {all.length > 0 && (
+      <Link to="/subir" className="btn secondary block">Subir uno ya firmado</Link>
+      {total > 0 && (
         <div className="seg" role="group" aria-label="Filtrar contratos">
           {([['todos', 'Todos'], ['firmando', 'Esperando firmas'], ['firmado', 'Firmados'], ['borrador', 'Borradores']] as const).map(([k, l]) => (
             <label key={k}><input type="radio" name="filtro" checked={filtro === k} onChange={() => setFiltro(k)} />{l}</label>
           ))}
         </div>
       )}
-      {list.length === 0 ? (
-        <div className="empty"><p>{all.length === 0 ? 'Aún no tienes contratos. Crea uno de alquiler, arras o reserva y mándalo a firmar.' : 'No hay contratos con ese filtro.'}</p></div>
+      {list.length + firmadosFuera.length === 0 ? (
+        <div className="empty"><p>{total === 0 ? 'Aún no tienes contratos. Crea uno de alquiler, arras o reserva y mándalo a firmar.' : 'No hay contratos con ese filtro.'}</p></div>
       ) : (
-        <div className="list">{list.map((c) => <ContratoItem key={c.id} c={c} />)}</div>
+        <div className="list">{list.map((c) => <ContratoItem key={c.id} c={c} />)}{firmadosFuera.map((s) => <SubidoItem key={s.id} s={s} />)}</div>
       )}
     </Screen>
   );

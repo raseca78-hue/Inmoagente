@@ -4,17 +4,19 @@ import { db } from '../db/db';
 import { Loading, Screen } from '../components/Layout';
 import { BlobImage } from '../components/PhotoThumb';
 import { IconPlus } from '../components/icons';
+import { encargosFirmados } from '../db/subidos';
 import { precioPiso } from '../lib/money';
 import { EnlaceCaptacion } from '../components/EnlaceCaptacion';
 
 export default function Properties() {
   const rows = useLiveQuery(async () => {
+    const conEncargo = new Set((await encargosFirmados(db)).map((e) => e.propertyId));
     const props = await db.properties.orderBy('updatedAt').reverse().toArray();
     return Promise.all(
       props.map(async (p) => ({
         p,
         cover: await db.photos.where('[propertyId+orden]').between([p.id, -Infinity], [p.id, Infinity]).first(),
-        encargo: (await db.documents.where('propertyId').equals(p.id).filter((d) => d.kind === 'encargo').count()) > 0,
+        encargo: conEncargo.has(p.id),
       })),
     );
   });

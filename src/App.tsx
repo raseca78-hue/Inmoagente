@@ -29,6 +29,8 @@ import RecibirPiso from './screens/RecibirPiso';
 import Agenda from './screens/Agenda';
 import CitaForm from './screens/CitaForm';
 import CitaDetail from './screens/CitaDetail';
+import SubirDocumento from './screens/SubirDocumento';
+import SubidoDetail from './screens/SubidoDetail';
 import ValoracionScreen from './screens/ValoracionScreen';
 
 function ScrollToTop() {
@@ -65,6 +67,8 @@ export default function App() {
           <Route path="/compradores/:id/editar" element={<BuyerForm />} />
           <Route path="/visitas/nueva" element={<VisitaFlow />} />
           <Route path="/documentos/:id" element={<DocumentView />} />
+          <Route path="/subir" element={<SubirDocumento />} />
+          <Route path="/subidos/:id" element={<SubidoDetail />} />
           <Route path="/ajustes" element={<Settings />} />
           <Route path="/firmar" element={<RemoteSign />} />
           <Route path="/recibir" element={<ReceiveSign />} />

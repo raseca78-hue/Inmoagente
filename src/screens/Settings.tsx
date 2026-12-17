@@ -75,7 +75,7 @@ function SettingsInner({ initial, msg, setMsg }: { initial: Form; msg: Msg | nul
     try {
       const backup = parseBackup(await file.text());
       const ok = window.confirm(
-        `Esta copia tiene ${backup.properties.length} pisos, ${backup.buyers.length} compradores y ${backup.documents.length} documentos. ` +
+        `Esta copia tiene ${backup.properties.length} pisos, ${backup.buyers.length} compradores y ${backup.documents.length + (backup.subidos?.length ?? 0)} documentos. ` +
           'Sustituirá TODOS los datos actuales. ¿Continuar?',
       );
       if (ok) {

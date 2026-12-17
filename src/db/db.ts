@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { citaDeEvento } from '../lib/agenda';
-import type { Actividad, AgendaEvent, AgentSettings, Archivo, Attachment, Buyer, Cita, Contrato, MetaCopia, Photo, Property, RemoteRequest, SignedDocument, Valoracion } from '../lib/types';
+import type { Actividad, AgendaEvent, AgentSettings, Archivo, Attachment, Buyer, Cita, Contrato, DocSubido, MetaCopia, Photo, Property, RemoteRequest, SignedDocument, Valoracion } from '../lib/types';
 
 export class InmoDB extends Dexie {
   settings!: EntityTable<AgentSettings, 'id'>;
@@ -16,6 +16,7 @@ export class InmoDB extends Dexie {
   archivos!: EntityTable<Archivo, 'sha256'>;
   citas!: EntityTable<Cita, 'id'>;
   meta!: EntityTable<MetaCopia, 'id'>;
+  subidos!: EntityTable<DocSubido, 'id'>;
 
   constructor(name = 'inmoagente') {
     super(name);
@@ -65,9 +66,13 @@ export class InmoDB extends Dexie {
       if (eventos.length) await tx.table('citas').bulkPut(eventos.map(citaDeEvento));
       await tx.table('eventos').clear();
     });
+    // v10: documentos ya firmados que se suben (PDF). No cambia los datos existentes.
+    this.version(10).stores({
+      subidos: 'id, clase, propertyId, buyerId, firmadoEl, sha256',
+    });
   }
 }
 
 export const db = new InmoDB();
 
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;

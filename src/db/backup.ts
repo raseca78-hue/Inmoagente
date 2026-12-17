@@ -2,7 +2,7 @@ import type { InmoDB } from './db';
 import { SCHEMA_VERSION } from './db';
 import { conteosDe } from './copia';
 import { citaDeEvento } from '../lib/agenda';
-import type { Actividad, AgendaEvent, AgentSettings, Archivo, Attachment, Buyer, Cita, Contrato, Photo, Property, RemoteRequest, SignedDocument, Valoracion } from '../lib/types';
+import type { Actividad, AgendaEvent, AgentSettings, Archivo, Attachment, Buyer, Cita, Contrato, DocSubido, Photo, Property, RemoteRequest, SignedDocument, Valoracion } from '../lib/types';
 
 interface PhotoJson extends Omit<Photo, 'blob'> {
   dataUrl: string;
@@ -13,6 +13,10 @@ interface AttachmentJson extends Omit<Attachment, 'blob'> {
 }
 
 interface ArchivoJson extends Omit<Archivo, 'blob'> {
+  dataUrl: string;
+}
+
+interface SubidoJson extends Omit<DocSubido, 'blob'> {
   dataUrl: string;
 }
 
@@ -41,6 +45,8 @@ export interface BackupFile {
   citas?: Cita[];
   /** Citas de la primera app de iPhone. */
   eventos?: AgendaEvent[];
+  /** Desde la versión 10: documentos ya firmados que se subieron. */
+  subidos?: SubidoJson[];
 }
 
 export async function blobToDataUrl(blob: Blob): Promise<string> {
@@ -61,7 +67,7 @@ export function dataUrlToBlob(dataUrl: string): Blob {
 }
 
 export async function exportAll(db: InmoDB): Promise<BackupFile> {
-  const [settings, properties, buyers, documents, photos, attachments, contratos, actividades, valoraciones, archivos, solicitudes, citas] = await Promise.all([
+  const [settings, properties, buyers, documents, photos, attachments, contratos, actividades, valoraciones, archivos, solicitudes, citas, subidos] = await Promise.all([
     db.settings.get('agent'),
     db.properties.toArray(),
     db.buyers.toArray(),
@@ -74,6 +80,7 @@ export async function exportAll(db: InmoDB): Promise<BackupFile> {
     db.archivos.toArray(),
     db.solicitudes.toArray(),
     db.citas.toArray(),
+    db.subidos.toArray(),
   ]);
   return {
     app: 'inmoagente',
@@ -91,6 +98,7 @@ export async function exportAll(db: InmoDB): Promise<BackupFile> {
     archivos: await Promise.all(archivos.map(async ({ blob, ...rest }) => ({ ...rest, dataUrl: await blobToDataUrl(blob) }))),
     solicitudes,
     citas,
+    subidos: await Promise.all(subidos.map(async ({ blob, ...rest }) => ({ ...rest, dataUrl: await blobToDataUrl(blob) }))),
   };
 }
 
@@ -125,6 +133,8 @@ export function parseBackup(text: string): BackupFile {
     throw new BackupError('La copia está incompleta o dañada.');
   if (d.eventos !== undefined && (!Array.isArray(d.eventos) || !d.eventos.every((e) => e && typeof e.id === 'string' && !Number.isNaN(Date.parse(e.startsAt)))))
     throw new BackupError('La copia está incompleta o dañada.');
+  if (d.subidos !== undefined && (!Array.isArray(d.subidos) || !d.subidos.every((s) => s && typeof s.id === 'string' && typeof s.dataUrl === 'string' && typeof s.firmadoEl === 'string' && Array.isArray(s.personas))))
+    throw new BackupError('La copia está incompleta o dañada.');
   return d as BackupFile;
 }
 
@@ -133,8 +143,9 @@ export async function importAll(db: InmoDB, backup: BackupFile): Promise<void> {
   const photos: Photo[] = backup.photos.map(({ dataUrl, ...rest }) => ({ ...rest, blob: dataUrlToBlob(dataUrl) }));
   const attachments: Attachment[] = (backup.attachments ?? []).map(({ dataUrl, ...rest }) => ({ ...rest, blob: dataUrlToBlob(dataUrl) }));
   const archivos: Archivo[] = (backup.archivos ?? []).map(({ dataUrl, ...rest }) => ({ ...rest, blob: dataUrlToBlob(dataUrl) }));
-  await db.transaction('rw', [db.settings, db.properties, db.photos, db.buyers, db.documents, db.attachments, db.contratos, db.actividades, db.valoraciones, db.archivos, db.solicitudes, db.citas, db.meta], async () => {
-    await Promise.all([db.settings.clear(), db.properties.clear(), db.photos.clear(), db.buyers.clear(), db.documents.clear(), db.attachments.clear(), db.contratos.clear(), db.actividades.clear(), db.valoraciones.clear(), db.archivos.clear(), db.citas.clear()]);
+  const subidos: DocSubido[] = (backup.subidos ?? []).map(({ dataUrl, ...rest }) => ({ ...rest, blob: dataUrlToBlob(dataUrl) }));
+  await db.transaction('rw', [db.subidos, db.settings, db.properties, db.photos, db.buyers, db.documents, db.attachments, db.contratos, db.actividades, db.valoraciones, db.archivos, db.solicitudes, db.citas, db.meta], async () => {
+    await Promise.all([db.settings.clear(), db.properties.clear(), db.photos.clear(), db.buyers.clear(), db.documents.clear(), db.attachments.clear(), db.contratos.clear(), db.actividades.clear(), db.valoraciones.clear(), db.archivos.clear(), db.citas.clear(), db.subidos.clear()]);
     if (backup.settings) await db.settings.put(backup.settings);
     await db.properties.bulkPut(backup.properties);
     await db.buyers.bulkPut(backup.buyers);
@@ -145,6 +156,7 @@ export async function importAll(db: InmoDB, backup: BackupFile): Promise<void> {
     await db.actividades.bulkPut(backup.actividades ?? []);
     await db.valoraciones.bulkPut(backup.valoraciones ?? []);
     await db.archivos.bulkPut(archivos);
+    await db.subidos.bulkPut(subidos);
     await db.citas.bulkPut([...(backup.eventos ?? []).map(citaDeEvento), ...(backup.citas ?? [])]);
     // Las copias anteriores a la 0.10 no traen las notas pendientes de firma: en ese caso se dejan las que haya en el móvil.
     if (backup.solicitudes) {

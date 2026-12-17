@@ -1,5 +1,11 @@
 # Cambios
 
+## 1.2.0 — 17/12/2026 · Subir documentos ya firmados
+- **Subir documento ya firmado** (Inicio, Contratos, pisos y clientes): se elige un PDF o se escanea el papel, y la app lee qué es, quién lo firma, cuándo y de qué piso. Propone dónde guardarlo y, si faltan, da de alta el piso y el cliente. Todo se puede corregir antes de guardar.
+- Los contratos salen en Contratos, en su piso y en la ficha del cliente. Una nota de encargo subida cuenta como encargo del piso y avisa cuando vence. La nota simple, el IBI y demás van a la documentación del piso.
+- La lectura se hace en el móvil: el PDF no se envía a ningún sitio. Un escaneo sin texto se rellena a mano.
+- El mismo archivo no se guarda dos veces, y los documentos subidos van en la copia de seguridad.
+
 ## 1.1.0 — 17/12/2026 · Responder a una firma y escáner de documentos
 - **«No estoy de acuerdo»**: quien recibe un contrato o una nota de encargo puede no firmar y decir qué cambiaría. El motivo llega solo a la app, como una firma. Si cambia de opinión, firma con el mismo enlace.
 - **Los enlaces caducan**: 15 días por defecto; en Ajustes se elige 7, 15, 30 o 60. Caducado, no se puede firmar y el cliente te pide otro con un botón. Una firma hecha fuera de plazo no se guarda. Los enlaces enviados antes de esta versión no caducan.
