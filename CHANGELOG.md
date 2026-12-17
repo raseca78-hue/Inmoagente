@@ -6,6 +6,7 @@
 - **Recordar**: a los 3 días sin firmar, la app lo marca y prepara el mensaje de WhatsApp. En el iPhone, además, avisa a las 10:00.
 - **Escáner**: encuentra la hoja en la foto, la recorta, la pone recta y quita las sombras. Las esquinas se corrigen con el dedo, con lupa. Sirve para contratos en papel y para la documentación del piso (varias hojas en un PDF). En el iPhone se abre el escáner de Apple.
 - El escáner de la web es código propio, sin bibliotecas: todo pasa en el móvil.
+- Servidor: el buzón de firmas pasa a un almacén que da siempre el último dato. Con el anterior, una firma podía tardar un minuto en verse (detectado al probar lo publicado en Cloudflare).
 
 ## 1.0.0 — 17/12/2026 · App de iPhone y firma a distancia propia
 - **App de iPhone** (Capacitor), uniendo la versión del Mac del 2/12 con la web 0.10. Los datos de las dos se conservan al actualizar.

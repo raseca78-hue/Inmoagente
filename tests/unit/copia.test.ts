@@ -70,7 +70,7 @@ describe('notas pendientes de firma en la copia', () => {
     const copia = parseBackup(JSON.stringify(await exportAll(db)));
     const movil2 = new InmoDB(`test-${crypto.randomUUID()}`);
     await importAll(movil2, copia);
-    const signedAt = '2026-12-17T10:00:00.000Z';
+    const signedAt = new Date().toISOString();
     const hash = await textHash(buildEncargo(sol.agente, sol.inmueble, sol.condiciones, signedAt));
     const id = await importRemoteSignature(movil2, { id: sol.id, signedAt, hash, dispositivo: 'x' }, PNG);
     expect((await movil2.documents.get(id))?.remota).toBe(true);

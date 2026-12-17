@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import worker, { type Env } from '../../worker/index';
+import worker, { Buzon, type Env } from '../../worker/index';
 import { InmoDB } from '../../src/db/db';
 import { buzonesPendientes, recogerFirmas } from '../../src/db/recibir';
 import { cancelRemoteRequest, createRemoteRequest, getClaveMovil, getSettings, saveProperty } from '../../src/db/repo';
@@ -16,10 +16,27 @@ const trazo = [Array.from({ length: 12 }, (_, i) => ({ x: i * 10, y: (i % 2) * 2
 
 /** KV en memoria con lo que usa el servidor. */
 let kv: Map<string, { v: ArrayBuffer | string; m?: unknown }>;
+/** Lo guardado en cada objeto (buzones y contadores), por nombre. */
+let objetos: Map<string, { datos: Map<string, unknown>; alarma: number | null; o: Buzon }>;
 let env: Env;
 let red = true;
 beforeEach(() => {
   kv = new Map();
+  objetos = new Map();
+  const abrir = (nombre: string) => {
+    let x = objetos.get(nombre);
+    if (!x) {
+      const datos = new Map<string, unknown>();
+      const nuevo = { datos, alarma: null as number | null, o: null as unknown as Buzon };
+      const storage = {
+        get: async (k: string) => datos.get(k), put: async (k: string, v: unknown) => void datos.set(k, v), deleteAll: async () => datos.clear(),
+        setAlarm: async (t: number) => void (nuevo.alarma = t), deleteAlarm: async () => void (nuevo.alarma = null),
+      };
+      nuevo.o = new Buzon({ storage } as never);
+      objetos.set(nombre, (x = nuevo));
+    }
+    return x;
+  };
   red = true;
   const get = async (k: string, t?: string) => {
     const x = kv.get(k)?.v;
@@ -28,6 +45,7 @@ beforeEach(() => {
   env = {
     APP_ID: 'EQUIPO.app',
     ASSETS: { fetch: async () => new Response('web') },
+    BUZON: { idFromName: (n: string) => n, get: (n: string) => ({ fetch: (u: string, i?: RequestInit) => abrir(n).o.fetch(new Request(u, i) as never) }) },
     DATOS: {
       get, delete: async (k: string) => void kv.delete(k),
       put: async (k: string, v: ArrayBuffer | string, o?: { metadata?: unknown }) => void kv.set(k, { v, m: o?.metadata }),
@@ -91,6 +109,11 @@ describe('buzón de firmas', () => {
     expect(await dejarEnBuzon(b, 'otra')).toBe(false);
     expect(await mirarBuzon(b)).toBe('mi-firma');
     await expect(mirarBuzon({ ...b, key: crearBuzon().key })).rejects.toThrow();
+    // Caduca a los 120 días y no queda nada
+    const x = objetos.get(`buzon:${b.id}`)!;
+    expect(Math.round((x.alarma! - Date.now()) / 86_400_000)).toBe(120);
+    await x.o.alarm();
+    expect(await mirarBuzon(b)).toBeNull();
   });
   it('la nota de encargo firmada llega sola a la app del agente', async () => {
     const db = new InmoDB(`test-${crypto.randomUUID()}`);
@@ -110,7 +133,7 @@ describe('buzón de firmas', () => {
     expect(r.errores).toEqual([]);
     expect(r.firmas).toEqual([{ ruta: expect.stringMatching(/^\/documentos\//), nombre: 'Ana' }]);
     expect(await db.documents.count()).toBe(1);
-    expect([...kv.keys()].some((k) => k.startsWith('buzon:'))).toBe(false);
+    for (const [k, x] of objetos) if (k.startsWith('buzon:')) expect([x.datos.size, x.alarma]).toEqual([0, null]);
     expect(await buzonesPendientes(db)).toEqual([]);
   });
   it('una firma falsa no se guarda: se avisa y sigue esperando la buena', async () => {

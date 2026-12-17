@@ -13,5 +13,14 @@ run_worker_first = ["/pdf", "/pdf/*", "/buzon/*", "/estado", "/.well-known/*"]
 [[kv_namespaces]]
 binding = "DATOS"
 
+# Buzón de firmas y topes diarios: siempre dan el último dato, sin esperas.
+[[durable_objects.bindings]]
+name = "BUZON"
+class_name = "Buzon"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Buzon"]
+
 [vars]
 APP_ID = "W46JV33XK8.com.rafaelsegarra.inmoagente"

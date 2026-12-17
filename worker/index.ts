@@ -1,5 +1,8 @@
 /**
- * Servidor de InmoAgente (Cloudflare Worker + KV). Sirve también la versión web (carpeta dist).
+ * Servidor de InmoAgente (Cloudflare Worker). Sirve también la versión web (carpeta dist).
+ *
+ * Los PDF van a KV. Las firmas y los topes diarios, a objetos (clase Buzon): KV puede tardar un minuto en enseñar
+ * un cambio a quien ya había mirado, y la app del agente mira el buzón antes de que llegue la firma.
  *
  * Solo guarda datos CIFRADOS en el móvil de quien los envía; la clave viaja en el enlace, detrás del «#»,
  * y nunca llega aquí. Todo caduca solo.
@@ -14,6 +17,7 @@
  */
 export interface Env {
   DATOS: KVNamespace;
+  BUZON: DurableObjectNamespace;
   ASSETS: Fetcher;
   /** Identificador de la app de iPhone (equipo.paquete), para que los enlaces de firma se abran en ella. */
   APP_ID: string;
@@ -26,6 +30,44 @@ const MAX_FIRMA = 200 * 1024;
 /** Tope diario por conexión: de sobra para un agente y suficiente para frenar abusos. */
 const LIMITE = { pdf: 40, buzon: 100 } as const;
 
+/** Un objeto por buzón (y por contador diario). Atiende de uno en uno y siempre da lo último guardado. */
+export class Buzon {
+  private readonly s: DurableObjectStorage;
+  constructor(state: DurableObjectState) {
+    this.s = state.storage;
+  }
+
+  async fetch(req: Request): Promise<Response> {
+    const url = new URL(req.url);
+    if (url.pathname === '/contar') {
+      const n = (await this.s.get<number>('n')) ?? 0;
+      if (n >= Number(url.searchParams.get('max'))) return vacio(429);
+      if (n === 0) await this.s.setAlarm(Date.now() + 2 * DIA * 1000);
+      await this.s.put('n', n + 1);
+      return vacio();
+    }
+    if (req.method === 'PUT') {
+      const b = await req.arrayBuffer();
+      if (await this.s.get('firma')) return json({ error: 'La firma ya se había enviado.' }, 409);
+      await this.s.put('firma', b);
+      await this.s.setAlarm(Date.now() + TTL * 1000);
+      return vacio(201);
+    }
+    if (req.method === 'DELETE') {
+      await this.alarm();
+      return vacio();
+    }
+    const b = await this.s.get<ArrayBuffer>('firma');
+    return b ? binario(b) : vacio();
+  }
+
+  /** Caduca: no queda nada guardado. */
+  async alarm(): Promise<void> {
+    await this.s.deleteAlarm();
+    await this.s.deleteAll();
+  }
+}
+
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
@@ -34,6 +76,8 @@ const CORS = {
 };
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: CORS });
+const binario = (b: ArrayBuffer) => new Response(b, { headers: { ...CORS, 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' } });
+const objeto = (env: Env, nombre: string) => env.BUZON.get(env.BUZON.idFromName(nombre));
 const vacio = (status = 204) => new Response(null, { status, headers: CORS });
 
 async function sha256Hex(text: string): Promise<string> {
@@ -51,10 +95,7 @@ async function movil(req: Request): Promise<string | null> {
 async function dentroDelLimite(req: Request, env: Env, tipo: keyof typeof LIMITE): Promise<boolean> {
   const dia = new Date().toISOString().slice(0, 10);
   const clave = `uso:${tipo}:${dia}:${(await sha256Hex(`${dia}|${req.headers.get('CF-Connecting-IP') ?? ''}`)).slice(0, 24)}`;
-  const n = Number((await env.DATOS.get(clave)) ?? '0');
-  if (n >= LIMITE[tipo]) return false;
-  await env.DATOS.put(clave, String(n + 1), { expirationTtl: 2 * DIA });
-  return true;
+  return (await objeto(env, clave).fetch(`https://buzon/contar?max=${LIMITE[tipo]}`, { method: 'POST' })).ok;
 }
 
 /** Lee el cuerpo sin pasarse del tamaño máximo. */
@@ -85,27 +126,24 @@ async function api(req: Request, env: Env, path: string): Promise<Response | nul
   const [, tipo, id] = m;
   const key = `${tipo}:${id}`;
 
+  if (tipo === 'buzon') {
+    const o = objeto(env, key);
+    if (req.method === 'GET' || req.method === 'DELETE') return o.fetch('https://buzon/', { method: req.method });
+    if (req.method !== 'PUT') return json({ error: 'Método no permitido.' }, 405);
+    const b = await cuerpo(req, MAX_FIRMA);
+    if (b instanceof Response) return b;
+    if (!(await dentroDelLimite(req, env, 'buzon'))) return json({ error: 'Demasiados envíos hoy.' }, 429);
+    return o.fetch('https://buzon/', { method: 'PUT', body: b });
+  }
+
   if (req.method === 'GET') {
     const data = await env.DATOS.get(key, 'arrayBuffer');
-    if (!data) return tipo === 'buzon' ? vacio() : json({ error: 'No encontrado o caducado.' }, 404);
-    return new Response(data, { headers: { ...CORS, 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' } });
+    return data ? binario(data) : json({ error: 'No encontrado o caducado.' }, 404);
   }
-  if (tipo === 'pdf' && req.method === 'DELETE') {
+  if (req.method === 'DELETE') {
     const { metadata } = await env.DATOS.getWithMetadata<{ dueno: string }>(key, 'stream');
     if (!metadata) return vacio();
     if (metadata.dueno !== (await movil(req))) return json({ error: 'Solo puede borrarlo el móvil que lo subió.' }, 401);
-    await env.DATOS.delete(key);
-    return vacio();
-  }
-  if (tipo === 'buzon' && req.method === 'PUT') {
-    const b = await cuerpo(req, MAX_FIRMA);
-    if (b instanceof Response) return b;
-    if (await env.DATOS.get(key, 'stream')) return json({ error: 'La firma ya se había enviado.' }, 409);
-    if (!(await dentroDelLimite(req, env, 'buzon'))) return json({ error: 'Demasiados envíos hoy.' }, 429);
-    await env.DATOS.put(key, b, { expirationTtl: TTL });
-    return vacio(201);
-  }
-  if (tipo === 'buzon' && req.method === 'DELETE') {
     await env.DATOS.delete(key);
     return vacio();
   }
