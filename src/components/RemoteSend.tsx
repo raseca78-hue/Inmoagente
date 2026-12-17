@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { copiarTexto } from '../lib/nativo';
 import { makeSignLink, waUrl } from '../lib/remote';
 import type { RemoteRequest } from '../lib/types';
 import { ErrorBox } from './Fields';
@@ -8,7 +9,7 @@ function signMessage(r: RemoteRequest, link: string): string {
   const firma = r.agente.nombreComercial || r.agente.titular;
   return (
     `Hola ${nombre}, te envío la nota de encargo de venta de «${r.inmueble.titulo.trim()}» para que la leas y la firmes desde el móvil.\n\n` +
-    `Al terminar, pulsa «Enviar firma» para que me llegue.\n\n${link}\n\n${firma}`
+    `${link}\n\nCuando firmes, me llegará sola.\n\n${firma}`
   );
 }
 
@@ -31,7 +32,7 @@ export function RemoteSend({ request }: { request: RemoteRequest }) {
   const copy = async () => {
     if (!link) return;
     try {
-      await navigator.clipboard.writeText(signMessage(request, link));
+      await copiarTexto(signMessage(request, link));
       setCopied(true);
     } catch {
       setError('No se ha podido copiar. Mantén pulsado el enlace de abajo para copiarlo.');

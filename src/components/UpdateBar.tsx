@@ -1,7 +1,14 @@
 import { useRegisterSW } from 'virtual:pwa-register/react';
+import { esNativa } from '../lib/nativo';
 
 /** Aviso de «nueva versión disponible» cuando el service worker descarga una actualización. */
 export function UpdateBar() {
+  // En la app nativa las actualizaciones llegan por la tienda, no por el service worker.
+  if (esNativa()) return null;
+  return <WebUpdateBar />;
+}
+
+function WebUpdateBar() {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,

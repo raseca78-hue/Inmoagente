@@ -9,6 +9,7 @@ import { Loading, NotFound, Screen } from '../components/Layout';
 import { IconCalendar, IconPen } from '../components/icons';
 import { citaIcs, diaDe, diaLargo, finCita, horaDe, mensajeCita, nombreTipoCita, tituloCita } from '../lib/agenda';
 import { shareOrDownload } from '../lib/browser';
+import { esNativa } from '../lib/nativo';
 import { waUrl } from '../lib/remote';
 
 export default function CitaDetail() {
@@ -81,7 +82,7 @@ export default function CitaDetail() {
         {c.tipo === 'visita' && p && b && !c.hecha && <Link to={`/visitas/nueva?piso=${p.id}&comprador=${b.id}`} className="btn primary block">Firmar hoja de visita</Link>}
         {c.lugar && <a className="btn secondary block" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c.lugar)}`} target="_blank" rel="noopener noreferrer">Cómo llegar</a>}
         <button type="button" className="btn secondary block" onClick={calendario}><IconCalendar size={18} />Añadir al calendario del móvil</button>
-        <p className="muted small">Con el calendario, el móvil te avisa una hora antes. Si cambias la cita aquí, cámbiala también allí.</p>
+        <p className="muted small">{esNativa() ? 'La app ya te avisa una hora antes. Añádela al calendario si quieres verla también allí.' : 'Con el calendario, el móvil te avisa una hora antes. Si cambias la cita aquí, cámbiala también allí.'}</p>
         <button type="button" className={`btn block ${c.hecha ? 'secondary' : 'dark'}`} onClick={() => run(() => marcarCita(db, c.id, !c.hecha))}>{c.hecha ? 'Marcar como pendiente' : 'Marcar como hecha'}</button>
         <button type="button" className="btn danger block" onClick={borrar}>Borrar cita</button>
       </div>

@@ -113,7 +113,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .update-bar { position: fixed; left: 12px; right: 12px; bottom: 84px; z-index: 20; max-width: 616px; margin: 0 auto; background: var(--text); color: #fff;
   border-radius: 12px; padding: 12px 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between; font-size: 14px; }
-.update-bar button { background: #fff; color: var(--text); border: none; border-radius: 10px; min-height: 40px; padding: 0 14px; font-weight: 600; cursor: pointer; }
+.update-bar button, .update-bar .bar-btn { display: inline-flex; align-items: center; text-decoration: none; background: #fff; color: var(--text); border: none; border-radius: 10px; min-height: 40px; padding: 0 14px; font-weight: 600; cursor: pointer; }
 .checklist { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
 .attachment { display: flex; gap: 8px; align-items: center; border-top: 1px solid var(--line); padding-top: 10px; }
 .attachment-actions { display: flex; flex-shrink: 0; }
@@ -155,3 +155,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .cita .hora { font-weight: 650; font-size: 16px; min-width: 46px; font-variant-numeric: tabular-nums; }
 .cita .cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
 .cita.hecha strong { color: var(--muted); text-decoration: line-through; }
+
+.bloqueo { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
+.semana .fuera { opacity: 0.45; font-weight: 400; }

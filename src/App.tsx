@@ -1,6 +1,9 @@
 import { useEffect } from 'react';
 import { HashRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { BottomNav, NotFound } from './components/Layout';
+import { Bloqueo } from './components/Bloqueo';
+import { FirmasRecibidas } from './components/FirmasRecibidas';
+import { PuenteNativo } from './components/PuenteNativo';
 import { UpdateBar } from './components/UpdateBar';
 import Home from './screens/Home';
 import Properties from './screens/Properties';
@@ -9,6 +12,7 @@ import PropertyDetail from './screens/PropertyDetail';
 import EncargoFlow from './screens/EncargoFlow';
 import Buyers from './screens/Buyers';
 import BuyerForm from './screens/BuyerForm';
+import BuyerImport from './screens/BuyerImport';
 import BuyerDetail from './screens/BuyerDetail';
 import VisitaFlow from './screens/VisitaFlow';
 import DocumentView from './screens/DocumentView';
@@ -39,6 +43,8 @@ export default function App() {
   return (
     <HashRouter>
       <ScrollToTop />
+      <PuenteNativo />
+      <Bloqueo>
       <div className="app">
         <Routes>
           <Route path="/" element={<Home />} />
@@ -53,6 +59,7 @@ export default function App() {
           <Route path="/agenda/:id" element={<CitaDetail />} />
           <Route path="/agenda/:id/editar" element={<CitaForm />} />
           <Route path="/compradores" element={<Buyers />} />
+          <Route path="/compradores/importar" element={<BuyerImport />} />
           <Route path="/compradores/nuevo" element={<BuyerForm />} />
           <Route path="/compradores/:id" element={<BuyerDetail />} />
           <Route path="/compradores/:id/editar" element={<BuyerForm />} />
@@ -73,6 +80,8 @@ export default function App() {
         </Routes>
         <BottomNav />
       </div>
+      <FirmasRecibidas />
+      </Bloqueo>
       <UpdateBar />
     </HashRouter>
   );

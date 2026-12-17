@@ -3,6 +3,7 @@ import { agentReady, agentSnapshot, getSettings, RepoError } from './repo';
 import { buildContrato, defaultDatos, kindInfo, rolDe, textoContratoPdf, validateContrato, type ContractKind, type DatosContrato, type Parte } from '../lib/contratos';
 import { contenidoHash, firmaParteHash, firmaTextHash, sha256Bytes, verifyContrato, type FirmaParteInput } from '../lib/contrato-hash';
 import type { ContratoReturnData } from '../lib/contrato-remote';
+import { crearBuzon } from '../lib/buzon';
 import { inspectPdf, PdfError } from '../lib/pdfdoc';
 import type { Contrato, ContratoFinal, EnvioParte, FirmaParte, ParteFinal, PdfContrato, Remoto } from '../lib/types';
 
@@ -61,7 +62,9 @@ export async function createContrato(db: InmoDB, kind: ContractKind, opts: { pro
     direccion: property?.direccion.trim() ?? '',
     localidad: property?.localidad.trim() ?? '',
     descripcion: '',
-    ...(property?.precioCents && (kind === 'arras' || kind === 'reserva') ? { precioCents: property.precioCents } : {}),
+    ...(property?.precioCents && (kind === 'arras' || kind === 'reserva') && property.operacion !== 'alquiler' ? { precioCents: property.precioCents } : {}),
+    ...(property?.precioCents && kind.startsWith('alquiler') && property.operacion === 'alquiler' ? { rentaCents: property.precioCents } : {}),
+    ...(property?.refCatastral ? { refCatastral: property.refCatastral } : {}),
   });
   const partes: Parte[] = [];
   const o = property?.propietario;
@@ -235,11 +238,11 @@ export async function crearEnvioParte(db: InmoDB, id: string, parteId: string, t
     if (c.firmas.some((f) => f.parteId === parteId)) throw new RepoError(`${p.nombre} ya ha firmado.`);
     const existing = c.envios.find((e) => e.parteId === parteId);
     if (existing) {
-      const e = { ...existing, telefono: telefono.trim() };
+      const e = { ...existing, buzon: existing.buzon ?? crearBuzon(), telefono: telefono.trim() };
       await db.contratos.put({ ...c, envios: c.envios.map((x) => (x.id === e.id ? e : x)) });
       return e;
     }
-    const envio: EnvioParte = { id: uuid(), parteId, at: now(), telefono: telefono.trim() };
+    const envio: EnvioParte = { id: uuid(), parteId, at: now(), telefono: telefono.trim(), buzon: crearBuzon() };
     await db.contratos.put({ ...c, envios: [...c.envios, envio], updatedAt: now() });
     return envio;
   });

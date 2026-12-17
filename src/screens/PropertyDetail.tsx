@@ -14,7 +14,8 @@ import { Seguimiento } from '../components/Seguimiento';
 import { IconPen, IconPlus, IconX } from '../components/icons';
 import { resizeImage } from '../lib/browser';
 import { formatShort } from '../lib/dates';
-import { formatCents } from '../lib/money';
+import { catastroUrl, REGISTRO_URL } from '../lib/enlaces';
+import { formatCents, precioPiso } from '../lib/money';
 
 export default function PropertyDetail() {
   const { id = '' } = useParams();
@@ -62,9 +63,14 @@ export default function PropertyDetail() {
   };
 
   const details: [string, string | undefined][] = [
+    ['Operación', p.operacion === 'alquiler' ? 'Alquiler' : 'Venta'],
     ['Tipo', p.tipo],
     ['Dirección', [p.direccion, p.localidad].filter(Boolean).join(', ')],
-    ['Precio', p.precioCents !== undefined ? formatCents(p.precioCents) : undefined],
+    [p.operacion === 'alquiler' ? 'Renta' : 'Precio', precioPiso(p) || undefined],
+    ['Fianza', p.fianzaCents !== undefined ? formatCents(p.fianzaCents) : undefined],
+    ['Amueblado', p.operacion === 'alquiler' ? (p.amueblado ? 'Sí' : 'No') : undefined],
+    ['Disponible', p.disponibleDesde],
+    ['Ref. catastral', p.refCatastral],
     ['Superficie', p.m2 !== undefined ? `${p.m2.toString().replace('.', ',')} m²` : undefined],
     ['Habitaciones', p.habitaciones?.toString()],
     ['Baños', p.banos?.toString()],
@@ -114,6 +120,15 @@ export default function PropertyDetail() {
           ))}
         </dl>
         {p.descripcion && <p className="small" style={{ whiteSpace: 'pre-line' }}>{p.descripcion}</p>}
+      </section>
+
+      <section className="card" aria-label="Consultas oficiales">
+        <h2>Consultas oficiales</h2>
+        <p className="muted small">{p.refCatastral ? 'Abre la ficha de este inmueble en el Catastro.' : 'Añade la referencia catastral al piso para abrir su ficha directamente.'}</p>
+        <div className="btn-row">
+          <a className="btn secondary" href={catastroUrl(p.refCatastral)} target="_blank" rel="noopener noreferrer">Catastro</a>
+          <a className="btn secondary" href={REGISTRO_URL} target="_blank" rel="noopener noreferrer">Nota simple</a>
+        </div>
       </section>
 
       <section className="card" aria-label="Propietario">

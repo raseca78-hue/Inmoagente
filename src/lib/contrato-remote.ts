@@ -4,7 +4,8 @@
  * Los datos van después del «#»: nunca llegan al servidor de la web.
  */
 import { contenidoHash } from './contrato-hash';
-import { decodeStrokes, encodeStrokes, packJson, RemoteError, unpackJson, appBaseUrl } from './remote';
+import type { Buzon } from './buzon';
+import { decodeStrokes, encodeStrokes, leerBuzon, packJson, RemoteError, unpackJson, appBaseUrl } from './remote';
 import type { Point } from './signature';
 import type { AgentSnapshot, ContratoFinal, ParteFinal, Remoto } from './types';
 
@@ -18,6 +19,8 @@ export interface ContratoLinkData {
   firmados: { rol: string; nombre: string; signedAt: string }[];
   /** Contrato en PDF: dónde está cifrado y la clave para abrirlo. */
   remoto?: Remoto;
+  /** Dónde dejar la firma para que le llegue sola al agente. */
+  buzon?: Buzon;
 }
 
 export interface ContratoReturnData {
@@ -58,7 +61,7 @@ function readRemoto(r: unknown): Remoto | undefined {
 export async function makeContratoSignLink(d: ContratoLinkData, base = appBaseUrl()): Promise<string> {
   if (d.final.pdf && !d.remoto) throw new RemoteError('Falta subir el PDF para enviarlo.');
   const r = d.remoto ? { u: d.remoto.server, i: d.remoto.fileId, k: d.remoto.key } : undefined;
-  return `${base}#/firmar-contrato?d=${await packJson({ v: VERSION, t: 'k', i: d.envioId, p: d.parteId, c: d.final, f: d.firmados, ...(r ? { r } : {}) })}`;
+  return `${base}#/firmar-contrato?d=${await packJson({ v: VERSION, t: 'k', i: d.envioId, p: d.parteId, c: d.final, f: d.firmados, ...(r ? { r } : {}), ...(d.buzon ? { z: [d.buzon.id, d.buzon.key] } : {}) })}`;
 }
 
 /** Lee el enlace y comprueba que el contrato no se ha alterado por el camino (su huella). */
@@ -80,7 +83,7 @@ export async function readContratoSignLink(d: string): Promise<ContratoLinkData 
     : [];
   const remoto = readRemoto(raw.r);
   if (raw.c.pdf && !remoto) throw new RemoteError('El enlace está incompleto (falta el PDF). Pida que se lo vuelvan a enviar.');
-  return { envioId: raw.i, parteId: raw.p, final: raw.c, firmados, parte, ...(raw.c.pdf && remoto ? { remoto } : {}) };
+  return { envioId: raw.i, parteId: raw.p, final: raw.c, firmados, parte, ...(raw.c.pdf && remoto ? { remoto } : {}), ...leerBuzon(raw.z) };
 }
 
 export async function makeContratoReturnLink(r: ContratoReturnData, base = appBaseUrl()): Promise<string> {

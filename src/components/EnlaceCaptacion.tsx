@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { copiarTexto } from '../lib/nativo';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { db } from '../db/db';
@@ -25,7 +26,7 @@ export function EnlaceCaptacion() {
   const copy = async () => {
     if (!link) return;
     try {
-      await navigator.clipboard.writeText(text(link));
+      await copiarTexto(text(link));
       setCopied(true);
     } catch {
       setError('No se ha podido copiar.');

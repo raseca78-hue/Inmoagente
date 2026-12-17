@@ -1,7 +1,8 @@
 import type { InmoDB } from './db';
 import { SCHEMA_VERSION } from './db';
 import { conteosDe } from './copia';
-import type { Actividad, AgentSettings, Archivo, Attachment, Buyer, Cita, Contrato, Photo, Property, RemoteRequest, SignedDocument, Valoracion } from '../lib/types';
+import { citaDeEvento } from '../lib/agenda';
+import type { Actividad, AgendaEvent, AgentSettings, Archivo, Attachment, Buyer, Cita, Contrato, Photo, Property, RemoteRequest, SignedDocument, Valoracion } from '../lib/types';
 
 interface PhotoJson extends Omit<Photo, 'blob'> {
   dataUrl: string;
@@ -38,6 +39,8 @@ export interface BackupFile {
   solicitudes?: RemoteRequest[];
   /** Desde la versión 8. */
   citas?: Cita[];
+  /** Citas de la primera app de iPhone. */
+  eventos?: AgendaEvent[];
 }
 
 export async function blobToDataUrl(blob: Blob): Promise<string> {
@@ -120,6 +123,8 @@ export function parseBackup(text: string): BackupFile {
     throw new BackupError('La copia está incompleta o dañada.');
   if (d.citas !== undefined && (!Array.isArray(d.citas) || !d.citas.every((c) => c && typeof c.id === 'string' && !Number.isNaN(Date.parse(c.inicio)))))
     throw new BackupError('La copia está incompleta o dañada.');
+  if (d.eventos !== undefined && (!Array.isArray(d.eventos) || !d.eventos.every((e) => e && typeof e.id === 'string' && !Number.isNaN(Date.parse(e.startsAt)))))
+    throw new BackupError('La copia está incompleta o dañada.');
   return d as BackupFile;
 }
 
@@ -140,7 +145,7 @@ export async function importAll(db: InmoDB, backup: BackupFile): Promise<void> {
     await db.actividades.bulkPut(backup.actividades ?? []);
     await db.valoraciones.bulkPut(backup.valoraciones ?? []);
     await db.archivos.bulkPut(archivos);
-    await db.citas.bulkPut(backup.citas ?? []);
+    await db.citas.bulkPut([...(backup.eventos ?? []).map(citaDeEvento), ...(backup.citas ?? [])]);
     // Las copias anteriores a la 0.10 no traen las notas pendientes de firma: en ese caso se dejan las que haya en el móvil.
     if (backup.solicitudes) {
       await db.solicitudes.clear();

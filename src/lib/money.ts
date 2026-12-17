@@ -73,3 +73,8 @@ export function parsePositiveNumber(
   if (opts.max !== undefined && value > opts.max) return { ok: false, error: `${label} es demasiado grande.` };
   return { ok: true, value };
 }
+
+/** Precio de un piso tal como se enseña: «250.000 €» o «900 €/mes» si es de alquiler. */
+export function precioPiso(p: { precioCents?: number; operacion?: 'venta' | 'alquiler' }): string {
+  return p.precioCents === undefined ? '' : `${formatCents(p.precioCents)}${p.operacion === 'alquiler' ? '/mes' : ''}`;
+}

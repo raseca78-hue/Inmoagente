@@ -1,4 +1,25 @@
 /** Utilidades que dependen del navegador (no se prueban con Vitest; se cubren en E2E). */
+import { Directory, Filesystem } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
+import { esNativa } from './nativo';
+
+/** En la app de iPhone no hay «descargas»: el archivo se abre en el menú de compartir de iOS (ver, imprimir, guardar, enviar). */
+async function shareNative(blob: Blob, fileName: string, title: string): Promise<'shared' | 'cancelled'> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const path = fileName.replace(/[/\\:]+/g, '-');
+  const { uri } = await Filesystem.writeFile({ path, data: btoa(bin), directory: Directory.Cache });
+  try {
+    await Share.share({ title, files: [uri] });
+    return 'shared';
+  } catch {
+    return 'cancelled';
+  } finally {
+    // No se dejan copias de documentos de clientes en la caché.
+    await Filesystem.deleteFile({ path, directory: Directory.Cache }).catch(() => undefined);
+  }
+}
 
 /** Reduce una foto a `maxSide` px de lado máximo (1600 por defecto) y la guarda como JPEG. */
 export async function resizeImage(file: Blob, maxSide = 1600): Promise<Blob> {
@@ -43,6 +64,10 @@ export async function logoToPng(file: Blob): Promise<string> {
 }
 
 export function downloadBlob(blob: Blob, fileName: string) {
+  if (esNativa()) {
+    void shareNative(blob, fileName, fileName);
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -55,6 +80,7 @@ export function downloadBlob(blob: Blob, fileName: string) {
 
 /** Abre el menú de compartir del móvil (WhatsApp, correo…). Si no se puede, descarga el archivo. */
 export async function shareOrDownload(blob: Blob, fileName: string, title: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
+  if (esNativa()) return shareNative(blob, fileName, title);
   const file = new File([blob], fileName, { type: blob.type });
   if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
     try {
@@ -78,6 +104,11 @@ export async function requestPersistentStorage() {
 
 /** Abre un archivo (PDF o imagen) en una pestaña nueva para verlo. */
 export function openBlob(blob: Blob) {
+  if (esNativa()) {
+    const ext = blob.type === 'application/pdf' ? 'pdf' : blob.type === 'image/png' ? 'png' : 'jpg';
+    void shareNative(blob, `documento.${ext}`, 'Documento');
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

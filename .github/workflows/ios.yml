@@ -1,0 +1,59 @@
+name: App de iPhone (comprobar)
+
+# Compila la app para el simulador, la abre y guarda una captura. No sube nada a Apple.
+on:
+  push:
+    branches: [app-ios]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulador:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run ios
+      - name: Compilar
+        working-directory: ios/App
+        run: |
+          xcodebuild -version
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tee ../../xcodebuild.log | grep -E "error:|warning: .*App/App|BUILD" || true
+          grep -q "BUILD SUCCEEDED" ../../xcodebuild.log
+      - name: Abrir en el simulador
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k,v in sorted(d.items()) if 'iOS' in k for x in v if x['name'].startswith('iPhone')][-1])")
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" ios/App/build/Build/Products/Debug-iphonesimulator/App.app
+          mkdir -p capturas-ios
+          xcrun simctl launch "$UDID" com.rafaelsegarra.inmoagente
+          sleep 25
+          xcrun simctl io "$UDID" screenshot capturas-ios/1-inicio.png
+          # Un piso ficticio que llega por enlace: comprueba que iOS abre la app y que lee los datos comprimidos
+          ENLACE=$(node -e "
+            const f={id:'0b7c6a1e-0000-4000-8000-000000000001',operacion:'venta',nombre:'Ana Prueba',telefono:'600111222',email:'',dni:'',tipo:'Casa',direccion:'Calle Luna 6',localidad:'Facinas',m2:90,descripcion:'Prueba',horario:'',enviadoAt:new Date().toISOString()};
+            console.log('inmoagente://abrir#/recibir-piso?d='+require('zlib').deflateRawSync(JSON.stringify({v:1,t:'p',f})).toString('base64url'))")
+          xcrun simctl openurl "$UDID" "$ENLACE"
+          sleep 6
+          xcrun simctl io "$UDID" screenshot capturas-ios/2-enlace.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-ios
+          path: |
+            capturas-ios
+            xcodebuild.log

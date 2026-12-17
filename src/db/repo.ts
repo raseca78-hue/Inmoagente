@@ -2,6 +2,8 @@ import type { InmoDB } from './db';
 import { addMonths, documentHash } from '../lib/audit';
 import { buildEncargo } from '../lib/documents';
 import { textHash, type ReturnLinkData } from '../lib/remote';
+import { borrarBuzon, crearBuzon } from '../lib/buzon';
+import { randomKey } from '../lib/cloud';
 import type { AgentSettings, AgentSnapshot, Attachment, AttachmentType, Buyer, Photo, Property, RemoteRequest, SignedDocument } from '../lib/types';
 
 export const EMPTY_SETTINGS: AgentSettings = {
@@ -27,6 +29,17 @@ export async function getSettings(db: InmoDB): Promise<AgentSettings> {
 
 export async function saveSettings(db: InmoDB, s: Omit<AgentSettings, 'id'>): Promise<void> {
   await db.settings.put({ ...s, id: 'agent' });
+}
+
+/** Clave de este móvil en el servidor de firma a distancia. Se crea la primera vez que hace falta. */
+export async function getClaveMovil(db: InmoDB): Promise<string> {
+  return db.transaction('rw', db.settings, async () => {
+    const s = await getSettings(db);
+    if (s.claveMovil) return s.claveMovil;
+    const claveMovil = randomKey();
+    await db.settings.put({ ...s, claveMovil });
+    return claveMovil;
+  });
 }
 
 export function agentReady(s: AgentSettings): boolean {
@@ -181,18 +194,20 @@ export async function updateNotaPrivada(db: InmoDB, id: string, nota: string): P
   if (n === 0) throw new RepoError('El documento ya no existe.');
 }
 
-export type RemoteRequestInput = Omit<RemoteRequest, 'id' | 'createdAt'>;
+export type RemoteRequestInput = Omit<RemoteRequest, 'id' | 'createdAt' | 'buzon'>;
 
 /** Guarda la nota de encargo que se va a enviar por WhatsApp, para comprobar luego la firma que vuelva. */
 export async function createRemoteRequest(db: InmoDB, r: RemoteRequestInput): Promise<RemoteRequest> {
   if (!(await db.properties.get(r.propertyId))) throw new RepoError('El piso ya no existe.');
-  const row: RemoteRequest = { ...r, id: uuid(), createdAt: now() };
+  const row: RemoteRequest = { ...r, id: uuid(), buzon: crearBuzon(), createdAt: now() };
   await db.solicitudes.add(row);
   return row;
 }
 
 export async function cancelRemoteRequest(db: InmoDB, id: string): Promise<void> {
+  const sol = await db.solicitudes.get(id);
   await db.solicitudes.delete(id);
+  if (sol?.buzon) void borrarBuzon(sol.buzon);
 }
 
 /**

@@ -15,6 +15,7 @@ const noShare = () => Object.defineProperty(navigator, 'canShare', { value: unde
 const consoleErrors: string[] = [];
 function watch(p: Page, who: string) {
   p.on('console', (m) => {
+    if (who !== '[agente]' && m.text().includes('net::ERR_FAILED')) return; // el corte provocado en la prueba
     if (m.type() === 'error' || m.type() === 'warning') consoleErrors.push(`${who} ${m.type()}: ${m.text()}`);
   });
   p.on('pageerror', (e) => consoleErrors.push(`${who} pageerror: ${e.message}`));
@@ -142,6 +143,8 @@ test('alquiler de vivienda: rellenar, preparar, firma en persona y por enlace, P
 
   const cctx = await browser.newContext(mobile);
   await cctx.addInitScript(noShare);
+  // Sin conexión con el servidor al enviar: queda el camino de WhatsApp
+  await cctx.route('**/buzon/**', (r) => r.abort());
   const cli = await cctx.newPage();
   watch(cli, '[arrendataria]');
   await cli.goto(out.link);

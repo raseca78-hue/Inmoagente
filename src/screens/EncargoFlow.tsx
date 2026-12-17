@@ -54,6 +54,7 @@ export default function EncargoFlow() {
     );
   }
 
+  const alquiler = p.operacion === 'alquiler';
   const precioValue = precio ?? centsToInput(p.precioCents);
 
   /** Comprueba el formulario y devuelve las condiciones, o null (y muestra los errores). */
@@ -66,7 +67,7 @@ export default function EncargoFlow() {
     if (!fees.ok) errs.fees = fees.error;
     if (!m.ok) errs.meses = m.error;
     if (pr.ok && fees.ok && m.ok && fees.fees.tipo !== 'ninguno') {
-      const c: EncargoConditions = { precioSalidaCents: pr.cents ?? 0, honorarios: fees.fees, exclusiva, meses: m.value ?? 0 };
+      const c: EncargoConditions = { precioSalidaCents: pr.cents ?? 0, honorarios: fees.fees, exclusiva, meses: m.value ?? 0, ...(alquiler ? { operacion: 'alquiler' as const } : {}) };
       const problems = validateEncargoConditions(c);
       if (problems.length === 0) {
         setErrors({});
@@ -161,12 +162,12 @@ export default function EncargoFlow() {
   }
 
   return (
-    <Screen title="Nota de encargo" back={back}>
+    <Screen title={alquiler ? 'Nota de encargo de alquiler' : 'Nota de encargo'} back={back}>
       <p className="muted">{p.titulo} · Propietario: {p.propietario.nombre}</p>
       <ErrorBox message={errors.general} />
       <div className="card">
-        <TextField label="Precio de salida (€) *" value={precioValue} onChange={setPrecio} error={errors.precio} inputMode="decimal" />
-        <FeesInput label="Honorarios del propietario *" mode={feeMode} value={feeValue} onMode={setFeeMode} onValue={setFeeValue} error={errors.fees} />
+        <TextField label={alquiler ? 'Renta mensual de salida (€) *' : 'Precio de salida (€) *'} value={precioValue} onChange={setPrecio} error={errors.precio} inputMode="decimal" />
+        <FeesInput label={alquiler ? 'Honorarios del propietario (sobre la renta de un año) *' : 'Honorarios del propietario *'} mode={feeMode} value={feeValue} onMode={setFeeMode} onValue={setFeeValue} error={errors.fees} />
         <fieldset className="field" style={{ border: 0, padding: 0, margin: 0 }}>
           <legend className="label" style={{ marginBottom: 6 }}>¿En exclusiva?</legend>
           <div className="seg">

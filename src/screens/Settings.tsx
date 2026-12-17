@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { db } from '../db/db';
 import { eraseAll, getSettings, saveSettings } from '../db/repo';
 import { BackupError, importAll, parseBackup } from '../db/backup';
@@ -9,7 +9,7 @@ import { SignaturePad, type SignaturePadHandle } from '../components/SignaturePa
 import { hacerCopia } from '../db/copia-archivo';
 import { logoToPng } from '../lib/browser';
 import { formatDateTime } from '../lib/dates';
-import { CloudError, PDF_SERVER, serverStatus } from '../lib/cloud';
+import { bloqueoActivo, desbloquear, ponerBloqueo, tipoBloqueo } from '../lib/nativo';
 import { checkEmail, checkNif, checkPhone, clean, type FieldErrors } from '../lib/validation';
 import type { AgentSettings } from '../lib/types';
 
@@ -134,10 +134,7 @@ function SettingsInner({ initial, msg, setMsg }: { initial: Form; msg: Msg | nul
         setMsg({ kind: 'ok', text: png ? 'Firma guardada. Se añadirá a los documentos nuevos.' : 'Firma borrada.' });
       }} />
 
-      <ClavePdf clave={initial.clavePdf} onSave={async (clave) => {
-        await saveSettings(db, { ...(await getSettings(db)), ...(clave ? { clavePdf: clave } : { clavePdf: undefined }) });
-        setMsg({ kind: 'ok', text: clave ? 'Clave guardada.' : 'Clave quitada.' });
-      }} />
+      <BloqueoAjuste />
 
       <section className="card" aria-label="Copia de seguridad">
         <h2>Copia de seguridad</h2>
@@ -187,50 +184,26 @@ function Logo({ logo, onSave }: { logo?: string; onSave: (png: string | undefine
   );
 }
 
-/** Clave del servidor de PDF de PresuFirma, para mandar contratos en PDF a firmar a distancia. */
-function ClavePdf({ clave, onSave }: { clave?: string; onSave: (clave: string | undefined) => Promise<void> }) {
-  const [value, setValue] = useState('');
-  const [error, setError] = useState<string | undefined>();
-  const [status, setStatus] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const check = async (k: string) => {
-    setBusy(true);
-    setStatus(null);
-    try {
-      const st = await serverStatus(PDF_SERVER, k);
-      setStatus(!st.reclamado ? 'Conectado. El servidor aún no está vinculado: quedará vinculado a esta clave al enviar el primer PDF.' : st.tuyo ? 'Conectado: la clave es correcta.' : 'El servidor está vinculado a otra clave. Copia la de PresuFirma.');
-    } catch (e) {
-      setStatus(e instanceof CloudError ? e.message : 'No se ha podido comprobar.');
-    } finally {
-      setBusy(false);
-    }
+/** Pedir Face ID al abrir la app (solo en el iPhone). */
+function BloqueoAjuste() {
+  const [tipo, setTipo] = useState<string | null>(null);
+  const [activo, setActivo] = useState(bloqueoActivo);
+  useEffect(() => {
+    void tipoBloqueo().then(setTipo);
+  }, []);
+  if (!tipo) return null;
+  const cambiar = async (si: boolean) => {
+    if (!(await desbloquear())) return;
+    ponerBloqueo(si);
+    setActivo(si);
   };
-  const save = async () => {
-    const k = value.trim();
-    if (!/^[A-Za-z0-9_-]{43}$/.test(k)) return setError('La clave no es válida: son 43 letras, números, «-» o «_».');
-    await onSave(k);
-  };
-
   return (
-    <section className="card" aria-label="Envío de PDF a distancia">
-      <h2>Envío de PDF a distancia</h2>
-      <p className="muted small">Para mandar a firmar por WhatsApp un contrato en PDF, el archivo se sube cifrado al servidor de PresuFirma y solo puede abrirlo quien tenga el enlace. Copia la clave en PresuFirma → Ajustes → «Envío de PDF a distancia» → Copiar, y pégala aquí.</p>
-      {clave ? (
-        <>
-          <p className="small" style={{ overflowWrap: 'anywhere' }}>Clave guardada: <code>{clave.slice(0, 6)}…{clave.slice(-4)}</code></p>
-          <div className="btn-row">
-            <button type="button" className="btn secondary" onClick={() => check(clave)} disabled={busy}>{busy ? 'Comprobando…' : 'Comprobar'}</button>
-            <button type="button" className="btn danger" onClick={() => onSave(undefined)} disabled={busy}>Quitar</button>
-          </div>
-        </>
-      ) : (
-        <>
-          <TextField label="Clave de PresuFirma" value={value} onChange={(v) => { setValue(v); setError(undefined); }} error={error} autoComplete="off" autoCapitalize="none" />
-          <button type="button" className="btn secondary block" onClick={save}>Guardar clave</button>
-        </>
-      )}
-      {status && <p className="small" role="status">{status}</p>}
+    <section className="card" aria-label="Seguridad">
+      <h2>Seguridad</h2>
+      <label className="check">
+        <input type="checkbox" checked={activo} onChange={(e) => cambiar(e.target.checked)} />
+        <span>Pedir {tipo} al abrir la app. Así nadie ve los datos de tus clientes si coge tu móvil.</span>
+      </label>
     </section>
   );
 }

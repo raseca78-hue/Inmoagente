@@ -1,19 +1,22 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type FormEvent } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { db } from '../db/db';
 import { RepoError, saveBuyer } from '../db/repo';
 import { ErrorBox, TextArea, TextField } from '../components/Fields';
 import { Loading, NotFound, Screen } from '../components/Layout';
 import { centsToInput, parseEurosToCents, parsePositiveNumber } from '../lib/money';
+import type { Operation } from '../lib/types';
 import { checkEmail, checkNif, checkPhone, clean, type FieldErrors } from '../lib/validation';
 
-const EMPTY = { nombre: '', dni: '', telefono: '', email: '', zonas: '', habMin: '', presupuesto: '', notas: '' };
+const EMPTY = { nombre: '', dni: '', telefono: '', email: '', zonas: '', habMin: '', presupuesto: '', notas: '', anuncio: '' };
 
-type BuyerFormState = typeof EMPTY;
+type BuyerFormState = typeof EMPTY & { operacion: Operation };
+const EMPTY_STATE: BuyerFormState = { ...EMPTY, operacion: 'venta' };
 
 export default function BuyerForm() {
   const { id } = useParams();
+  const prefill = (useLocation().state as { prefill?: Partial<BuyerFormState> } | null)?.prefill;
   const existing = useLiveQuery(async () => (id ? (await db.buyers.get(id)) ?? null : null), [id]);
   if (id && existing === undefined) return <Screen title="Editar comprador"><Loading /></Screen>;
   if (id && existing === null) return <NotFound what="El comprador" back="/compradores" />;
@@ -21,8 +24,9 @@ export default function BuyerForm() {
     ? {
         nombre: existing.nombre, dni: existing.dni, telefono: existing.telefono, email: existing.email, zonas: existing.zonas,
         habMin: existing.habMin?.toString() ?? '', presupuesto: centsToInput(existing.presupuestoMaxCents), notas: existing.notas,
+        anuncio: existing.anuncio ?? '', operacion: existing.operacion ?? 'venta',
       }
-    : EMPTY;
+    : { ...EMPTY_STATE, ...prefill };
   return <BuyerFormInner key={id ?? 'nuevo'} id={id} initial={initial} />;
 }
 
@@ -62,6 +66,7 @@ function BuyerFormInner({ id, initial }: { id?: string; initial: BuyerFormState 
         db,
         {
           nombre: f.nombre.trim(), dni: f.dni.trim().toUpperCase(), telefono: f.telefono.trim(), email: f.email.trim(),
+          operacion: f.operacion, anuncio: f.anuncio.trim() || undefined,
           zonas: f.zonas.trim(), habMin: hab.value, presupuestoMaxCents: pres.cents, notas: f.notas.trim(),
         },
         id,
@@ -90,11 +95,18 @@ function BuyerFormInner({ id, initial }: { id?: string; initial: BuyerFormState 
         </div>
         <div className="card">
           <h2>Qué busca</h2>
+          <div role="group" aria-label="Operación" style={{ display: 'flex', gap: 8 }}>
+            {(['venta', 'alquiler'] as const).map((o) => (
+              <button key={o} type="button" className={`btn ${f.operacion === o ? 'primary' : 'secondary'}`} style={{ flex: 1 }}
+                aria-pressed={f.operacion === o} onClick={() => setF((s) => ({ ...s, operacion: o }))}>{o === 'venta' ? 'Comprar' : 'Alquilar'}</button>
+            ))}
+          </div>
           <TextField label="Zonas" value={f.zonas} onChange={set('zonas')} placeholder="Zahara, Atlanterra" />
           <div className="grid2">
             <TextField label="Habitaciones mín." value={f.habMin} onChange={set('habMin')} error={errors.habMin} inputMode="numeric" />
-            <TextField label="Presupuesto máx. (€)" value={f.presupuesto} onChange={set('presupuesto')} error={errors.presupuesto} inputMode="decimal" />
+            <TextField label={f.operacion === 'alquiler' ? 'Renta máx. al mes (€)' : 'Presupuesto máx. (€)'} value={f.presupuesto} onChange={set('presupuesto')} error={errors.presupuesto} inputMode="decimal" />
           </div>
+          <TextField label="Anuncio por el que preguntó" value={f.anuncio} onChange={set('anuncio')} placeholder="Enlace o referencia (Idealista…)" autoComplete="off" />
           <TextArea label="Notas" value={f.notas} onChange={set('notas')} dictado />
         </div>
         <button type="submit" className="btn primary block" disabled={saving}>{saving ? 'Guardando…' : 'Guardar comprador'}</button>

@@ -1,24 +1,19 @@
 /**
  * PDF de los contratos que se firman a distancia: se cifran en el móvil (AES-GCM 256) y se suben cifrados
- * al servidor de PDF de PresuFirma (Cloudflare), con la misma clave que usa PresuFirma en este móvil.
+ * al servidor de InmoAgente (worker/index.ts). Cada móvil crea su propia clave: solo él puede borrar lo que sube.
  * La clave de lectura solo viaja en el enlace, detrás del «#»: ni el servidor ni nadie sin el enlace puede leerlos.
  */
+import { WEB_URL } from './nativo';
 import type { Remoto } from './types';
 
 
 export class CloudError extends Error {}
 
-/** Servidor publicado en Cloudflare (sirve también la propia app). */
-export const DEFAULT_PDF_SERVER = 'https://presufirma.aulavia.workers.dev';
+/** Servidor de firma a distancia: el de InmoAgente o el fijado al compilar (VITE_SERVIDOR, para pruebas). */
+export const SERVIDOR: string = ((import.meta.env?.VITE_SERVIDOR as string | undefined) ?? WEB_URL).replace(/\/+$/, '');
 
-/** Dirección del servidor de PDF: la fijada al compilar (VITE_PDF_SERVER, para pruebas) o la de PresuFirma. */
-function resolveServer(): string {
-  const env = import.meta.env?.VITE_PDF_SERVER as string | undefined;
-  if (env !== undefined) return env.replace(/\/+$/, '');
-  return DEFAULT_PDF_SERVER;
-}
-
-export const PDF_SERVER: string = resolveServer();
+/** Servidor que se usaba hasta la 0.10. Los enlaces ya enviados siguen funcionando. */
+export const SERVIDOR_ANTIGUO = 'https://presufirma.aulavia.workers.dev';
 
 function b64url(bytes: Uint8Array): string {
   let bin = '';
@@ -37,9 +32,9 @@ export function randomKey(bytes = 32): string {
   return b64url(crypto.getRandomValues(new Uint8Array(bytes)));
 }
 
-/** Cifra: devuelve IV (12 bytes) + datos cifrados, y la clave en base64url. */
-export async function encryptBytes(data: Uint8Array<ArrayBuffer>): Promise<{ cipher: Uint8Array<ArrayBuffer>; key: string }> {
-  const raw = crypto.getRandomValues(new Uint8Array(32));
+/** Cifra: devuelve IV (12 bytes) + datos cifrados, y la clave en base64url (nueva si no se da una). */
+export async function encryptBytes(data: Uint8Array<ArrayBuffer>, keyB64?: string): Promise<{ cipher: Uint8Array<ArrayBuffer>; key: string }> {
+  const raw = keyB64 ? fromB64url(keyB64) : crypto.getRandomValues(new Uint8Array(32));
   const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt']);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, data));
@@ -70,14 +65,14 @@ async function request(url: string, init: RequestInit, what: string): Promise<Re
     throw new CloudError(`No hay conexión con el servidor. Comprueba que tienes internet y vuelve a intentarlo (${what}).`);
   }
   if (res.ok) return res;
-  if (res.status === 401) throw new CloudError('El servidor no reconoce la clave de este móvil. Pega en Ajustes la clave de PresuFirma de este móvil.');
+  if (res.status === 401) throw new CloudError('El servidor no ha aceptado el envío. Actualiza la app y vuelve a intentarlo.');
   if (res.status === 404) throw new CloudError('El PDF ya no está en el servidor (caducado o anulado). Pide que te lo vuelvan a enviar.');
   if (res.status === 413) throw new CloudError('El PDF es demasiado grande para enviarlo.');
+  if (res.status === 429) throw new CloudError('Has llegado al máximo de envíos de hoy. Mañana podrás seguir; mientras, puede firmarse en persona.');
   throw new CloudError(`El servidor ha fallado (${res.status}). Inténtalo más tarde.`);
 }
 
 export async function uploadPdf(server: string, clave: string, data: Uint8Array<ArrayBuffer>): Promise<Remoto> {
-  if (!server) throw new CloudError('El envío de PDF a distancia aún no está activado (falta el servidor). Puedes firmarlo en persona.');
   const { cipher, key } = await encryptBytes(data);
   const res = await request(`${server}/pdf`, {
     method: 'POST', body: cipher, headers: { Authorization: `Bearer ${clave}`, 'Content-Type': 'application/octet-stream' },
@@ -94,15 +89,12 @@ export async function downloadPdf(r: Remoto): Promise<Uint8Array<ArrayBuffer>> {
 }
 
 /** Borra el PDF del servidor. Si falla no pasa nada: caduca solo. */
-export async function deleteRemote(r: Remoto, clave: string): Promise<void> {
+export async function deleteRemote(r: Remoto, claves: { claveMovil?: string; clavePdf?: string }): Promise<void> {
+  const clave = r.server === SERVIDOR_ANTIGUO ? claves.clavePdf : claves.claveMovil;
+  if (!clave) return;
   try {
     await fetch(`${r.server}/pdf/${r.fileId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${clave}` } });
   } catch {
     // Sin conexión: caducará solo.
   }
-}
-
-export async function serverStatus(server: string, clave: string): Promise<{ ok: boolean; reclamado: boolean; tuyo: boolean }> {
-  const res = await request(`${server}/estado`, { headers: { Authorization: `Bearer ${clave}` } }, 'comprobar el servidor');
-  return (await res.json()) as { ok: boolean; reclamado: boolean; tuyo: boolean };
 }

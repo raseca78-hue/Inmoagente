@@ -1,5 +1,5 @@
 /** Coincidencias entre pisos y compradores, a partir de lo que busca cada comprador. */
-import { formatCents } from './money';
+import { formatCents, precioPiso } from './money';
 import type { Buyer, Property } from './types';
 
 /** Margen sobre el presupuesto: un piso hasta un 10 % más caro aún se ofrece (hay negociación). */
@@ -26,6 +26,7 @@ export function splitZones(zonas: string): string[] {
  * (no sabemos qué busca).
  */
 export function matchPropertyBuyer(p: Property, b: Buyer): Match | null {
+  if ((p.operacion ?? 'venta') !== (b.operacion ?? 'venta')) return null;
   const motivos: string[] = [];
   const avisos: string[] = [];
   let criterios = 0;
@@ -99,7 +100,7 @@ export function offerMessage(p: Property, b: Buyer, agente: string): string {
     p.habitaciones !== undefined && `${p.habitaciones} ${p.habitaciones === 1 ? 'habitación' : 'habitaciones'}`,
     p.banos !== undefined && `${p.banos} ${p.banos === 1 ? 'baño' : 'baños'}`,
     p.m2 !== undefined && `${p.m2.toString().replace('.', ',')} m²`,
-    p.precioCents !== undefined && formatCents(p.precioCents),
+    p.precioCents !== undefined && precioPiso(p),
   ].filter(Boolean);
   const donde = p.localidad.trim() ? ` en ${p.localidad.trim()}` : '';
   return (

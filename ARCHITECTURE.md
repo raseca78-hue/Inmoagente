@@ -21,10 +21,13 @@
 - Ids: `crypto.randomUUID()`. Fechas: ISO en UTC; se muestran en Europe/Madrid.
 - Dinero: céntimos enteros.
 - **Documentos firmados inmutables**: se guarda una copia del texto exacto y de los datos del agente en el momento de la firma. Solo `notaPrivada` de una visita se puede cambiar después.
+- **v9**: une la primera app de iPhone (que usó el número 4 para `eventos`) con la web. `eventos` se declara en la v4 para que Dexie no la borre antes de pasarla a `citas`.
+- **Servidor propio** (`worker/index.ts`, Cloudflare Worker + KV): PDF cifrados (`/pdf`) y **buzones de firma** (`/buzon/:id`). Cada envío lleva su buzón (id y clave al azar) en el enlace; quien firma deja ahí el enlace de vuelta cifrado y la app del agente lo recoge (`db/recibir.ts`), con las mismas comprobaciones que el enlace de WhatsApp. El servidor nunca tiene las claves; todo caduca a los 120 días y hay un tope diario por conexión.
+- **iPhone** (`ios/`, `lib/nativo.ts`, `components/PuenteNativo.tsx`): Face ID es un complemento propio en `CapacitorView.swift`.
 - v8: `citas` (agenda) y `meta` (última copia de seguridad y cuántas filas tenía; no va en la copia). El aviso de copia compara recuentos, no fechas: una firma a distancia puede llegar días después de hacerse.
 - El logo (`settings.logoPng`) se pasa al generar el PDF; no se guarda en los documentos ni viaja en los enlaces.
 - Desde v4–v7 hay además `contratos`, `actividades`, `valoraciones` y `archivos` (PDF de contratos redactados fuera, por su huella SHA-256). Cada versión del esquema solo añade tablas: los datos anteriores no cambian.
-- **Contratos en PDF (v0.8)**: el contrato congelado (`final`) incluye `pdf {sha256, nombre, paginas}`, que entra en su huella. Para firmar a distancia, el PDF se cifra en el móvil (AES-GCM 256) y se sube al Worker de PresuFirma (`POST /pdf` con la clave de PresuFirma, guardada en Ajustes); el enlace lleva servidor, id y clave de descifrado detrás del «#». Quien firma comprueba la huella del PDF descargado. Al quedar firmado por todos, se borra del servidor.
+- **Contratos en PDF (v0.8)**: el contrato congelado (`final`) incluye `pdf {sha256, nombre, paginas}`, que entra en su huella. Para firmar a distancia, el PDF se cifra en el móvil (AES-GCM 256) y se sube al servidor de InmoAgente (`POST /pdf` con la clave que crea cada móvil); el enlace lleva servidor, id y clave de descifrado detrás del «#». Quien firma comprueba la huella del PDF descargado. Al quedar firmado por todos, se borra del servidor.
 - Borrar un piso con documentos firmados no está permitido (hay que conservar la prueba); sin documentos, se borra con sus fotos.
 
 ## Carpetas

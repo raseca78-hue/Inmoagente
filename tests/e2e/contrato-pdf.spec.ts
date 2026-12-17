@@ -6,7 +6,7 @@ import { PDFDocument, StandardFonts } from 'pdf-lib';
 /**
  * Contrato en PDF ya redactado (v0.8): subir el PDF, preparar, firma por enlace (el PDF va cifrado al servidor)
  * y en persona, y PDF final con las páginas originales y la hoja de firmas. Datos ficticios.
- * El servidor de PDF de PresuFirma se simula aquí con las mismas respuestas.
+ * El servidor es el de InmoAgente (worker/index.ts) en local.
  */
 
 const SHOTS = 'capturas';
@@ -16,41 +16,9 @@ const mobile = {
   deviceScaleFactor: 2, locale: 'es-ES', timezoneId: 'Europe/Madrid', acceptDownloads: true,
 };
 const noShare = () => Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true });
-const CLAVE = 'clave-de-pruebas-e2e-compartida-0123456789a';
-const SERVER = 'https://presufirma.aulavia.workers.dev';
-
-/** Servidor simulado: guarda lo que se sube (cifrado) y solo acepta la clave buena. */
-const store = new Map<string, Buffer>();
+/** Lo que sube el agente, para comprobar que va cifrado. */
 const uploads: Buffer[] = [];
-const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS' };
-async function mockServer(ctx: BrowserContext) {
-  await ctx.route(`${SERVER}/**`, async (route) => {
-    const req = route.request();
-    const path = new URL(req.url()).pathname;
-    const auth = req.headers()['authorization'] === `Bearer ${CLAVE}`;
-    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    if (path === '/estado') return route.fulfill({ status: 200, headers: cors, json: { ok: true, reclamado: true, tuyo: auth } });
-    if (req.method() === 'POST' && path === '/pdf') {
-      if (!auth) return route.fulfill({ status: 401, headers: cors, body: '' });
-      const id = Array.from({ length: 40 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
-      const body = req.postDataBuffer()!;
-      store.set(id, body);
-      uploads.push(body);
-      return route.fulfill({ status: 200, headers: cors, json: { id } });
-    }
-    const m = /^\/pdf\/([a-f0-9]{40})$/.exec(path);
-    if (m && req.method() === 'GET') {
-      const b = store.get(m[1]);
-      return b ? route.fulfill({ status: 200, headers: { ...cors, 'Content-Type': 'application/octet-stream' }, body: b }) : route.fulfill({ status: 404, headers: cors, body: '' });
-    }
-    if (m && req.method() === 'DELETE') {
-      if (!auth) return route.fulfill({ status: 401, headers: cors, body: '' });
-      store.delete(m[1]);
-      return route.fulfill({ status: 204, headers: cors });
-    }
-    return route.fulfill({ status: 404, headers: cors, body: '' });
-  });
-}
+const ids: string[] = [];
 
 const consoleErrors: string[] = [];
 function watch(p: Page, who: string) {
@@ -105,9 +73,13 @@ test.beforeAll(async ({ browser }) => {
 
   ctx = await browser.newContext(mobile);
   await ctx.addInitScript(noShare);
-  await mockServer(ctx);
   page = await ctx.newPage();
   watch(page, '[agente]');
+  page.on('response', async (r) => {
+    if (r.request().method() !== 'POST' || !r.url().endsWith('/pdf')) return;
+    uploads.push(r.request().postDataBuffer()!);
+    ids.push(((await r.json()) as { id: string }).id);
+  });
   await page.goto('/#/ajustes');
   await page.getByLabel('Nombre comercial *').fill('Inmobiliaria Ejemplo');
   await page.getByLabel('Titular (nombre y apellidos) *').fill('Rafael Prueba');
@@ -163,32 +135,14 @@ test('subir un contrato en PDF y mandarlo a firmar', async ({ browser }) => {
   await expect(page.getByRole('article', { name: 'Texto del contrato' })).toContainText('contenido en el archivo «contrato-prueba-original.pdf» (2 páginas)');
   await shot(page, '61-contrato-pdf-listo');
 
-  // Sin clave del servidor no se puede mandar por enlace
-  const pendLucia = page.getByTestId('firma-pendiente').filter({ hasText: 'Lucía Gómez Ruiz' });
-  await pendLucia.getByRole('button', { name: 'Enviar enlace a Lucía por WhatsApp' }).click();
-  await pendLucia.getByRole('button', { name: 'Preparar enlace' }).click();
-  await expect(pendLucia.getByText(/pega en Ajustes la clave de PresuFirma/)).toBeVisible();
+  // Enlace para la arrendataria: sin claves ni ajustes, el servidor es el de la propia app
   const detalle = page.url();
-
-  // Clave en Ajustes (mala y luego buena)
-  await page.goto('/#/ajustes');
-  await page.getByLabel('Clave de PresuFirma').fill('corta');
-  await page.getByRole('button', { name: 'Guardar clave' }).click();
-  await expect(page.getByText('La clave no es válida', { exact: false })).toBeVisible();
-  await page.getByLabel('Clave de PresuFirma').fill(CLAVE);
-  await page.getByRole('button', { name: 'Guardar clave' }).click();
-  await expect(page.getByText('Clave guardada:', { exact: false })).toBeVisible();
-  await page.getByRole('button', { name: 'Comprobar' }).click();
-  await expect(page.getByText('Conectado: la clave es correcta.')).toBeVisible();
-  await shot(page, '62-ajustes-clave-pdf');
-
-  await page.goto(detalle);
   await page.getByTestId('firma-pendiente').filter({ hasText: 'Lucía Gómez Ruiz' }).getByRole('button', { name: 'Enviar enlace a Lucía por WhatsApp' }).click();
   await page.getByRole('button', { name: 'Preparar enlace' }).click();
   const out = await linkFromWhatsApp(page, /Abrir WhatsApp/);
   expect(out.phone).toBe('34611222333');
   expect(out.text).toContain('te envío el contrato de arrendamiento de vivienda para que lo leas y lo firmes desde el móvil como arrendatario');
-  expect(uploads).toHaveLength(1);
+  await expect.poll(() => ids.length).toBe(1);
   // Lo que llega al servidor va cifrado: no es el PDF
   expect(uploads[0].subarray(0, 5).toString()).not.toBe('%PDF-');
   expect(uploads[0].includes(Buffer.from('CONTRATO DE ARRENDAMIENTO'))).toBe(false);
@@ -196,7 +150,6 @@ test('subir un contrato en PDF y mandarlo a firmar', async ({ browser }) => {
   // La arrendataria abre el enlace en su móvil, lee el PDF y firma
   const cctx = await browser.newContext(mobile);
   await cctx.addInitScript(noShare);
-  await mockServer(cctx);
   const cli = await cctx.newPage();
   watch(cli, '[arrendataria]');
   await cli.goto(out.link);
@@ -207,14 +160,21 @@ test('subir un contrato en PDF y mandarlo a firmar', async ({ browser }) => {
   await shot(cli, '63-contrato-pdf-arrendataria-movil');
   await cli.getByRole('button', { name: 'Firmar', exact: true }).click();
   await expect(cli.getByText('Contrato firmado.')).toBeVisible();
-  const back = await linkFromWhatsApp(cli, /Enviar firma por WhatsApp/);
+  // La firma se manda sola, sin WhatsApp
+  await expect(cli.getByText('Su firma ya le ha llegado a Inmobiliaria Ejemplo')).toBeVisible();
   const [copy] = await Promise.all([cli.waitForEvent('download'), cli.getByRole('button', { name: 'Descargar mi copia en PDF' }).click()]);
   const copyPath = `${SHOTS}/contrato-pdf-copia-arrendataria.pdf`;
   await copy.saveAs(copyPath);
   expect(readFileSync(copyPath).subarray(0, 5).toString()).toBe('%PDF-');
   await cctx.close();
 
-  await page.goto(back.link);
+  // Al volver a la app, el agente la recibe sin abrir ningún enlace
+  await page.goto('/#/pisos');
+  await page.reload();
+  await expect(page.getByText('Ha llegado la firma de Lucía Gómez Ruiz.')).toBeVisible();
+  await shot(page, '62-firma-recibida-sola');
+  await page.getByRole('link', { name: 'Ver', exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(detalle.split('/').pop()!.split('?')[0]));
   await expect(page.getByText('Firma de Lucía Gómez Ruiz guardada y comprobada.')).toBeVisible();
 
   // El arrendador firma en persona, viendo el PDF
@@ -226,7 +186,7 @@ test('subir un contrato en PDF y mandarlo a firmar', async ({ browser }) => {
   await expect(page.getByText('¡Contrato firmado por todos!')).toBeVisible();
   await expect(page.getByText('Comprobado: el contrato y las firmas no han cambiado.')).toBeVisible();
   // La copia cifrada se borra del servidor al estar todo firmado
-  await expect.poll(() => store.size).toBe(0);
+  await expect.poll(async () => (await page.request.get(`/pdf/${ids[0]}`)).status(), { timeout: 15_000 }).toBe(404);
   await shot(page, '64-contrato-pdf-firmado');
 
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Descargar' }).click()]);

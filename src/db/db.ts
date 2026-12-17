@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { Actividad, AgentSettings, Archivo, Attachment, Buyer, Cita, Contrato, MetaCopia, Photo, Property, RemoteRequest, SignedDocument, Valoracion } from '../lib/types';
+import { citaDeEvento } from '../lib/agenda';
+import type { Actividad, AgendaEvent, AgentSettings, Archivo, Attachment, Buyer, Cita, Contrato, MetaCopia, Photo, Property, RemoteRequest, SignedDocument, Valoracion } from '../lib/types';
 
 export class InmoDB extends Dexie {
   settings!: EntityTable<AgentSettings, 'id'>;
@@ -35,7 +36,10 @@ export class InmoDB extends Dexie {
       documents: 'id, kind, propertyId, buyerId, signedAt, visitAt, solicitudId',
     });
     // v4: contratos (alquiler, arras, reserva) firmados por varias partes. No cambia los datos existentes.
+    // `eventos` es la agenda de la primera app de iPhone, que también usó el número 4: hay que declararla aquí
+    // para que Dexie no la borre antes de pasarla a `citas` (v9).
     this.version(4).stores({
+      eventos: 'id, startsAt, propertyId, buyerId',
       contratos: 'id, kind, propertyId, estado, updatedAt',
     });
     // v5: seguimiento de contactos (llamadas, visitas, ofertas…) con recordatorios. No cambia los datos existentes.
@@ -55,9 +59,15 @@ export class InmoDB extends Dexie {
       citas: 'id, inicio, propertyId, buyerId, updatedAt',
       meta: 'id',
     });
+    // v9: une la primera app de iPhone con la versión web: sus citas pasan a la agenda nueva.
+    this.version(9).stores({}).upgrade(async (tx) => {
+      const eventos = (await tx.table('eventos').toArray()) as AgendaEvent[];
+      if (eventos.length) await tx.table('citas').bulkPut(eventos.map(citaDeEvento));
+      await tx.table('eventos').clear();
+    });
   }
 }
 
 export const db = new InmoDB();
 
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;

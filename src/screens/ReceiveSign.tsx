@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { db } from '../db/db';
-import { getSettings, importRemoteSignature, RepoError } from '../db/repo';
+import { RepoError } from '../db/repo';
+import { guardarFirma } from '../db/recibir';
 import { Screen } from '../components/Layout';
 import { ErrorBox } from '../components/Fields';
 import { strokesToPng } from '../lib/signature-png';
-import { readReturnLink, RemoteError } from '../lib/remote';
-import { readContratoReturnLink } from '../lib/contrato-remote';
-import { importarFirmaContrato } from '../db/contratos';
+import { copiarTexto } from '../lib/nativo';
+import { appBaseUrl, RemoteError } from '../lib/remote';
 
 /** El agente abre el enlace que le devolvió el propietario: se comprueba la firma y se guarda el documento. */
 export default function ReceiveSign() {
@@ -24,20 +24,8 @@ export default function ReceiveSign() {
     started.current = true;
     (async () => {
       try {
-        const contrato = await readContratoReturnLink(d);
-        if (contrato) {
-          const png = strokesToPng(contrato.strokes);
-          if (!png) throw new RemoteError('La firma recibida está vacía o es demasiado corta.');
-          const r = await importarFirmaContrato(db, contrato, png);
-          navigate(`/contratos/${r.contratoId}?firma=${encodeURIComponent(r.nombre)}`, { replace: true });
-          return;
-        }
-        const ret = await readReturnLink(d);
-        const png = strokesToPng(ret.strokes);
-        if (!png) throw new RemoteError('La firma recibida está vacía o es demasiado corta.');
-        const settings = await getSettings(db);
-        const docId = await importRemoteSignature(db, ret, png, settings.firmaAgentePng);
-        navigate(`/documentos/${docId}?nuevo=1`, { replace: true });
+        const r = await guardarFirma(db, d, strokesToPng);
+        navigate(r.ruta, { replace: true });
       } catch (e) {
         if (e instanceof RepoError && e.message === 'NO_REQUEST') setNoRequest(true);
         else setError(e instanceof RepoError || e instanceof RemoteError ? e.message : 'No se ha podido guardar la firma.');
@@ -47,7 +35,7 @@ export default function ReceiveSign() {
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(location.href);
+      await copiarTexto(`${appBaseUrl()}${location.hash}`);
       setCopied(true);
     } catch {
       setError('No se ha podido copiar el enlace.');

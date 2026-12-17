@@ -1,11 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { copiarTexto } from '../lib/nativo';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { db } from '../db/db';
 import { anularEnvioParte, contratoLabel, crearEnvioParte, deleteContrato, guardarRemoto, leerPdf, pendientesDeFirma, quitarRemoto, updateContratoNota, volverABorrador } from '../db/contratos';
-import { getSettings, RepoError } from '../db/repo';
+import { getClaveMovil, getSettings, RepoError } from '../db/repo';
 import { PdfGuardado } from '../components/PdfGuardado';
-import { CloudError, deleteRemote, PDF_SERVER, uploadPdf } from '../lib/cloud';
+import { CloudError, deleteRemote, SERVIDOR, uploadPdf } from '../lib/cloud';
 import { RemoteError } from '../lib/remote';
 import { ErrorBox, TextArea, TextField } from '../components/Fields';
 import { Loading, NotFound, Screen } from '../components/Layout';
@@ -46,7 +47,7 @@ function Detail({ c }: { c: Contrato }) {
     if (c.estado !== 'firmado' || !c.remoto) return;
     const r = c.remoto;
     getSettings(db).then(async (s) => {
-      if (s.clavePdf) await deleteRemote(r, s.clavePdf);
+      await deleteRemote(r, s);
       await quitarRemoto(db, c.id);
     }).catch(() => undefined);
   }, [c.estado, c.remoto, c.id]);
@@ -85,10 +86,7 @@ function Detail({ c }: { c: Contrato }) {
     run(async () => {
       const r = c.remoto;
       await volverABorrador(db, c.id);
-      if (r) {
-        const s = await getSettings(db);
-        if (s.clavePdf) await deleteRemote(r, s.clavePdf);
-      }
+      if (r) await deleteRemote(r, await getSettings(db));
       navigate(`/contratos/${c.id}/editar`);
     });
   };
@@ -166,7 +164,7 @@ function Detail({ c }: { c: Contrato }) {
         <button type="button" className="btn secondary" onClick={() => run(async () => { await updateContratoNota(db, c.id, nota.trim()); setNotaSaved(true); })} disabled={busy || nota === c.notaPrivada}>{notaSaved && nota === c.notaPrivada ? 'Nota guardada' : 'Guardar nota'}</button>
       </div>
       {c.firmas.length === 0 && <button type="button" className="btn danger block" onClick={remove} disabled={busy}>Borrar contrato</button>}
-      {pendientes.length > 0 && c.estado === 'firmando' && <p className="muted small">Cuando te llegue una firma por WhatsApp, abre el enlace y se guardará aquí. Si se abre en Safari, pégalo en Inicio → «Recibir firma».</p>}
+      {pendientes.length > 0 && c.estado === 'firmando' && <p className="muted small">Cuando alguien firme con su enlace, su firma llegará aquí sola al abrir la app con internet. Si te la manda por WhatsApp, abre el enlace o pégalo en Inicio → «Recibir firma».</p>}
     </Screen>
   );
 }
@@ -195,18 +193,16 @@ function ParteSinFirmar({ c, p }: { c: Contrato; p: ParteFinal }) {
     try {
       // Contrato en PDF: se sube cifrado una vez y todos los enlaces lo comparten.
       if (c.final?.pdf && !(await db.contratos.get(c.id))?.remoto) {
-        const s = await getSettings(db);
-        if (!s.clavePdf) throw new CloudError('Para enviar un PDF a distancia, pega en Ajustes la clave de PresuFirma («Envío de PDF a distancia»). Mientras, puede firmarse aquí en persona.');
-        const remoto = await uploadPdf(PDF_SERVER, s.clavePdf, await leerPdf(db, c.final.pdf.sha256));
+        const remoto = await uploadPdf(SERVIDOR, await getClaveMovil(db), await leerPdf(db, c.final.pdf.sha256));
         await guardarRemoto(db, c.id, remoto);
       }
       const env = await crearEnvioParte(db, c.id, p.id, tel);
       const cur = (await db.contratos.get(c.id))!;
-      const link = await makeContratoSignLink({ envioId: env.id, parteId: p.id, final: cur.final!, firmados: cur.firmas.map((f) => ({ rol: f.rol, nombre: f.nombre, signedAt: f.signedAt })), ...(cur.remoto ? { remoto: cur.remoto } : {}) });
+      const link = await makeContratoSignLink({ envioId: env.id, parteId: p.id, final: cur.final!, firmados: cur.firmas.map((f) => ({ rol: f.rol, nombre: f.nombre, signedAt: f.signedAt })), ...(cur.remoto ? { remoto: cur.remoto } : {}), buzon: env.buzon });
       const agente = cur.final!.agente.nombreComercial || cur.final!.agente.titular;
       setReady({
         tel: env.telefono,
-        text: `Hola ${nombre}, te envío el ${cur.final!.titulo.charAt(0).toLowerCase()}${cur.final!.titulo.slice(1)} para que lo leas y lo firmes desde el móvil como ${p.rol.toLowerCase().replace(/ \d+$/, '')}:\n\n${link}\n\nCuando firmes, pulsa «Enviar firma» para que me llegue.\n\n${agente}`,
+        text: `Hola ${nombre}, te envío el ${cur.final!.titulo.charAt(0).toLowerCase()}${cur.final!.titulo.slice(1)} para que lo leas y lo firmes desde el móvil como ${p.rol.toLowerCase().replace(/ \d+$/, '')}:\n\n${link}\n\nCuando firmes, me llegará sola.\n\n${agente}`,
       });
     } catch (err) {
       setError(err instanceof RepoError || err instanceof CloudError || err instanceof RemoteError ? err.message : 'No se ha podido preparar el enlace.');
@@ -217,7 +213,7 @@ function ParteSinFirmar({ c, p }: { c: Contrato; p: ParteFinal }) {
   const copy = async () => {
     if (!ready) return;
     try {
-      await navigator.clipboard.writeText(ready.text);
+      await copiarTexto(ready.text);
       setCopied(true);
     } catch {
       setError('No se ha podido copiar.');

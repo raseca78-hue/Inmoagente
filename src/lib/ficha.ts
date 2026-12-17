@@ -2,7 +2,7 @@
 import { jsPDF } from 'jspdf';
 import { formatDate } from './dates';
 import { validLogo } from './logo-pdf';
-import { formatCents } from './money';
+import { precioPiso } from './money';
 import type { AgentSnapshot, Property } from './types';
 
 export interface FichaPhoto {
@@ -40,6 +40,7 @@ export function fichaSpecs(p: Property): [string, string][] {
   const specs: [string, string][] = [['Tipo', p.tipo]];
   if (p.m2 !== undefined) specs.push(['Superficie', `${p.m2.toString().replace('.', ',')} m²`]);
   if (p.habitaciones !== undefined) specs.push(['Habitaciones', String(p.habitaciones)]);
+  if (p.operacion === 'alquiler' && p.amueblado !== undefined) specs.push(['Amueblado', p.amueblado ? 'Sí' : 'No']);
   if (p.banos !== undefined) specs.push(['Baños', String(p.banos)]);
   return specs;
 }
@@ -109,7 +110,7 @@ export function buildFicha(p: Property, photos: FichaPhoto[], agente: AgentSnaps
     pdf.setFont('helvetica', 'bold');
     pdf.setFontSize(22);
     pdf.setTextColor(...ACCENT);
-    pdf.text(formatCents(p.precioCents), M, y + 4);
+    pdf.text(precioPiso(p), M, y + 4);
     y += 13;
   }
 
@@ -186,7 +187,7 @@ export function buildFicha(p: Property, photos: FichaPhoto[], agente: AgentSnaps
     pdf.setFontSize(7.5);
     pdf.setTextColor(110);
     pdf.text(
-      `Información orientativa y no vinculante, sujeta a cambios y a disponibilidad. Precio sin gastos ni impuestos de la compraventa. Ref. ${p.id.slice(0, 8).toUpperCase()} · ${formatDate(opts.fecha)}`,
+      `Información orientativa y no vinculante, sujeta a cambios y a disponibilidad. ${p.operacion === 'alquiler' ? '' : 'Precio sin gastos ni impuestos de la compraventa. '}Ref. ${p.id.slice(0, 8).toUpperCase()} · ${formatDate(opts.fecha)}`,
       M,
       footerY,
       { maxWidth: CW - 14 },

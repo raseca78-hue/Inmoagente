@@ -1,3 +1,4 @@
+import type { Buzon } from './buzon';
 import type { ContractKind, DatosContrato, Parte } from './contratos';
 
 export interface AgentSettings {
@@ -17,7 +18,9 @@ export interface AgentSettings {
   logoPng?: string;
   /** Firma del agente guardada una vez; se añade a los documentos nuevos. */
   firmaAgentePng?: string;
-  /** Clave del servidor de PDF (la misma que PresuFirma en este móvil) para enviar contratos en PDF a distancia. */
+  /** Clave de este móvil en el servidor de InmoAgente (se crea sola): solo él puede borrar lo que sube. */
+  claveMovil?: string;
+  /** Hasta la 0.10: clave de PresuFirma. Solo se usa para borrar los PDF que se subieron allí. */
   clavePdf?: string;
 }
 
@@ -54,8 +57,18 @@ export interface Owner {
 export type PropertyType = 'Piso' | 'Apartamento' | 'Casa' | 'Chalet' | 'Ático' | 'Local' | 'Parcela' | 'Otro';
 export const PROPERTY_TYPES: PropertyType[] = ['Piso', 'Apartamento', 'Casa', 'Chalet', 'Ático', 'Local', 'Parcela', 'Otro'];
 
+export type Operation = 'venta' | 'alquiler';
+
 export interface Property {
   id: string;
+  /** Venta o alquiler. Los pisos guardados antes de existir este campo son de venta. */
+  operacion?: Operation;
+  /** Referencia catastral (20 caracteres; la parcela son los 14 primeros). */
+  refCatastral?: string;
+  /** Solo alquiler. */
+  fianzaCents?: number;
+  amueblado?: boolean;
+  disponibleDesde?: string;
   titulo: string;
   tipo: PropertyType;
   direccion: string;
@@ -82,6 +95,10 @@ export interface Photo {
 
 export interface Buyer {
   id: string;
+  /** Qué busca: comprar («venta») o alquilar. Los compradores anteriores a este campo buscan comprar. */
+  operacion?: Operation;
+  /** Enlace o referencia del anuncio por el que preguntó (p. ej. Idealista). */
+  anuncio?: string;
   nombre: string;
   dni: string;
   telefono: string;
@@ -94,10 +111,23 @@ export interface Buyer {
   updatedAt: string;
 }
 
+/** Cita tal como la guardaba la primera app de iPhone (2/12/2026). Se convierte en `Cita` al actualizar. */
+export interface AgendaEvent {
+  id: string;
+  titulo: string;
+  tipo: 'visita' | 'llamada' | 'firma' | 'otro';
+  startsAt: string;
+  notas: string;
+  propertyId?: string;
+  buyerId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export type DocumentKind = 'encargo' | 'visita';
 
 /** Datos del agente congelados en el momento de la firma. */
-export type AgentSnapshot = Omit<AgentSettings, 'id' | 'textosRevisados' | 'contratosRevisados' | 'firmaAgentePng' | 'logoPng' | 'clavePdf'>;
+export type AgentSnapshot = Omit<AgentSettings, 'id' | 'textosRevisados' | 'contratosRevisados' | 'firmaAgentePng' | 'logoPng' | 'clavePdf' | 'claveMovil'>;
 
 export interface SignedDocument {
   id: string;
@@ -155,10 +185,13 @@ export interface RemoteRequest {
     honorarios: Exclude<Fees, { tipo: 'ninguno' }>;
     exclusiva: boolean;
     meses: number;
+    operacion?: Operation;
   };
   borrador: boolean;
   /** Teléfono del propietario al que se envió. */
   telefono: string;
+  /** Dónde dejará su firma (cifrada) para que llegue sola. */
+  buzon?: Buzon;
   createdAt: string;
 }
 
@@ -240,6 +273,8 @@ export interface FirmaParte {
 
 /** Enlace enviado a una parte para que firme a distancia. */
 export interface EnvioParte {
+  /** Dónde dejará su firma (cifrada) para que llegue sola. */
+  buzon?: Buzon;
   id: string;
   parteId: string;
   at: string;

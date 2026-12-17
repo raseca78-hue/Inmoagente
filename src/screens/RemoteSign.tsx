@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Screen } from '../components/Layout';
 import { ErrorBox } from '../components/Fields';
+import { EnvioFirma } from '../components/EnvioFirma';
 import { SignStep } from '../components/SignStep';
 import { addMonths } from '../lib/audit';
 import { buildEncargo, type DocumentText } from '../lib/documents';
 import { downloadBlob } from '../lib/browser';
-import { makeReturnLink, readSignLink, RemoteError, textHash, waUrl, type SignLinkData } from '../lib/remote';
+import { makeReturnLink, readSignLink, RemoteError, textHash, type SignLinkData } from '../lib/remote';
 import type { Point } from '../lib/signature';
 import type { SignedDocument } from '../lib/types';
 
@@ -24,7 +25,6 @@ export default function RemoteSign() {
   const [search] = useSearchParams();
   const d = search.get('d') ?? '';
   const [state, setState] = useState<State>({ step: 'loading' });
-  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -76,14 +76,6 @@ export default function RemoteSign() {
   }
 
   const message = `He firmado la nota de encargo de «${data.inmueble.titulo.trim()}». Abre este enlace para guardarla:\n\n${state.link}`;
-  const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(message);
-      setCopied(true);
-    } catch {
-      setError('No se ha podido copiar.');
-    }
-  };
   const downloadPdf = async () => {
     try {
       const { buildPdf, pdfFileName } = await import('../lib/pdf');
@@ -96,12 +88,7 @@ export default function RemoteSign() {
   return (
     <Screen title="Nota de encargo">
       <div className="alert ok" role="status">Documento firmado.</div>
-      <div className="card">
-        <strong>Último paso: envíe la firma a {agentName}</strong>
-        <p className="small" style={{ margin: 0 }}>Se abrirá WhatsApp con el mensaje preparado. Solo tiene que pulsar enviar.</p>
-      </div>
-      <a className="btn primary block" href={waUrl(data.agente.telefono, message)} target="_blank" rel="noopener noreferrer">Enviar firma por WhatsApp</a>
-      <button type="button" className="btn secondary block" onClick={copyLink}>{copied ? 'Mensaje copiado' : 'Copiar mensaje'}</button>
+      <EnvioFirma buzon={data.buzon} enlace={state.link} mensaje={message} agente={agentName} telefono={data.agente.telefono} />
       <button type="button" className="btn secondary block" onClick={downloadPdf}>Descargar mi copia en PDF</button>
       <ErrorBox message={error} />
     </Screen>

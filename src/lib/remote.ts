@@ -9,6 +9,8 @@
  *
  * Los datos van después del «#» del enlace, así que nunca llegan al servidor de la web.
  */
+import type { Buzon } from './buzon';
+import { esNativa, WEB_URL } from './nativo';
 import type { Point } from './signature';
 import type { AgentSnapshot, EncargoProperty, RemoteRequest } from './types';
 import type { DocumentText } from './documents';
@@ -111,6 +113,8 @@ export interface SignLinkData {
   inmueble: EncargoProperty;
   condiciones: RemoteRequest['condiciones'];
   borrador: boolean;
+  /** Dónde dejar la firma para que le llegue sola al agente. */
+  buzon?: Buzon;
 }
 
 /** Lo que vuelve al agente. */
@@ -122,14 +126,21 @@ export interface ReturnLinkData {
   dispositivo: string;
 }
 
-/** Dirección de la app (sin «#»), válida tanto en GitHub Pages como en local. */
+/** Dirección de la app (sin «#»). En la app de iPhone es la de la versión web: ahí firman los clientes. */
 export function appBaseUrl(): string {
+  if (esNativa()) return `${WEB_URL}/`;
   return location.origin + location.pathname;
 }
 
 export async function makeSignLink(r: RemoteRequest, base = appBaseUrl()): Promise<string> {
-  const d = await packJson({ v: VERSION, i: r.id, k: r.kind, a: r.agente, p: r.inmueble, c: r.condiciones, b: r.borrador });
+  const d = await packJson({ v: VERSION, i: r.id, k: r.kind, a: r.agente, p: r.inmueble, c: r.condiciones, b: r.borrador, ...(r.buzon ? { z: [r.buzon.id, r.buzon.key] } : {}) });
   return `${base}#/firmar?d=${d}`;
+}
+
+/** Buzón que viaja en un enlace: [id, clave]. Los enlaces antiguos no lo llevan. */
+export function leerBuzon(z: unknown): { buzon?: Buzon } {
+  if (!Array.isArray(z) || !/^[a-f0-9]{40}$/.test(String(z[0])) || !/^[A-Za-z0-9_-]{43}$/.test(String(z[1]))) return {};
+  return { buzon: { id: z[0] as string, key: z[1] as string } };
 }
 
 export async function readSignLink(d: string): Promise<SignLinkData> {
@@ -148,6 +159,7 @@ export async function readSignLink(d: string): Promise<SignLinkData> {
     inmueble: raw.p as EncargoProperty,
     condiciones: raw.c as RemoteRequest['condiciones'],
     borrador: raw.b === true,
+    ...leerBuzon(raw.z),
   };
 }
 

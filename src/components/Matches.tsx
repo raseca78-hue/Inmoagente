@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { db } from '../db/db';
 import { getSettings } from '../db/repo';
 import { buyersForProperty, offerMessage, propertiesForBuyer } from '../lib/matching';
-import { formatCents } from '../lib/money';
+import { precioPiso } from '../lib/money';
 import { waUrl } from '../lib/remote';
 import type { Buyer, Property } from '../lib/types';
 
@@ -80,7 +80,7 @@ export function MatchesForBuyer({ buyer }: { buyer: Buyer }) {
           <Link to={`/pisos/${m.property.id}`}>
             <strong>{m.property.titulo}</strong>
           </Link>
-          <span className="small">{[m.property.localidad, m.property.precioCents !== undefined && formatCents(m.property.precioCents)].filter(Boolean).join(' · ')}</span>
+          <span className="small">{[m.property.localidad, m.property.precioCents !== undefined && precioPiso(m.property)].filter(Boolean).join(' · ')}</span>
           <Reasons motivos={m.motivos} avisos={m.avisos} yaVisitado={m.yaVisitado} />
           <OfferButton property={m.property} buyer={buyer} agente={data.agente} />
         </div>
@@ -108,7 +108,7 @@ export function MatchesSummary() {
         <Link key={p.id} to={`/pisos/${p.id}`} className="card-link">
           <div className="card match-banner">
             <span className="small" style={{ fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase', color: '#d6ecee' }}>Coincidencias</span>
-            <span style={{ fontWeight: 600 }}>{p.titulo} encaja con {n} {n === 1 ? 'comprador' : 'compradores'}</span>
+            <span style={{ fontWeight: 600 }}>{p.titulo} encaja con {n} {p.operacion === 'alquiler' ? (n === 1 ? 'interesado' : 'interesados') : n === 1 ? 'comprador' : 'compradores'}</span>
             <span className="small" style={{ color: '#d6ecee' }}>Toca para ofrecérselo por WhatsApp</span>
           </div>
         </Link>

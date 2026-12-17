@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { copiarTexto } from '../lib/nativo';
 import { useSearchParams } from 'react-router-dom';
 import { ErrorBox, TextArea, TextField } from '../components/Fields';
 import { Screen } from '../components/Layout';
@@ -75,7 +76,7 @@ function Form({ agente }: { agente: AgentSnapshot }) {
   if (ready) {
     const copy = async () => {
       try {
-        await navigator.clipboard.writeText(ready);
+        await copiarTexto(ready);
         setCopied(true);
       } catch {
         setError('No se ha podido copiar.');

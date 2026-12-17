@@ -2,7 +2,7 @@
 
 App para el agente inmobiliario independiente: pisos con fotos, compradores, **nota de encargo** y **hoja de visita** firmadas con el dedo en el móvil, y PDF de cada documento listo para enviar por WhatsApp o correo.
 
-Versión 0.10. Primer usuario: RSC Inmobiliaria.
+Versión 1.0. Primer usuario: RSC Inmobiliaria.
 
 ## Qué hace
 - **Pisos**: alta con datos, propietario y fotos (se reducen a 1600 px para no llenar el móvil).
@@ -15,7 +15,7 @@ Versión 0.10. Primer usuario: RSC Inmobiliaria.
 - **Hoja de visita**: el comprador firma que le enseñaste el piso, con plazo de intervención y, si quieres, tus honorarios como comprador. Puedes apuntar después su impresión (nota privada).
 - **PDF** con cabecera del agente, texto firmado, firmas y un **registro de firma**: fecha y hora, dispositivo e **huella SHA-256**.
 - **Integridad**: la app comprueba la huella cada vez que abres un documento y avisa si alguien lo ha alterado.
-- **Contratos en PDF** (v0.8): sube un contrato ya redactado en PDF y mándalo a firmar a todas las partes (en tu móvil o por enlace). El PDF viaja cifrado por el servidor de PresuFirma: pega su clave en Ajustes → «Envío de PDF a distancia».
+- **Contratos en PDF** (v0.8): sube un contrato ya redactado en PDF y mándalo a firmar a todas las partes (en tu móvil o por enlace). El PDF viaja cifrado por el servidor de InmoAgente, sin configurar nada.
 - **Contratos** (v0.5): alquiler de vivienda, temporada y local, arras penitenciales y reserva/oferta de compra. Se rellenan con los datos del piso y de las partes, el texto se puede retocar y cada persona firma en tu móvil o con su propio enlace por WhatsApp. PDF con todas las firmas y el registro.
 - **Enlace para propietarios** (v0.6): el propietario te manda los datos de su piso desde su móvil y lo das de alta con un toque.
 - **Seguimiento** (v0.6): historial de llamadas, visitas y ofertas de cada cliente y piso, con recordatorios y lista «Para hoy» en Inicio.
@@ -40,9 +40,23 @@ npm run dev        # abre http://localhost:5173
 
 ## Comprobar que todo funciona
 ```bash
-npm run check      # linter + 138 pruebas unitarias + 21 recorridos E2E en móvil
+npm run check      # linter + 162 pruebas unitarias + 22 recorridos E2E en móvil
 ```
 Las capturas de pantalla de las pruebas quedan en `capturas/`.
+
+## App de iPhone
+Hace falta Node 24 o posterior y Xcode.
+```bash
+npm ci
+npm run ios                          # compila la web y la copia al proyecto
+open ios/App/App.xcodeproj           # en Xcode: elegir el iPhone y pulsar ▶
+```
+Cada subida a la rama `app-ios` se compila y se abre en un simulador en GitHub (Actions › App de iPhone).
+
+## Publicar en Cloudflare (web y firma a distancia)
+```bash
+npm run build && npx wrangler deploy
+```
 
 ## Publicar en Netlify
 ```bash

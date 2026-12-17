@@ -413,6 +413,8 @@ test('nota de encargo firmada a distancia por WhatsApp', async ({ browser }) => 
     viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2,
     locale: 'es-ES', timezoneId: 'Europe/Madrid', acceptDownloads: true,
   });
+  // Sin conexión con el servidor al enviar: queda el camino de WhatsApp
+  await owner.route('**/buzon/**', (r) => r.abort());
   const op = await owner.newPage();
   const ownerErrors: string[] = [];
   op.on('pageerror', (e) => ownerErrors.push(e.message));
@@ -429,6 +431,7 @@ test('nota de encargo firmada a distancia por WhatsApp', async ({ browser }) => 
   await op.screenshot({ path: `${SHOTS}/14-remota-propietario-enviar.png`, fullPage: true });
   const [copia] = await Promise.all([op.waitForEvent('download'), op.getByRole('button', { name: 'Descargar mi copia en PDF' }).click()]);
   expect(copia.suggestedFilename()).toMatch(/^nota-encargo-ana-perez-nunez-.*\.pdf$/);
+  await expect(op.getByText('No se ha podido enviar sola.')).toBeVisible();
   const returnLink = await linkInsideWhatsApp(op, 'Enviar firma por WhatsApp', 'recibir');
   expect(returnLink.length).toBeLessThan(6000);
   expect(ownerErrors).toEqual([]);

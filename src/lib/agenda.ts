@@ -1,6 +1,6 @@
 /** Lógica de la agenda: días en hora de Madrid, títulos, solapes, mensaje de confirmación y archivo para el calendario. */
 import { addDays, isoToLocalInput, localInputToIso } from './dates';
-import { TIPOS_CITA, type Buyer, type Cita, type Property, type TipoCita } from './types';
+import { TIPOS_CITA, type AgendaEvent, type Buyer, type Cita, type Property, type TipoCita } from './types';
 
 export const DURACIONES = [15, 30, 45, 60, 90, 120] as const;
 
@@ -9,6 +9,23 @@ export const nombreTipoCita = (t: TipoCita) => TIPOS_CITA.find((x) => x.tipo ===
 /** Día de Madrid (AAAA-MM-DD) y hora (HH:MM) de un instante. */
 export const diaDe = (iso: string) => isoToLocalInput(iso).slice(0, 10);
 export const horaDe = (iso: string) => isoToLocalInput(iso).slice(11);
+
+/** Convierte una cita de la primera app de iPhone. */
+export function citaDeEvento(e: AgendaEvent): Cita {
+  return {
+    id: e.id, tipo: e.tipo === 'otro' ? 'otra' : e.tipo, titulo: e.titulo, inicio: e.startsAt, duracionMin: 30, lugar: '', notas: e.notas ?? '',
+    ...(e.propertyId ? { propertyId: e.propertyId } : {}), ...(e.buyerId ? { buyerId: e.buyerId } : {}),
+    hecha: 0, createdAt: e.createdAt, updatedAt: e.updatedAt,
+  };
+}
+
+/** Días del mes de una fecha, con los que faltan para completar las semanas de lunes a domingo. */
+export function mesDe(ymd: string): string[] {
+  const primero = `${ymd.slice(0, 7)}-01`;
+  const dias = semanaDe(primero);
+  while (addDays(dias[dias.length - 1], 1).slice(0, 7) === ymd.slice(0, 7)) dias.push(...semanaDe(addDays(dias[dias.length - 1], 1)));
+  return dias;
+}
 
 /** Instante en que empieza un día en Madrid. */
 export const inicioDia = (ymd: string): string => localInputToIso(`${ymd}T00:00`)!;

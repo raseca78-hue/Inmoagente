@@ -4,7 +4,7 @@ import { db } from '../db/db';
 import { Loading, Screen } from '../components/Layout';
 import { BlobImage } from '../components/PhotoThumb';
 import { IconPlus } from '../components/icons';
-import { formatCents } from '../lib/money';
+import { precioPiso } from '../lib/money';
 import { EnlaceCaptacion } from '../components/EnlaceCaptacion';
 
 export default function Properties() {
@@ -42,7 +42,7 @@ export default function Properties() {
                 <span className={encargo ? 'badge ok' : 'badge warn'}>{encargo ? 'Encargo firmado' : 'Sin encargo'}</span>
               </div>
               <span className="muted small">
-                {[p.localidad, p.precioCents !== undefined && formatCents(p.precioCents), p.habitaciones !== undefined && `${p.habitaciones} hab`, p.m2 !== undefined && `${p.m2.toString().replace('.', ',')} m²`]
+                {[p.localidad, p.precioCents !== undefined && precioPiso(p), p.habitaciones !== undefined && `${p.habitaciones} hab`, p.m2 !== undefined && `${p.m2.toString().replace('.', ',')} m²`]
                   .filter(Boolean)
                   .join(' · ')}
               </span>

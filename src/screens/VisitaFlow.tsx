@@ -45,6 +45,7 @@ export default function VisitaFlow() {
   const { settings, properties, buyers } = data;
   const property = properties.find((p) => p.id === propertyId);
   const buyer = buyers.find((b) => b.id === buyerId);
+  const alquiler = property?.operacion === 'alquiler';
   const back = property ? `/pisos/${property.id}` : buyer ? `/compradores/${buyer.id}` : '/';
 
   if (!agentReady(settings)) {
@@ -69,12 +70,12 @@ export default function VisitaFlow() {
     if (!buyer) errs.comprador = 'Elige el comprador.';
     const visitAt = localInputToIso(when);
     if (!visitAt) errs.when = 'Indica fecha y hora.';
-    const fees = parseFees(feeMode, feeValue);
+    const fees = alquiler ? ({ ok: true, fees: { tipo: 'ninguno' } } as const) : parseFees(feeMode, feeValue);
     if (!fees.ok) errs.fees = fees.error;
     const m = parsePositiveNumber(meses, { required: true, integer: true, label: 'El plazo' });
     if (!m.ok) errs.meses = m.error;
     if (Object.keys(errs).length === 0 && property && buyer && visitAt && fees.ok && m.ok) {
-      const c: VisitaConditions = { visitAt, honorariosComprador: fees.fees, mesesProteccion: m.value ?? 0 };
+      const c: VisitaConditions = { visitAt, honorariosComprador: fees.fees, mesesProteccion: m.value ?? 0, ...(alquiler ? { operacion: 'alquiler' as const } : {}) };
       const problems = validateVisitaConditions(c);
       if (problems.length === 0) {
         setErrors({});
@@ -130,7 +131,7 @@ export default function VisitaFlow() {
             {errors.piso && <span className="error">{errors.piso}</span>}
           </div>
           <div className="field">
-            <label htmlFor={compSel}>Comprador *</label>
+            <label htmlFor={compSel}>{alquiler ? 'Interesado *' : 'Comprador *'}</label>
             <select id={compSel} value={buyerId} onChange={(e) => setParam('comprador', e.target.value)} aria-invalid={errors.comprador ? true : undefined}>
               <option value="">Elige un comprador…</option>
               {buyers.map((b) => <option key={b.id} value={b.id}>{b.nombre}</option>)}
@@ -139,7 +140,11 @@ export default function VisitaFlow() {
             <Link to={newBuyerLink} className="small">+ Añadir comprador nuevo</Link>
           </div>
           <TextField label="Fecha y hora de la visita *" type="datetime-local" value={when} onChange={setWhen} error={errors.when} />
-          <FeesInput label="Honorarios del comprador" mode={feeMode} value={feeValue} onMode={setFeeMode} onValue={setFeeValue} error={errors.fees} allowNone />
+          {alquiler ? (
+            <p className="muted small">Alquiler: el visitante no paga honorarios de gestión; los asume el propietario.</p>
+          ) : (
+            <FeesInput label="Honorarios del comprador" mode={feeMode} value={feeValue} onMode={setFeeMode} onValue={setFeeValue} error={errors.fees} allowNone />
+          )}
           <TextField label="Plazo de intervención del agente (meses) *" value={meses} onChange={setMeses} error={errors.meses} inputMode="numeric" />
         </div>
       )}

@@ -53,10 +53,12 @@ export default function BuyerDetail() {
       <section className="card">
         <h2>Qué busca</h2>
         <dl className="kv">
+          <dt>Busca</dt><dd>{b.operacion === 'alquiler' ? 'Alquilar' : 'Comprar'}</dd>
           <dt>Zonas</dt><dd>{b.zonas || '—'}</dd>
           <dt>Habitaciones</dt><dd>{b.habMin !== undefined ? `${b.habMin} o más` : '—'}</dd>
           <dt>Presupuesto</dt><dd>{b.presupuestoMaxCents !== undefined ? `hasta ${formatCents(b.presupuestoMaxCents)}` : '—'}</dd>
         </dl>
+        {b.anuncio && <p className="small" style={{ overflowWrap: 'anywhere' }}>Preguntó por: {/^https?:\/\//.test(b.anuncio) ? <a href={b.anuncio} target="_blank" rel="noopener noreferrer">{b.anuncio}</a> : b.anuncio}</p>}
         {b.notas && <p className="small" style={{ whiteSpace: 'pre-line' }}>{b.notas}</p>}
       </section>
       <Link to={`/agenda/nueva?comprador=${id}`} className="btn secondary block">Dar cita</Link>

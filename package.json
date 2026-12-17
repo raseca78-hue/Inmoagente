@@ -1,7 +1,7 @@
 {
   "name": "inmoagente",
   "private": true,
-  "version": "0.10.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,10 +9,19 @@
     "lint": "oxlint src",
     "preview": "vite preview",
     "test": "vitest run",
-    "e2e": "npm run build && playwright test",
-    "check": "npm run lint && npm test && npm run e2e"
+    "e2e": "tsc -b && VITE_SERVIDOR=http://localhost:4173 vite build --outDir dist-e2e --emptyOutDir && playwright test",
+    "check": "npm run lint && npm test && npm run e2e",
+    "servidor": "wrangler dev --port 4173",
+    "ios": "npm run build && cap sync ios"
   },
   "dependencies": {
+    "@capacitor-community/speech-recognition": "^9.0.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/clipboard": "^9.0.2",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.0",
+    "@capacitor/share": "^9.0.2",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "jspdf": "^4.2.1",
@@ -23,6 +32,9 @@
     "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.0.0",
+    "@capacitor/ios": "^9.0.0",
+    "@cloudflare/workers-types": "^5.20261216.1",
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
@@ -34,6 +46,7 @@
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
     "vite-plugin-pwa": "^2.0.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.175.0"
   }
 }

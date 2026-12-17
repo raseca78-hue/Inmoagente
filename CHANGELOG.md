@@ -1,5 +1,14 @@
 # Cambios
 
+## 1.0.0 — 17/12/2026 · App de iPhone y firma a distancia propia
+- **App de iPhone** (Capacitor), uniendo la versión del Mac del 2/12 con la web 0.10. Los datos de las dos se conservan al actualizar.
+- **La firma a distancia es de InmoAgente**: ya no hace falta PresuFirma ni pegar ninguna clave. El servidor propio (`worker/`) solo guarda datos cifrados que no puede leer.
+- **La firma llega sola**: cuando el cliente firma, la app la recoge al abrirla, al volver a ella y cada minuto, la comprueba y avisa. WhatsApp queda de reserva si no hay conexión.
+- En el iPhone: **Face ID** al abrir (en Ajustes), **avisos** de citas, recordatorios y encargos que vencen, dictado con el reconocimiento de iOS y enlaces que se abren en la app.
+- **Venta o alquiler** en pisos y clientes, con fianza, amueblado y disponibilidad; nota de encargo y hoja de visita de alquiler; referencia catastral y enlaces al Catastro y al Registro; importar consultas de portales; agenda por meses. (Venía de la versión del Mac.)
+- Los contratos en PDF ya enviados con PresuFirma se siguen pudiendo firmar.
+- Base de datos v9 con migración automática.
+
 ## 0.10.0 — 17/12/2026 · Agenda, logo, dictado y copia de seguridad
 - **Agenda** (pestaña nueva): citas de visita, captación, firma, llamada u otras, con piso, cliente, lugar y duración. Semana con los días ocupados, próximas y pasadas, y los recordatorios del seguimiento. Avisa si dos citas se pisan.
 - En cada cita: confirmar por **WhatsApp** con el mensaje ya escrito (la dirección solo si tú quieres), llamar, cómo llegar, **añadirla al calendario del móvil** (avisa una hora antes) y pasar a la hoja de visita.

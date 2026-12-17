@@ -19,9 +19,11 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   webServer: {
-    command: 'npx vite preview --port 4173 --strictPort',
+    // El servidor de verdad (worker/index.ts) en local: sirve la app y la firma a distancia.
+    command: 'rm -rf .wrangler-e2e && npx wrangler dev --port 4173 --assets dist-e2e --persist-to .wrangler-e2e --show-interactive-dev-session=false',
     url: 'http://localhost:4173',
     reuseExistingServer: false,
-    timeout: 60_000,
+    timeout: 120_000,
+    env: { WRANGLER_SEND_METRICS: 'false', CI: '1' },
   },
 });

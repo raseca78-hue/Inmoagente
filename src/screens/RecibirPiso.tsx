@@ -34,7 +34,8 @@ export default function RecibirPiso() {
     try {
       const id = await saveProperty(db, {
         titulo: tituloFicha(ficha), tipo: ficha.tipo, direccion: ficha.direccion, localidad: ficha.localidad,
-        ...(ficha.operacion === 'venta' && ficha.precioCents !== undefined ? { precioCents: ficha.precioCents } : {}),
+        operacion: ficha.operacion,
+        ...(ficha.precioCents !== undefined ? { precioCents: ficha.precioCents } : {}),
         ...(ficha.m2 !== undefined ? { m2: ficha.m2 } : {}), ...(ficha.habitaciones !== undefined ? { habitaciones: ficha.habitaciones } : {}),
         ...(ficha.banos !== undefined ? { banos: ficha.banos } : {}),
         descripcion: ficha.descripcion, propietario: { nombre: ficha.nombre, dni: ficha.dni, telefono: ficha.telefono, email: ficha.email },
@@ -42,7 +43,6 @@ export default function RecibirPiso() {
       });
       const extra = [
         `Lo ha enviado el propietario con el enlace de captación (${ficha.operacion}).`,
-        ficha.operacion === 'alquiler' && ficha.precioCents !== undefined ? `Renta que pide: ${formatCents(ficha.precioCents)}/mes.` : '',
         ficha.horario ? `Prefiere que le llamen: ${ficha.horario}.` : '',
       ].filter(Boolean).join(' ');
       await addActividad(db, { tipo: 'nota', texto: extra, propertyId: id, fecha: ficha.enviadoAt, recordarEl: undefined });

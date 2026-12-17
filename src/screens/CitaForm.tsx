@@ -6,6 +6,7 @@ import { saveCita } from '../db/citas';
 import { RepoError } from '../db/repo';
 import { ErrorBox, TextArea, TextField } from '../components/Fields';
 import { Loading, NotFound, Screen } from '../components/Layout';
+import { programarAvisos } from '../lib/avisos';
 import { DURACIONES, horaDe, solapadas, tituloCita } from '../lib/agenda';
 import { isoToLocalInput, localInputToIso } from '../lib/dates';
 import { TIPOS_CITA, type Buyer, type Cita, type Property, type TipoCita } from '../lib/types';
@@ -76,6 +77,7 @@ function Form({ cita, properties, buyers }: { cita?: Cita; properties: Property[
     setError(null);
     try {
       const nuevo = await saveCita(db, { tipo, titulo, inicio, duracionMin: dur, lugar, notas, propertyId: propertyId || undefined, buyerId: buyerId || undefined }, cita?.id);
+      void programarAvisos(db, true);
       navigate(`/agenda/${nuevo}`, { replace: true });
     } catch (err) {
       setError(err instanceof RepoError ? err.message : 'No se ha podido guardar la cita.');

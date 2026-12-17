@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ErrorBox } from '../components/Fields';
 import { Screen } from '../components/Layout';
+import { EnvioFirma } from '../components/EnvioFirma';
 import { SignStep } from '../components/SignStep';
 import { PdfViewer } from '../components/PdfViewer';
 import { CloudError, downloadPdf } from '../lib/cloud';
@@ -10,7 +11,7 @@ import { downloadBlob } from '../lib/browser';
 import { firmaTextHash } from '../lib/contrato-hash';
 import { makeContratoReturnLink, readContratoSignLink, type ContratoLinkData } from '../lib/contrato-remote';
 import { formatDateTime } from '../lib/dates';
-import { RemoteError, waUrl } from '../lib/remote';
+import { RemoteError } from '../lib/remote';
 import type { Point } from '../lib/signature';
 import type { Contrato, ParteFinal } from '../lib/types';
 
@@ -19,7 +20,7 @@ type State =
   | { step: 'loading' }
   | { step: 'error'; message: string }
   | { step: 'sign'; data: Data }
-  | { step: 'done'; data: Data; text: string; png: string; signedAt: string; dispositivo: string };
+  | { step: 'done'; data: Data; link: string; text: string; png: string; signedAt: string; dispositivo: string };
 
 /**
  * Pantalla que abre cada parte con su enlace: lee el contrato, firma en su móvil y devuelve la firma
@@ -29,7 +30,6 @@ export default function FirmarContrato() {
   const [search] = useSearchParams();
   const d = search.get('d') ?? '';
   const [state, setState] = useState<State>({ step: 'loading' });
-  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -62,7 +62,7 @@ export default function FirmarContrato() {
         const dispositivo = navigator.userAgent;
         const link = await makeContratoReturnLink({ envioId: data.envioId, signedAt, hash: await firmaTextHash(f.huella, data.parte), strokes, dispositivo });
         setState({
-          step: 'done', data, png, signedAt, dispositivo,
+          step: 'done', data, link, png, signedAt, dispositivo,
           text: `He firmado el ${f.titulo.charAt(0).toLowerCase()}${f.titulo.slice(1)} como ${data.parte.rol.toLowerCase().replace(/ \d+$/, '')}. Abre este enlace para guardar mi firma:\n\n${link}`,
         });
         window.scrollTo(0, 0);
@@ -86,14 +86,6 @@ export default function FirmarContrato() {
     );
   }
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(state.text);
-      setCopied(true);
-    } catch {
-      setError('No se ha podido copiar.');
-    }
-  };
   /** Copia para quien firma: el contrato con su firma (las demás, si faltan, como pendientes). */
   const pdf = async () => {
     try {
@@ -116,12 +108,7 @@ export default function FirmarContrato() {
   return (
     <Screen title={f.titulo}>
       <div className="alert ok" role="status">Contrato firmado.</div>
-      <div className="card">
-        <strong>Último paso: envíe su firma a {agente}</strong>
-        <p className="small" style={{ margin: 0 }}>Se abrirá WhatsApp con el mensaje preparado. Solo tiene que pulsar enviar.</p>
-      </div>
-      <a className="btn primary block" href={waUrl(f.agente.telefono, state.text)} target="_blank" rel="noopener noreferrer">Enviar firma por WhatsApp</a>
-      <button type="button" className="btn secondary block" onClick={copy}>{copied ? 'Mensaje copiado' : 'Copiar mensaje'}</button>
+      <EnvioFirma buzon={data.buzon} enlace={state.link} mensaje={state.text} agente={agente} telefono={f.agente.telefono} />
       <button type="button" className="btn secondary block" onClick={pdf}>Descargar mi copia en PDF</button>
       <p className="muted small">Cuando hayan firmado todos, {agente} le enviará el contrato firmado por todas las partes.</p>
       <ErrorBox message={error} />

@@ -80,7 +80,7 @@ test('logo en Ajustes y casilla de contratos aparte', async () => {
   });
   await page.getByTestId('logo-input').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: Buffer.from(logo, 'base64') });
   await expect(page.getByRole('img', { name: 'Mi logo guardado' })).toBeVisible();
-  await expect(page.getByText(/InmoAgente v0\.10\.\d+/)).toBeVisible();
+  await expect(page.getByText(/InmoAgente v\d+\.\d+\.\d+/)).toBeVisible();
   await expect(page.getByRole('checkbox', { name: /alquiler, arras y reserva/ })).not.toBeChecked();
   await shot(page, '70-ajustes-logo');
 });
@@ -222,7 +222,7 @@ test('aviso de copia tras firmar, PDF con logo y copia hecha', async () => {
   await shot(page, '78-aviso-copia');
   const [c] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Guardar copia' }).click()]);
   const json = JSON.parse(readFileSync((await c.path())!, 'utf8'));
-  expect([json.schema, json.citas.length, json.documents.length, json.solicitudes.length]).toEqual([8, 3, 1, 0]);
+  expect([json.schema, json.citas.length, json.documents.length, json.solicitudes.length]).toEqual([9, 3, 1, 0]);
   await expect(page.getByText(/sin copia de seguridad/)).toHaveCount(0);
   await page.goto('/#/ajustes');
   await expect(page.getByText(/Última copia: /)).toBeVisible();

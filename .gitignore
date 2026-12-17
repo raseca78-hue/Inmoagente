@@ -28,3 +28,9 @@ capturas
 test-results
 playwright-report
 dev-dist
+
+# Servidor local de pruebas
+.wrangler
+.wrangler-e2e
+dist-e2e
+*.tsbuildinfo
