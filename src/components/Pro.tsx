@@ -3,10 +3,12 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { db } from '../db/db';
 import { cabe, contarUso } from '../db/limites';
-import { esNativa } from '../lib/nativo';
+import { esAndroid, esIos } from '../lib/nativo';
 import { gestionarPro, LIMITE, mostrarPro, restaurarPro, simularGratis, textoLimite, usePro, type TipoLimite } from '../lib/pro';
 import { ErrorBox } from './Fields';
 import { Loading, Screen } from './Layout';
+
+const textoSinVenta = () => (esAndroid() ? 'InmoAgente Pro llegará pronto a Android. Mientras, está en la app de iPhone.' : 'InmoAgente Pro está en la app de iPhone.');
 
 /** Explica el límite y ofrece Pro (en la web no se vende: solo se explica). */
 export function LimiteAviso({ tipo }: { tipo: TipoLimite }) {
@@ -18,9 +20,9 @@ export function LimiteAviso({ tipo }: { tipo: TipoLimite }) {
       <p>{textoLimite(tipo)} Con InmoAgente Pro no hay límite.</p>
       <p className="muted small">Lo que ya has guardado sigue aquí: puedes verlo, enviarlo y hacer copias de seguridad.</p>
       <ErrorBox message={error} />
-      {esNativa()
+      {esIos()
         ? <button type="button" className="btn primary block" onClick={ver}>Ver InmoAgente Pro</button>
-        : <p className="small">InmoAgente Pro está en la app de iPhone.</p>}
+        : <p className="small">{textoSinVenta()}</p>}
     </section>
   );
 }
@@ -83,8 +85,8 @@ export function AjustesPro() {
         ? <p>Activo: pisos y documentos sin límite.</p>
         : <p>Versión gratis: {LIMITE.piso} pisos y {LIMITE.firma} documentos para firmar. Con Pro no hay límite.</p>}
       {msg && (msg.ok ? <div className="alert ok" role="status">{msg.text}</div> : <ErrorBox message={msg.text} />)}
-      {!esNativa() && !pro && <p className="muted small">InmoAgente Pro está en la app de iPhone.</p>}
-      {esNativa() && (
+      {!esIos() && !pro && <p className="muted small">{textoSinVenta()}</p>}
+      {esIos() && (
         <>
           {pro
             ? <button type="button" className="btn secondary block" onClick={() => hacer(gestionarPro, 'No se ha podido abrir la suscripción.')} disabled={busy}>Gestionar la suscripción</button>

@@ -1,5 +1,11 @@
 # Cambios
 
+## 1.4.0 — 18/12/2026 · App de Android
+- **App de Android** (Android 8 o posterior) con el mismo código: fotos, escáner, dictado, avisos, compartir PDF, copias de seguridad y enlaces `inmoagente://`. Icono y pantalla de inicio propios.
+- En Android todavía no se vende Pro: funciona como la versión gratis hasta que se publique en Google Play con su sistema de pagos.
+- Face ID, el escáner de Apple y las compras siguen siendo solo del iPhone; en Android se usa el escáner de la app.
+- Comprobación automática: GitHub compila el APK, lo abre en un emulador y recorre alta de piso, subir un contrato y Ajustes.
+
 ## 1.3.0 — 18/12/2026 · Preparada para la App Store
 - **InmoAgente Pro** (suscripción de Apple, mensual o anual): pisos y documentos sin límite. Gratis: 2 pisos y 3 documentos para firmar. Lo ya guardado se ve siempre, y subir documentos ya firmados no cuenta.
 - El límite se mira antes de empezar: nadie pierde lo que ya ha rellenado. Un contrato que no cabe queda como borrador.

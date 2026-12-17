@@ -3,6 +3,11 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { Clipboard } from '@capacitor/clipboard';
 
 export const esNativa = (): boolean => Capacitor.isNativePlatform();
+/** App de iPhone: la única que vende Pro y tiene Face ID y el escáner de Apple. */
+export const esIos = (): boolean => Capacitor.getPlatform() === 'ios';
+export const esAndroid = (): boolean => Capacitor.getPlatform() === 'android';
+/** «iPhone» o «móvil», para los textos que nombran el aparato. */
+export const aparato = (): string => (esAndroid() ? 'móvil' : 'iPhone');
 
 /** Dirección pública de InmoAgente: ahí firman los clientes y ahí está el servidor de firma a distancia. */
 export const WEB_URL = 'https://inmoagente.aulavia.workers.dev';
@@ -27,10 +32,10 @@ const CLAVE_BLOQUEO = 'inmoagente-bloqueo';
 
 /** «Face ID», «Touch ID» o «código del iPhone»; null si no se puede usar. */
 export async function tipoBloqueo(): Promise<string | null> {
-  if (!esNativa()) return null;
+  if (!esIos()) return null;
   try {
     const { tipo } = await BloqueoNativo.disponible();
-    return { faceid: 'Face ID', touchid: 'Touch ID', codigo: 'el código del iPhone', ninguno: null }[tipo];
+    return { faceid: 'Face ID', touchid: 'Touch ID', codigo: `el código del ${aparato()}`, ninguno: null }[tipo];
   } catch {
     return null;
   }
@@ -66,13 +71,13 @@ const EscanerNativo = registerPlugin<EscanerPlugin>('Escaner');
 
 /** Abre el escáner de Apple. «no-disponible» en la web (y en el simulador): entonces se usa el de la app. */
 export async function escanearNativo(): Promise<Blob[] | 'no-disponible'> {
-  if (!esNativa()) return 'no-disponible';
+  if (!esIos()) return 'no-disponible';
   const r = await EscanerNativo.escanear();
   if (!r.disponible) return 'no-disponible';
   return r.hojas.map((h) => new Blob([Uint8Array.from(atob(h), (c) => c.charCodeAt(0))], { type: 'image/jpeg' }));
 }
 
-/** Enlace que abre iOS (inmoagente://… o https://…#/recibir…) → ruta de la app, o null si no es nuestro. */
+/** Enlace que abre el móvil (inmoagente://… o https://…#/recibir…) → ruta de la app, o null si no es nuestro. */
 export function rutaDeEnlace(url: string): string | null {
   const m = /#(\/(?:recibir|recibir-piso)\?d=[A-Za-z0-9_-]+)$/.exec(url);
   if (!m) return null;

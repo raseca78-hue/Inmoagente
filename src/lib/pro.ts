@@ -1,11 +1,11 @@
 /**
  * InmoAgente Pro: si hay suscripción y cuánto se puede hacer gratis.
- * En el iPhone lo dice Apple (ios/App/App/Tienda.swift). En la web publicada no se vende nada: se usa la versión gratis.
+ * En el iPhone lo dice Apple (ios/App/App/Tienda.swift). En la web y en Android todavía no se vende: se usa la versión gratis.
  * Quien firma desde un enlace no pasa por aquí: firmar siempre es gratis.
  */
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { useSyncExternalStore } from 'react';
-import { esNativa } from './nativo';
+import { esIos } from './nativo';
 
 export const LIMITE = { piso: 2, firma: 3 } as const;
 export type TipoLimite = keyof typeof LIMITE;
@@ -45,7 +45,7 @@ function estadoWeb(): EstadoPro {
   return { pro: pruebas && !simular, pruebas: false, simulandoGratis: simular, comprobado: true };
 }
 
-let estado: EstadoPro = esNativa() ? { pro: false, pruebas: false, simulandoGratis: false, comprobado: false } : estadoWeb();
+let estado: EstadoPro = esIos() ? { pro: false, pruebas: false, simulandoGratis: false, comprobado: false } : estadoWeb();
 const oyentes = new Set<() => void>();
 function poner(e: Partial<EstadoPro>): void {
   estado = { ...estado, ...e };
@@ -53,7 +53,7 @@ function poner(e: Partial<EstadoPro>): void {
 }
 
 export async function comprobarPro(): Promise<EstadoPro> {
-  if (esNativa()) {
+  if (esIos()) {
     try {
       poner({ ...(await Tienda.estado()), comprobado: true });
     } catch {
@@ -63,7 +63,7 @@ export async function comprobarPro(): Promise<EstadoPro> {
   return estado;
 }
 
-if (esNativa()) {
+if (esIos()) {
   void Tienda.addListener('cambio', ({ pro }) => poner({ pro, comprobado: true }));
   void comprobarPro();
   // Una suscripción puede caducar con la app en segundo plano.

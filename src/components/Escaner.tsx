@@ -42,7 +42,7 @@ export function Escaner({ titulo, disabled, onPdf, mensajeError, textoGuardar }:
       if (r === 'no-disponible') camara.current?.click();
       else if (r.length) anadir(r);
     } catch {
-      setMsg('No se ha podido abrir la cámara. Comprueba en Ajustes del iPhone que InmoAgente puede usarla.');
+      setMsg('No se ha podido abrir la cámara. Comprueba en los ajustes del móvil que InmoAgente puede usarla.');
     }
   };
   const guardar = async () => {

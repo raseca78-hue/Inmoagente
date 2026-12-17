@@ -2,7 +2,7 @@
 
 App para el agente inmobiliario independiente: pisos con fotos, compradores, **nota de encargo** y **hoja de visita** firmadas con el dedo en el móvil, y PDF de cada documento listo para enviar por WhatsApp o correo.
 
-Versión 1.3. Primer usuario: RSC Inmobiliaria.
+Versión 1.4. Primer usuario: RSC Inmobiliaria.
 
 ## Qué hace
 - **Pisos**: alta con datos, propietario y fotos (se reducen a 1600 px para no llenar el móvil).
@@ -45,7 +45,9 @@ npm run check      # linter + 162 pruebas unitarias + 22 recorridos E2E en móvi
 Las capturas de pantalla de las pruebas quedan en `capturas/`.
 
 ## App de iPhone
-Hace falta Node 24 o posterior y Xcode. Funciona en iOS 17 o posterior.
+Hace falta Node 24 o posterior, Xcode para iPhone y el SDK de Android (o Android Studio) para Android. Funciona en iOS 17 o posterior y en Android 8 o posterior.
+
+Android: `npm run android` y después `cd android && ./gradlew assembleDebug` (APK de pruebas en `android/app/build/outputs/apk/debug/`).
 
 Instalada desde Xcode, Pro está abierto. Para ver la app como un usuario gratis y probar la compra sin pagar: Ajustes › InmoAgente Pro › «Probar como usuario gratis». Los precios de prueba están en `ios/App/InmoAgente.storekit`.
 ```bash

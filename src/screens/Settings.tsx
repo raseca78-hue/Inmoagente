@@ -65,7 +65,7 @@ function SettingsInner({ initial, msg, setMsg }: { initial: Form; msg: Msg | nul
   const doExport = async () => {
     setBusy(true);
     try {
-      if (await hacerCopia()) setMsg({ kind: 'ok', text: 'Copia de seguridad creada. Comprueba que está guardada en un sitio seguro (iCloud, Drive…).' });
+      if (await hacerCopia()) setMsg({ kind: 'ok', text: 'Copia de seguridad creada. Comprueba que está guardada en un sitio seguro (iCloud, Google Drive…).' });
     } catch {
       setMsg({ kind: 'error', text: 'No se ha podido crear la copia de seguridad.' });
     } finally {
@@ -153,7 +153,7 @@ function SettingsInner({ initial, msg, setMsg }: { initial: Form; msg: Msg | nul
       <section className="card" aria-label="Copia de seguridad">
         <h2>Copia de seguridad</h2>
         <p className="muted small">Los datos solo están en este móvil. {ultima ? `Última copia: ${formatDateTime(ultima)}.` : 'Aún no has hecho ninguna copia.'}</p>
-        <p className="muted small">El archivo lleva datos personales y contratos de tus clientes: guárdalo en tu iCloud o Drive y no lo compartas.</p>
+        <p className="muted small">El archivo lleva datos personales y contratos de tus clientes: guárdalo en tu iCloud o Google Drive y no lo compartas.</p>
         <button type="button" className="btn secondary block" onClick={doExport} disabled={busy}>Guardar copia de seguridad</button>
         <button type="button" className="btn secondary block" onClick={() => fileRef.current?.click()} disabled={busy}>Restaurar una copia…</button>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden data-testid="import-input" onChange={(e) => doImport(e.target.files?.[0])} />

@@ -20,7 +20,7 @@ export interface Reconocedor {
 type Ctor = new () => Reconocedor;
 
 /** El reconocimiento de iOS con la misma forma que el del navegador. */
-class ReconocedorIos implements Reconocedor {
+class ReconocedorNativo implements Reconocedor {
   lang = 'es-ES';
   interimResults = true;
   continuous = false;
@@ -79,7 +79,7 @@ class ReconocedorIos implements Reconocedor {
 }
 
 export function crearReconocedor(): Reconocedor | null {
-  if (esNativa()) return new ReconocedorIos();
+  if (esNativa()) return new ReconocedorNativo();
   const w = globalThis as unknown as { SpeechRecognition?: Ctor; webkitSpeechRecognition?: Ctor };
   const C = w.SpeechRecognition ?? w.webkitSpeechRecognition;
   return C ? new C() : null;
