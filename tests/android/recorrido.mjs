@@ -1,7 +1,7 @@
 // Recorrido de la app de Android en el emulador (GitHub Actions). Se conecta a la vista web de la app
-// por el depurador (solo existe en la compilación de pruebas) y saca capturas de la pantalla real.
+// con la API de Android de Playwright (la vista web solo se puede depurar en la compilación de pruebas) y saca capturas de la pantalla real.
 // Uso: node tests/android/recorrido.mjs <carpeta de capturas>
-import { chromium } from '@playwright/test';
+import { _android } from '@playwright/test';
 import { expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -13,16 +13,11 @@ const adb = (...a) => execFileSync('adb', a, { encoding: 'buffer', maxBuffer: 64
 const pantalla = (n) => writeFileSync(`${dir}/${n}.png`, adb('exec-out', 'screencap', '-p'));
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
-let socket = '';
-for (let i = 0; i < 60 && !socket; i++) {
-  const m = /@(webview_devtools_remote_\d+)/.exec(adb('shell', 'cat', '/proc/net/unix').toString());
-  socket = m?.[1] ?? '';
-  if (!socket) await espera(1000);
-}
-if (!socket) throw new Error('La vista web de la app no ha arrancado');
-adb('forward', 'tcp:9333', `localabstract:${socket}`);
-const navegador = await chromium.connectOverCDP('http://127.0.0.1:9333');
-const page = navegador.contexts()[0].pages()[0];
+// API de Android de Playwright: habla con el emulador por adb y abre la vista web de la app.
+const [movil] = await _android.devices();
+if (!movil) throw new Error('No hay ningún emulador conectado');
+const vista = await movil.webView({ pkg: 'com.rafaelsegarra.inmoagente' }, { timeout: 60000 });
+const page = await vista.page();
 const errores = [];
 page.on('console', (m) => ['error', 'warning'].includes(m.type()) && errores.push(m.text()));
 page.on('pageerror', (e) => errores.push(e.message));
@@ -83,5 +78,5 @@ pantalla('07-enlace');
 const malos = errores.filter((e) => !/Download the React DevTools/.test(e));
 if (malos.length) throw new Error('Errores en la consola:\n' + malos.join('\n'));
 console.log('Recorrido de Android correcto');
-await navegador.close();
+await movil.close();
 process.exit(0);
