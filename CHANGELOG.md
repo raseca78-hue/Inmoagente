@@ -2,6 +2,7 @@
 
 ## 1.4.0 — 19/12/2026 · App de Android e importar de portales
 - **Importar de Idealista o Fotocasa** (Pisos): se pega el anuncio copiado del portal, o se abre un archivo con varios pisos, y la app saca tipo, operación, precio, metros, habitaciones, baños, dirección, descripción, referencia y enlace. Avisa de los pisos que ya tienes y respeta el límite de la versión gratis.
+- **Fotos de tus anuncios**: si el paquete trae las fotos de tus anuncios, la app las descarga y las guarda en cada piso. A un piso que ya tenías sin fotos se le pueden añadir solo las fotos.
 - Marca **«Para captar»** para los pisos de particulares que todavía no son de tu cartera. Sale en la lista y en la ficha, y se quita al editar el piso.
 - La ficha del piso guarda el enlace del anuncio («Ver el anuncio en Idealista») y la referencia en el portal.
 - **App de Android** (Android 8 o posterior) con el mismo código: fotos, escáner, dictado, avisos, compartir PDF, copias de seguridad y enlaces `inmoagente://`. Icono y pantalla de inicio propios.

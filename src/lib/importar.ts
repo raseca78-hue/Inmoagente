@@ -18,7 +18,13 @@ export interface PisoImportado {
   refAgencia?: string;
   /** Piso de un particular que se quiere captar (no es de la cartera todavía). */
   paraCaptar?: boolean;
+  /** Fotos del anuncio (solo direcciones de las fotos de Idealista o Fotocasa). */
+  fotos?: string[];
 }
+
+export const MAX_FOTOS_PISO = 40;
+const HOST_FOTOS = /^https:\/\/(?:img\d*\.idealista\.com|static\d*\.fotocasa\.es|images\.fotocasa\.es)\/[^\s"'<>]+$/i;
+export const esFotoDePortal = (u: unknown): u is string => typeof u === 'string' && u.length <= 400 && HOST_FOTOS.test(u);
 
 export const PAQUETE = 'INMOAGENTE-PISOS:1:';
 const MAX_PAQUETE = 200;
@@ -154,6 +160,7 @@ export function validarPiso(raw: unknown): PisoImportado | null {
   const banos = opt(r.banos, 99);
   const anuncio = txt(r.anuncio, 500);
   const ref = txt(r.refAgencia, 40);
+  const fotos = Array.isArray(r.fotos) ? [...new Set(r.fotos.filter(esFotoDePortal))].slice(0, MAX_FOTOS_PISO) : [];
   return {
     titulo: titulo || direccion,
     tipo: TIPOS.includes(r.tipo as PropertyType) ? (r.tipo as PropertyType) : 'Otro',
@@ -168,6 +175,7 @@ export function validarPiso(raw: unknown): PisoImportado | null {
     ...(/^https:\/\//.test(anuncio) ? { anuncio } : {}),
     ...(ref ? { refAgencia: ref } : {}),
     ...(r.paraCaptar === true ? { paraCaptar: true } : {}),
+    ...(fotos.length ? { fotos } : {}),
   };
 }
 

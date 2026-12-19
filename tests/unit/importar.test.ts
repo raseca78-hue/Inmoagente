@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { claveDuplicado, crearPaquete, ImportarError, leerImportacion, parseAnuncio, PAQUETE, validarPiso } from '../../src/lib/importar';
+import { claveDuplicado, crearPaquete, ImportarError, leerImportacion, parseAnuncio, PAQUETE, validarPiso, MAX_FOTOS_PISO } from '../../src/lib/importar';
 
 const IDEALISTA = `Piso en venta en Calle Labradores, 24
 Facinas  Ver mapa
@@ -72,6 +72,17 @@ describe('paquetes de varios pisos', () => {
     expect(validarPiso({ titulo: 'X', tipo: 'Castillo', precioCents: -5, anuncio: 'javascript:alert(1)', paraCaptar: 'sí' })).toEqual({
       titulo: 'X', tipo: 'Otro', operacion: 'venta', direccion: '', localidad: '', descripcion: '',
     });
+  });
+});
+
+describe('fotos del anuncio', () => {
+  it('solo acepta fotos de Idealista o Fotocasa, sin repetidas y con tope', () => {
+    const buena = 'https://img4.idealista.com/blur/WEB_DETAIL-L-L/0/id.pro.es.image.master/35/80/ec/1496797168.jpg';
+    const p = validarPiso({ titulo: 'X', fotos: [buena, buena, 'http://img4.idealista.com/a.jpg', 'https://evil.com/a.jpg', 'https://img4.idealista.com.evil.com/a.jpg', 5, 'https://static.fotocasa.es/images/ads/1.jpg'] });
+    expect(p?.fotos).toEqual([buena, 'https://static.fotocasa.es/images/ads/1.jpg']);
+    const muchas = Array.from({ length: 60 }, (_, i) => `https://img4.idealista.com/f/${i}.jpg`);
+    expect(validarPiso({ titulo: 'X', fotos: muchas })?.fotos).toHaveLength(MAX_FOTOS_PISO);
+    expect(validarPiso({ titulo: 'X', fotos: 'no' })).not.toHaveProperty('fotos');
   });
 });
 

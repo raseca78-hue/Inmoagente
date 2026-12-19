@@ -82,3 +82,50 @@ test('con la versión gratis importa hasta el límite y avisa del resto', async 
   await page.goto('/#/pisos');
   await expect(page.getByRole('link', { name: /Piso [12]/ })).toHaveCount(2);
 });
+
+// JPEG de 1×1 píxel (válido).
+const JPEG = Buffer.from('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=', 'base64');
+
+test('las fotos de los anuncios se descargan y se guardan, también en pisos que ya estaban', async ({ page }) => {
+  const errores: string[] = [];
+  page.on('pageerror', (e) => errores.push(e.message));
+  let pedidas = 0;
+  await page.route('https://img4.idealista.com/**', (r) => {
+    pedidas++;
+    return r.request().url().includes('/rota/') ? r.fulfill({ status: 404, body: '' }) : r.fulfill({ status: 200, contentType: 'image/jpeg', body: Buffer.concat([JPEG, Buffer.alloc(400)]), headers: { 'access-control-allow-origin': '*' } });
+  });
+  const foto = (n: number) => `https://img4.idealista.com/blur/WEB_DETAIL-L-L/0/id.pro.es.image.master/aa/bb/cc/${n}.jpg`;
+  // Primero, un piso sin fotos (como los que se importaron antes de la 1.4.1).
+  const viejo = { titulo: 'Piso en venta en Calle Mar, 1', tipo: 'Piso' as const, operacion: 'venta' as const, direccion: 'Calle Mar, 1', localidad: 'Tarifa', descripcion: '', anuncio: 'https://www.idealista.com/inmueble/900000010/' };
+  await page.goto('/#/pisos/importar');
+  await page.getByLabel('Texto del anuncio').fill(crearPaquete([viejo]));
+  await page.getByRole('button', { name: 'Leer' }).click();
+  await page.getByRole('button', { name: 'Dar de alta el piso' }).click();
+  await expect(page.getByRole('heading', { name: 'Fotos (0)' })).toBeVisible();
+
+  // Ahora el paquete con fotos: el viejo trae 3 y uno nuevo trae 2 (una rota).
+  const nuevo = { titulo: 'Casa en venta en Calle Luz, 2', tipo: 'Casa' as const, operacion: 'venta' as const, direccion: 'Calle Luz, 2', localidad: 'Facinas', descripcion: '', anuncio: 'https://www.idealista.com/inmueble/900000011/', fotos: [foto(4), 'https://img4.idealista.com/rota/5.jpg'] };
+  await page.goto('/#/pisos/importar');
+  await page.getByLabel('Texto del anuncio').fill(crearPaquete([{ ...viejo, fotos: [foto(1), foto(2), foto(3)] }, nuevo]));
+  await page.getByRole('button', { name: 'Leer' }).click();
+  await expect(page.getByTestId('importar-fila').first()).toContainText('3 fotos');
+  const soloFotos = page.getByLabel('Añadir sus 3 fotos al piso que ya tienes');
+  await expect(soloFotos).toBeChecked();
+  await page.screenshot({ path: `${SHOTS}/97-importar-fotos.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Dar de alta el piso' }).click();
+  await expect(page.getByText('Piso dado de alta. 4 fotos guardadas. 1 foto no se ha podido descargar: añádelas desde el móvil.')).toBeVisible();
+  expect(pedidas).toBe(5);
+  await page.getByRole('link', { name: /Calle Mar, 1/ }).first().click();
+  await expect(page.getByRole('heading', { name: 'Fotos (3)' })).toBeVisible();
+  await page.goto('/#/pisos');
+  await page.getByRole('link', { name: /Calle Luz, 2/ }).first().click();
+  await expect(page.getByRole('heading', { name: 'Fotos (1)' })).toBeVisible();
+
+  // Volver a importar: ya tienen fotos, así que no se ofrece repetirlas.
+  await page.goto('/#/pisos/importar');
+  await page.getByLabel('Texto del anuncio').fill(crearPaquete([{ ...viejo, fotos: [foto(1)] }]));
+  await page.getByRole('button', { name: 'Leer' }).click();
+  await expect(page.getByLabel(/Añadir sus/)).not.toBeChecked();
+  await expect(page.getByRole('button', { name: 'Elige algún piso' })).toBeDisabled();
+  expect(errores).toEqual([]);
+});
