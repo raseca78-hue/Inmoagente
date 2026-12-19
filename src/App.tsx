@@ -27,6 +27,7 @@ import ContratoFirmar from './screens/ContratoFirmar';
 import FirmarContrato from './screens/FirmarContrato';
 import Captar from './screens/Captar';
 import RecibirPiso from './screens/RecibirPiso';
+import ImportarPisos from './screens/ImportarPisos';
 import Agenda from './screens/Agenda';
 import CitaForm from './screens/CitaForm';
 import CitaDetail from './screens/CitaDetail';
@@ -52,6 +53,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/pisos" element={<Properties />} />
+          <Route path="/pisos/importar" element={<ImportarPisos />} />
           <Route path="/pisos/nuevo" element={<ConHueco tipo="piso" titulo="Captar piso" back="/pisos"><PropertyForm /></ConHueco>} />
           <Route path="/pisos/:id" element={<PropertyDetail />} />
           <Route path="/pisos/:id/editar" element={<PropertyForm />} />

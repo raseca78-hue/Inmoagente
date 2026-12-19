@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { db } from '../db/db';
 import { Loading, Screen } from '../components/Layout';
 import { BlobImage } from '../components/PhotoThumb';
@@ -9,6 +9,7 @@ import { precioPiso } from '../lib/money';
 import { EnlaceCaptacion } from '../components/EnlaceCaptacion';
 
 export default function Properties() {
+  const aviso = (useLocation().state as { aviso?: string } | null)?.aviso;
   const rows = useLiveQuery(async () => {
     const conEncargo = new Set((await encargosFirmados(db)).map((e) => e.propertyId));
     const props = await db.properties.orderBy('updatedAt').reverse().toArray();
@@ -26,7 +27,9 @@ export default function Properties() {
       title="Pisos"
       action={<Link to="/pisos/nuevo" className="icon-btn" aria-label="Captar piso nuevo"><IconPlus /></Link>}
     >
+      {aviso && <div className="alert ok" role="status">{aviso}</div>}
       <EnlaceCaptacion />
+      <Link to="/pisos/importar" className="btn secondary block">Importar de Idealista o Fotocasa</Link>
       {!rows && <Loading />}
       {rows && rows.length === 0 && (
         <div className="empty">
@@ -41,7 +44,7 @@ export default function Properties() {
               {cover && <BlobImage blob={cover.blob} alt="" className="cover" />}
               <div className="row">
                 <strong>{p.titulo}</strong>
-                <span className={encargo ? 'badge ok' : 'badge warn'}>{encargo ? 'Encargo firmado' : 'Sin encargo'}</span>
+                {p.paraCaptar && !encargo ? <span className="badge">Para captar</span> : <span className={encargo ? 'badge ok' : 'badge warn'}>{encargo ? 'Encargo firmado' : 'Sin encargo'}</span>}
               </div>
               <span className="muted small">
                 {[p.localidad, p.precioCents !== undefined && precioPiso(p), p.habitaciones !== undefined && `${p.habitaciones} hab`, p.m2 !== undefined && `${p.m2.toString().replace('.', ',')} m²`]

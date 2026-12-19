@@ -15,12 +15,14 @@ interface FormState {
   titulo: string; tipo: PropertyType; direccion: string; localidad: string; precio: string; m2: string;
   habitaciones: string; banos: string; descripcion: string;
   ownerNombre: string; ownerDni: string; ownerTelefono: string; ownerEmail: string;
+  anuncio: string; refAgencia: string; paraCaptar: boolean;
 }
 
 const EMPTY: FormState = {
   operacion: 'venta', refCatastral: '', fianza: '', amueblado: false, disponibleDesde: '',
   titulo: '', tipo: 'Piso', direccion: '', localidad: '', precio: '', m2: '', habitaciones: '', banos: '', descripcion: '',
   ownerNombre: '', ownerDni: '', ownerTelefono: '', ownerEmail: '',
+  anuncio: '', refAgencia: '', paraCaptar: false,
 };
 
 function fromProperty(p: Property): FormState {
@@ -31,6 +33,7 @@ function fromProperty(p: Property): FormState {
     m2: p.m2?.toString().replace('.', ',') ?? '', habitaciones: p.habitaciones?.toString() ?? '', banos: p.banos?.toString() ?? '',
     descripcion: p.descripcion, ownerNombre: p.propietario.nombre, ownerDni: p.propietario.dni,
     ownerTelefono: p.propietario.telefono, ownerEmail: p.propietario.email,
+    anuncio: p.anuncio ?? '', refAgencia: p.refAgencia ?? '', paraCaptar: p.paraCaptar ?? false,
   };
 }
 
@@ -72,6 +75,7 @@ function PropertyFormInner({ id, initial }: { id?: string; initial: FormState })
       ownerDni: checkNif(f.ownerDni),
       ownerTelefono: checkPhone(f.ownerTelefono),
       ownerEmail: checkEmail(f.ownerEmail),
+      anuncio: !f.anuncio.trim() || /^https:\/\/\S+$/.test(f.anuncio.trim()) ? undefined : 'Pega el enlace completo del anuncio (empieza por https://).',
     });
     setErrors(errs);
     if (Object.keys(errs).length > 0 || !precio.ok || !fianza.ok || !m2.ok || !hab.ok || !banos.ok) {
@@ -90,6 +94,7 @@ function PropertyFormInner({ id, initial }: { id?: string; initial: FormState })
           titulo: f.titulo.trim(), tipo: f.tipo, direccion: f.direccion.trim(), localidad: f.localidad.trim(),
           precioCents: precio.cents, m2: m2.value, habitaciones: hab.value, banos: banos.value, descripcion: f.descripcion.trim(),
           propietario: { nombre: f.ownerNombre.trim(), dni: f.ownerDni.trim().toUpperCase(), telefono: f.ownerTelefono.trim(), email: f.ownerEmail.trim() },
+          anuncio: f.anuncio.trim() || undefined, refAgencia: f.refAgencia.trim() || undefined, paraCaptar: f.paraCaptar || undefined,
         },
         id,
       );
@@ -133,6 +138,9 @@ function PropertyFormInner({ id, initial }: { id?: string; initial: FormState })
             <TextField label="Baños" value={f.banos} onChange={set('banos')} error={errors.banos} inputMode="numeric" />
           </div>
           <TextArea label="Descripción" value={f.descripcion} onChange={set('descripcion')} dictado />
+          <TextField label="Enlace del anuncio en el portal" value={f.anuncio} onChange={set('anuncio')} error={errors.anuncio} inputMode="url" autoComplete="off" placeholder="https://www.idealista.com/inmueble/…" />
+          <TextField label="Ref. en el portal" value={f.refAgencia} onChange={set('refAgencia')} autoComplete="off" />
+          <label className="check"><input type="checkbox" checked={f.paraCaptar} onChange={(e) => set('paraCaptar')(e.target.checked)} /> Piso de un particular para captar</label>
         </div>
         <div className="card">
           <h2>Propietario</h2>

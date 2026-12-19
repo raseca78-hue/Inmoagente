@@ -19,6 +19,12 @@ import { formatShort } from '../lib/dates';
 import { catastroUrl, REGISTRO_URL } from '../lib/enlaces';
 import { formatCents, precioPiso } from '../lib/money';
 
+/** Nombre del portal de un enlace de anuncio. */
+function portalDe(url: string): string {
+  const h = /https?:\/\/(?:www\.|m\.)?([^/.]+)/.exec(url)?.[1] ?? '';
+  return h ? h.charAt(0).toUpperCase() + h.slice(1) : 'el portal';
+}
+
 export default function PropertyDetail() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
@@ -76,6 +82,7 @@ export default function PropertyDetail() {
     ['Superficie', p.m2 !== undefined ? `${p.m2.toString().replace('.', ',')} m²` : undefined],
     ['Habitaciones', p.habitaciones?.toString()],
     ['Baños', p.banos?.toString()],
+    ['Ref. en el portal', p.refAgencia],
   ];
 
   return (
@@ -115,13 +122,14 @@ export default function PropertyDetail() {
       </section>
 
       <section className="card" aria-label="Datos del piso">
-        <h2>Datos</h2>
+        <div className="row"><h2>Datos</h2>{p.paraCaptar && <span className="badge">Para captar</span>}</div>
         <dl className="kv">
           {details.filter(([, v]) => v).map(([k, v]) => (
             <div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd>{v}</dd></div>
           ))}
         </dl>
         {p.descripcion && <p className="small" style={{ whiteSpace: 'pre-line' }}>{p.descripcion}</p>}
+        {p.anuncio && <a className="btn secondary block" href={p.anuncio} target="_blank" rel="noopener noreferrer">Ver el anuncio en {portalDe(p.anuncio)}</a>}
       </section>
 
       <section className="card" aria-label="Consultas oficiales">

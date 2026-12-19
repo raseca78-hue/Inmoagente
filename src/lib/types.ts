@@ -93,6 +93,12 @@ export interface Property {
   propietario: Owner;
   /** Piso que mandó el propio propietario con el enlace de captación (para no darlo de alta dos veces). */
   captacionId?: string;
+  /** Enlace del anuncio en un portal (Idealista, Fotocasa…). */
+  anuncio?: string;
+  /** Referencia de la agencia en el portal. */
+  refAgencia?: string;
+  /** Piso de un particular que se quiere captar: todavía no es de la cartera. */
+  paraCaptar?: boolean;
   createdAt: string;
   updatedAt: string;
 }
