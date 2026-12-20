@@ -1,5 +1,15 @@
 # Cambios
 
+## 1.5.0 — 21/12/2026 · Modo equipo
+- **Agencia compartida** (Ajustes › Equipo): el director crea la agencia e invita a su equipo con un enlace de un solo uso que caduca a los 7 días. Todos ven y cambian los mismos pisos, fotos, clientes, agenda, seguimientos, valoraciones, contratos y documentos. Hasta 25 personas.
+- **Cifrado de extremo a extremo**: los datos, las fotos, los PDF y hasta los nombres de la agencia y de las personas se cifran en el móvil con una clave que solo tienen los móviles de la agencia. El servidor no puede leer nada.
+- Sincroniza sola al abrir la app, unos segundos después de cada cambio y cada minuto; funciona sin conexión y envía lo pendiente al volver la cobertura. Si dos personas cambian lo mismo a la vez, se queda el último cambio.
+- Papeles: director (invita, quita, cambia papeles y puede borrar la agencia) y agente. La agencia siempre tiene al menos un director.
+- Al entrar se eligen juntar los datos del móvil con los de la agencia o empezar con los de la agencia. Al salir (o si te quitan) se elige conservar o borrar del móvil los datos de la agencia.
+- En una agencia no hay límites de la versión gratis; para crearla hace falta InmoAgente Pro.
+- Los datos de agente, la firma y el logo siguen siendo de cada móvil. Borrar todo saca antes al móvil de la agencia, y restaurar una copia no se permite dentro de una agencia, para no cambiar los datos del equipo.
+- Política de privacidad actualizada.
+
 ## 1.4.0 — 19/12/2026 · App de Android e importar de portales
 - **Importar de Idealista o Fotocasa** (Pisos): se pega el anuncio copiado del portal, o se abre un archivo con varios pisos, y la app saca tipo, operación, precio, metros, habitaciones, baños, dirección, descripción, referencia y enlace. Avisa de los pisos que ya tienes y respeta el límite de la versión gratis.
 - **Fotos de tus anuncios**: si el paquete trae las fotos de tus anuncios, la app las descarga y las guarda en cada piso. A un piso que ya tenías sin fotos se le pueden añadir solo las fotos.

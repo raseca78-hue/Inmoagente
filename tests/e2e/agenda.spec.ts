@@ -225,7 +225,7 @@ test('aviso de copia tras firmar, PDF con logo y copia hecha', async () => {
   await shot(page, '78-aviso-copia');
   const [c] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Guardar copia' }).click()]);
   const json = JSON.parse(readFileSync((await c.path())!, 'utf8'));
-  expect([json.schema, json.citas.length, json.documents.length, json.solicitudes.length]).toEqual([10, 3, 1, 0]);
+  expect([json.schema, json.citas.length, json.documents.length, json.solicitudes.length]).toEqual([11, 3, 1, 0]);
   await expect(page.getByText(/sin copia de seguridad/)).toHaveCount(0);
   await page.goto('/#/ajustes');
   await expect(page.getByText(/Última copia: /)).toBeVisible();

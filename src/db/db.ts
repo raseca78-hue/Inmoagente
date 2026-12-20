@@ -1,5 +1,7 @@
-import Dexie, { type EntityTable } from 'dexie';
+import { vigilarCambios } from './equipo';
+import Dexie, { type EntityTable, type Table } from 'dexie';
 import { citaDeEvento } from '../lib/agenda';
+import type { ConexionEquipo, Sincro } from '../lib/equipo-tipos';
 import type { Actividad, AgendaEvent, AgentSettings, Archivo, Attachment, Buyer, Cita, Contrato, DocSubido, MetaCopia, Photo, Property, RemoteRequest, SignedDocument, Valoracion } from '../lib/types';
 
 export class InmoDB extends Dexie {
@@ -17,6 +19,8 @@ export class InmoDB extends Dexie {
   citas!: EntityTable<Cita, 'id'>;
   meta!: EntityTable<MetaCopia, 'id'>;
   subidos!: EntityTable<DocSubido, 'id'>;
+  equipo!: EntityTable<ConexionEquipo, 'id'>;
+  sincro!: Table<Sincro, [string, string]>;
 
   constructor(name = 'inmoagente') {
     super(name);
@@ -70,9 +74,15 @@ export class InmoDB extends Dexie {
     this.version(10).stores({
       subidos: 'id, clase, propertyId, buyerId, firmadoEl, sha256',
     });
+    // v11: modo equipo (agencia compartida): la conexión de este móvil y lo último sincronizado. No cambia los datos existentes.
+    this.version(11).stores({
+      equipo: 'id',
+      sincro: '[t+k], t',
+    });
   }
 }
 
 export const db = new InmoDB();
+vigilarCambios(db);
 
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;

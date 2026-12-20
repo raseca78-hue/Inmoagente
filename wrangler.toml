@@ -7,7 +7,7 @@ workers_dev = true
 [assets]
 directory = "./dist"
 binding = "ASSETS"
-run_worker_first = ["/pdf", "/pdf/*", "/buzon/*", "/estado", "/.well-known/*"]
+run_worker_first = ["/pdf", "/pdf/*", "/buzon/*", "/equipo", "/equipo/*", "/estado", "/.well-known/*"]
 
 # Wrangler crea el espacio la primera vez que se publica.
 [[kv_namespaces]]
@@ -18,9 +18,18 @@ binding = "DATOS"
 name = "BUZON"
 class_name = "Buzon"
 
+[[durable_objects.bindings]]
+name = "AGENCIA"
+class_name = "Agencia"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Buzon"]
+
+# Modo equipo: un objeto por agencia.
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Agencia"]
 
 [vars]
 APP_ID = "W46JV33XK8.com.rafaelsegarra.inmoagente"

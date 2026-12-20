@@ -22,8 +22,13 @@ export class LimiteError extends RepoError {
   }
 }
 
+/** En una agencia (modo equipo) no hay límites: la suscripción es de la agencia. */
+export async function enAgencia(db: InmoDB): Promise<boolean> {
+  return (await db.equipo.get('conexion'))?.estado === 'activa';
+}
+
 export async function cabe(db: InmoDB, tipo: TipoLimite): Promise<boolean> {
-  return (await comprobarPro()).pro || (await contarUso(db))[tipo] < LIMITE[tipo];
+  return (await comprobarPro()).pro || (await enAgencia(db)) || (await contarUso(db))[tipo] < LIMITE[tipo];
 }
 
 /** Lanza LimiteError si no cabe uno más. */

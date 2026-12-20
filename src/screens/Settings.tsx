@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { db } from '../db/db';
 import { eraseAll, getSettings, saveSettings } from '../db/repo';
 import { BackupError, importAll, parseBackup } from '../db/backup';
@@ -8,6 +9,7 @@ import { Loading, Screen } from '../components/Layout';
 import { AjustesPro } from '../components/Pro';
 import { SignaturePad, type SignaturePadHandle } from '../components/SignaturePad';
 import { hacerCopia } from '../db/copia-archivo';
+import { salir } from '../db/equipo';
 import { logoToPng } from '../lib/browser';
 import { formatDateTime } from '../lib/dates';
 import { DIAS_FIRMA, diasFirma } from '../lib/envios';
@@ -75,6 +77,10 @@ function SettingsInner({ initial, msg, setMsg }: { initial: Form; msg: Msg | nul
 
   const doImport = async (file: File | undefined) => {
     if (!file) return;
+    if ((await db.equipo.get('conexion'))?.estado === 'activa') {
+      setMsg({ kind: 'error', text: 'Estás en una agencia: restaurar una copia cambiaría los datos de todo el equipo. Sal antes de la agencia en Ajustes › Equipo.' });
+      return;
+    }
     setBusy(true);
     try {
       const backup = parseBackup(await file.text());
@@ -97,6 +103,17 @@ function SettingsInner({ initial, msg, setMsg }: { initial: Form; msg: Msg | nul
   const doErase = async () => {
     if (!window.confirm('¿Borrar TODOS los datos de la app (pisos, compradores, documentos firmados y fotos)?')) return;
     if (!window.confirm('Última confirmación: esto no se puede deshacer. Haz antes una copia de seguridad si la necesitas.')) return;
+    const c = await db.equipo.get('conexion');
+    if (c) {
+      // Solo se borra este móvil: el equipo conserva los datos de la agencia.
+      if (!window.confirm(`También saldrás de ${c.nombreAgencia}. Los datos de la agencia no se borran para los demás.`)) return;
+      try {
+        await salir(db, true);
+      } catch {
+        setMsg({ kind: 'error', text: 'No se ha podido salir de la agencia. Comprueba la conexión e inténtalo otra vez.' });
+        return;
+      }
+    }
     await eraseAll(db);
     setMsg({ kind: 'ok', text: 'Todos los datos se han borrado.' });
   };
@@ -147,6 +164,8 @@ function SettingsInner({ initial, msg, setMsg }: { initial: Form; msg: Msg | nul
       }} />
 
       <AjustesPro />
+
+      <EquipoAjuste />
 
       <BloqueoAjuste />
 
@@ -263,6 +282,20 @@ function AgentSignature({ saved, onSave }: { saved?: string; onSave: (png: strin
           </button>
         </>
       )}
+    </section>
+  );
+}
+
+/** Acceso al modo equipo. */
+function EquipoAjuste() {
+  const c = useLiveQuery(async () => (await db.equipo.get('conexion')) ?? null);
+  return (
+    <section className="card" aria-label="Equipo">
+      <h2>Equipo</h2>
+      <p className="muted small">
+        {c?.estado === 'activa' ? `Compartes los datos con ${c.nombreAgencia}.` : 'Comparte pisos, clientes, agenda y documentos con tu agencia, cifrados.'}
+      </p>
+      <Link className="btn secondary block" to="/equipo">{c?.estado === 'activa' ? `Ver ${c.nombreAgencia}` : 'Crear o unirse a una agencia'}</Link>
     </section>
   );
 }

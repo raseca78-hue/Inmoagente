@@ -34,6 +34,7 @@ import CitaDetail from './screens/CitaDetail';
 import SubirDocumento from './screens/SubirDocumento';
 import SubidoDetail from './screens/SubidoDetail';
 import ValoracionScreen from './screens/ValoracionScreen';
+import Equipo, { SincroEquipo, UnirseEquipo } from './screens/Equipo';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -48,6 +49,7 @@ export default function App() {
     <HashRouter>
       <ScrollToTop />
       <PuenteNativo />
+      <SincroEquipo />
       <Bloqueo>
       <div className="app">
         <Routes>
@@ -73,6 +75,8 @@ export default function App() {
           <Route path="/subir" element={<SubirDocumento />} />
           <Route path="/subidos/:id" element={<SubidoDetail />} />
           <Route path="/ajustes" element={<Settings />} />
+          <Route path="/equipo" element={<Equipo />} />
+          <Route path="/equipo/unirse" element={<UnirseEquipo />} />
           <Route path="/firmar" element={<RemoteSign />} />
           <Route path="/recibir" element={<ReceiveSign />} />
           <Route path="/contratos" element={<Contratos />} />

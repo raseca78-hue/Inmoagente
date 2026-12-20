@@ -1,3 +1,5 @@
+import { equipo } from './equipo';
+export { Agencia } from './equipo';
 /**
  * Servidor de InmoAgente (Cloudflare Worker). Sirve también la versión web (carpeta dist).
  *
@@ -14,10 +16,13 @@
  * - GET    /buzon/:id   → firma cifrada, o 204 si aún no ha llegado
  * - DELETE /buzon/:id   → la app del agente lo borra al guardar la firma
  * - GET    /estado      → { ok }
+ * - /equipo/…            modo equipo (ver worker/equipo.ts)
  */
 export interface Env {
   DATOS: KVNamespace;
   BUZON: DurableObjectNamespace;
+  /** Una por agencia (modo equipo): miembros, invitaciones y los datos cifrados de la agencia. */
+  AGENCIA: DurableObjectNamespace;
   ASSETS: Fetcher;
   /** Identificador de la app de iPhone (equipo.paquete), para que los enlaces de firma se abran en ella. */
   APP_ID: string;
@@ -28,7 +33,7 @@ const TTL = 120 * DIA;
 const MAX_PDF = 20 * 1024 * 1024;
 const MAX_FIRMA = 200 * 1024;
 /** Tope diario por conexión: de sobra para un agente y suficiente para frenar abusos. */
-const LIMITE = { pdf: 40, buzon: 100 } as const;
+const LIMITE = { pdf: 40, buzon: 100, agencia: 5, unirse: 30 } as const;
 
 /** Un objeto por buzón (y por contador diario). Atiende de uno en uno y siempre da lo último guardado. */
 export class Buzon {
@@ -75,12 +80,12 @@ const CORS = {
   'Access-Control-Max-Age': '86400',
 };
 
-const json = (body: unknown, status = 200) => Response.json(body, { status, headers: CORS });
-const binario = (b: ArrayBuffer) => new Response(b, { headers: { ...CORS, 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' } });
-const objeto = (env: Env, nombre: string) => env.BUZON.get(env.BUZON.idFromName(nombre));
-const vacio = (status = 204) => new Response(null, { status, headers: CORS });
+export const json = (body: unknown, status = 200) => Response.json(body, { status, headers: CORS });
+export const binario = (b: ArrayBuffer) => new Response(b, { headers: { ...CORS, 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store' } });
+export const objeto = (env: Env, nombre: string) => env.BUZON.get(env.BUZON.idFromName(nombre));
+export const vacio = (status = 204) => new Response(null, { status, headers: CORS });
 
-async function sha256Hex(text: string): Promise<string> {
+export async function sha256Hex(text: string): Promise<string> {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, '0')).join('');
 }
@@ -92,14 +97,14 @@ async function movil(req: Request): Promise<string | null> {
 }
 
 /** Cuenta los envíos del día de cada conexión (guarda solo una huella de la IP, que caduca a los dos días). */
-async function dentroDelLimite(req: Request, env: Env, tipo: keyof typeof LIMITE): Promise<boolean> {
+export async function dentroDelLimite(req: Request, env: Env, tipo: keyof typeof LIMITE): Promise<boolean> {
   const dia = new Date().toISOString().slice(0, 10);
   const clave = `uso:${tipo}:${dia}:${(await sha256Hex(`${dia}|${req.headers.get('CF-Connecting-IP') ?? ''}`)).slice(0, 24)}`;
   return (await objeto(env, clave).fetch(`https://buzon/contar?max=${LIMITE[tipo]}`, { method: 'POST' })).ok;
 }
 
 /** Lee el cuerpo sin pasarse del tamaño máximo. */
-async function cuerpo(req: Request, max: number): Promise<ArrayBuffer | Response> {
+export async function cuerpo(req: Request, max: number): Promise<ArrayBuffer | Response> {
   if (Number(req.headers.get('Content-Length') ?? '0') > max) return json({ error: 'Demasiado grande.' }, 413);
   const b = await req.arrayBuffer();
   if (b.byteLength > max) return json({ error: 'Demasiado grande.' }, 413);
@@ -109,6 +114,7 @@ async function cuerpo(req: Request, max: number): Promise<ArrayBuffer | Response
 
 async function api(req: Request, env: Env, path: string): Promise<Response | null> {
   if (path === '/estado') return json({ ok: true });
+  if (path === '/equipo' || path.startsWith('/equipo/')) return equipo(req, env, path);
 
   if (path === '/pdf' && req.method === 'POST') {
     const dueno = await movil(req);
@@ -156,7 +162,7 @@ export default {
     const path = new URL(req.url).pathname.replace(/\/+$/, '') || '/';
     if (path === '/.well-known/apple-app-site-association') {
       return Response.json({
-        applinks: { details: [{ appIDs: [env.APP_ID], components: [{ '/': '/', '#': '/recibir*', comment: 'Firmas y pisos recibidos: se abren en la app del agente' }] }] },
+        applinks: { details: [{ appIDs: [env.APP_ID], components: [{ '/': '/', '#': '/recibir*', comment: 'Firmas y pisos recibidos: se abren en la app del agente' }, { '/': '/', '#': '/equipo/unirse*', comment: 'Invitaciones a una agencia' }] }] },
       });
     }
     try {

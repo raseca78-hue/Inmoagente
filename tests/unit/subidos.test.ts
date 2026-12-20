@@ -50,7 +50,8 @@ describe('reconocer los PDF de InmoAgente', () => {
       { rol: kind === 'arras' ? 'Vendedor' : 'Arrendador', nombre: 'Ana Pérez Núñez', dni: '87654321X' },
       { rol: kind === 'arras' ? 'Comprador' : 'Arrendatario', nombre: 'Lucía Gómez de la Torre', dni: '12345678Z' },
     ]);
-    expect(r.fecha).toBe((await db.contratos.get(id))!.firmas[0].signedAt.slice(0, 10));
+    // La fecha del PDF es la de España (entre las 0:00 y la 1:00 no coincide con la UTC).
+    expect(r.fecha).toBe(new Date((await db.contratos.get(id))!.firmas[0].signedAt).toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' }));
     expect(r.inmueble).toMatchObject({ direccion: 'Calle Luna 6', localidad: 'Facinas' });
   });
   it('nota de encargo y hoja de visita', async () => {
