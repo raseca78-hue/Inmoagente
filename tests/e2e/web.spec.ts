@@ -98,5 +98,6 @@ test('crear la web, publicar un piso y que se actualice sola', async ({ page, co
   await page.getByRole('region', { name: 'Mi web' }).getByRole('button', { name: 'Quitar' }).click();
   await expect(page.getByRole('button', { name: 'Publicar en mi web' })).toBeVisible();
   expect(errores).toEqual([]);
-  expect((await publica.goto(url))!.status()).toBe(404);
+  // La app lo quita al momento; el servidor, un instante después.
+  await expect(async () => expect((await publica.goto(url))!.status()).toBe(404)).toPass({ timeout: 10_000 });
 });
