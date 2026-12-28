@@ -1,7 +1,7 @@
 {
   "name": "inmoagente",
   "private": true,
-  "version": "1.5.0",
+  "version": "1.6.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,11 +9,12 @@
     "lint": "oxlint src",
     "preview": "vite preview",
     "test": "vitest run",
-    "e2e": "tsc -b && VITE_SERVIDOR=http://localhost:4173 vite build --outDir dist-e2e --emptyOutDir && playwright test",
+    "e2e": "tsc -b && VITE_SERVIDOR=http://localhost:4173 VITE_WEBS=http://localhost:4174 vite build --outDir dist-e2e --emptyOutDir && playwright test",
     "check": "npm run lint && npm test && npm run e2e",
     "servidor": "wrangler dev --port 4173",
     "android": "npm run build && cap sync android",
-    "ios": "npm run build && cap sync ios"
+    "ios": "npm run build && cap sync ios",
+    "webs": "wrangler dev -c wrangler.webs.toml --port 4174"
   },
   "dependencies": {
     "@capacitor-community/speech-recognition": "^9.0.0",

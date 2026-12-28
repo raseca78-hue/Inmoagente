@@ -1,5 +1,15 @@
 # Cambios
 
+## 1.6.0 — sin publicar · Mi web
+- **Web propia** (Ajustes › Mi web): portada con los pisos, filtros, página de cada piso con galería y WhatsApp, enlace para propietarios, aviso legal y privacidad. Se eligen dirección, textos y color; sale el logo de Ajustes. Va incluida en Pro (o en una agencia).
+- **Publicar en mi web** en cada piso: título, certificado energético y estado (disponible, reservado, vendido o alquilado), con vista de cómo sale. Avisa si el título o la descripción dicen la calle o el teléfono del propietario.
+- **Se actualiza sola**: cambiar precio, fotos o textos en la app cambia la web. Sin conexión, se manda al volver.
+- Enlace de cada piso para copiar o mandar por WhatsApp, con foto y precio en la vista previa. Sigue valiendo si cambia el título.
+- Nunca salen la dirección, la referencia catastral ni los datos del propietario.
+- Solo el móvil que crea la web puede cambiarla. En una agencia, los demás ven y copian los enlaces.
+- «Borrar todo» quita también la web de internet. Restaurar una copia antigua no pierde la web.
+- Servidor nuevo y separado de la app (`webs/`, `wrangler.webs.toml`).
+
 ## 1.5.0 — 21/12/2026 · Modo equipo
 - **Agencia compartida** (Ajustes › Equipo): el director crea la agencia e invita a su equipo con un enlace de un solo uso que caduca a los 7 días. Todos ven y cambian los mismos pisos, fotos, clientes, agenda, seguimientos, valoraciones, contratos y documentos. Hasta 25 personas.
 - **Cifrado de extremo a extremo**: los datos, las fotos, los PDF y hasta los nombres de la agencia y de las personas se cifran en el móvil con una clave que solo tienen los móviles de la agencia. El servidor no puede leer nada.

@@ -34,3 +34,4 @@ dev-dist
 .wrangler-e2e
 dist-e2e
 *.tsbuildinfo
+.wrangler-e2e-webs

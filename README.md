@@ -2,7 +2,7 @@
 
 App para el agente inmobiliario independiente: pisos con fotos, compradores, **nota de encargo** y **hoja de visita** firmadas con el dedo en el móvil, y PDF de cada documento listo para enviar por WhatsApp o correo.
 
-Versión 1.4. Primer usuario: RSC Inmobiliaria.
+Versión 1.6. Primer usuario: RSC Inmobiliaria.
 
 ## Qué hace
 - **Pisos**: alta con datos, propietario y fotos (se reducen a 1600 px para no llenar el móvil).
@@ -22,6 +22,7 @@ Versión 1.4. Primer usuario: RSC Inmobiliaria.
 - **Valoración por comparables** (v0.7): búsqueda filtrada en los portales, cálculo del precio o la renta con los comparables que elijas e informe en PDF para el propietario. Es orientativa, no una tasación oficial.
 - **Agenda** (v0.10): citas con aviso de solapes, confirmación por WhatsApp y archivo para el calendario del móvil.
 - **Logo propio** en los PDF y **dictado por voz** en las notas (v0.10).
+- **Mi web** (v1.6): página pública con los pisos que elijas y un enlace para cada uno. Se actualiza sola al cambiar el piso en la app.
 - **Panel**: totales, próximas visitas, últimos documentos y **encargos que vencen** en 30 días.
 - **Copia de seguridad**: exportar e importar todo (fotos, firmas y notas pendientes incluidas) en un archivo, con aviso en Inicio cuando falta.
 - Funciona **sin conexión** y se instala en el iPhone («Compartir › Añadir a pantalla de inicio»).
@@ -61,6 +62,13 @@ Cada subida a la rama `app-ios` se compila y se abre en un simulador en GitHub (
 ```bash
 npm run build && npx wrangler deploy
 ```
+
+## Publicar las webs de los agentes
+Es otro servidor, con otra dirección. Hay que publicarlo antes de sacar la app 1.6.
+```bash
+npx wrangler deploy -c wrangler.webs.toml
+```
+Dominio propio de un agente: añadirlo al Worker `inmoweb` en Cloudflare y apuntarlo en `DOMINIOS` (`wrangler.webs.toml`).
 
 ## Publicar en Netlify
 ```bash

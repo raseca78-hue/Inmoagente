@@ -9,6 +9,8 @@ import { Loading, Screen } from '../components/Layout';
 import { AjustesPro } from '../components/Pro';
 import { SignaturePad, type SignaturePadHandle } from '../components/SignaturePad';
 import { hacerCopia } from '../db/copia-archivo';
+import { borrarWeb } from '../db/web';
+import { enlaceWeb } from '../lib/web';
 import { salir } from '../db/equipo';
 import { logoToPng } from '../lib/browser';
 import { formatDateTime } from '../lib/dates';
@@ -103,6 +105,16 @@ function SettingsInner({ initial, msg, setMsg }: { initial: Form; msg: Msg | nul
   const doErase = async () => {
     if (!window.confirm('¿Borrar TODOS los datos de la app (pisos, compradores, documentos firmados y fotos)?')) return;
     if (!window.confirm('Última confirmación: esto no se puede deshacer. Haz antes una copia de seguridad si la necesitas.')) return;
+    const { web } = await getSettings(db);
+    if (web) {
+      if (!window.confirm('Tu web también se quitará de internet y sus enlaces dejarán de funcionar.')) return;
+      try {
+        await borrarWeb(db);
+      } catch {
+        setMsg({ kind: 'error', text: 'No se ha podido quitar tu web de internet, así que no se ha borrado nada. Comprueba la conexión e inténtalo otra vez.' });
+        return;
+      }
+    }
     const c = await db.equipo.get('conexion');
     if (c) {
       // Solo se borra este móvil: el equipo conserva los datos de la agencia.
@@ -164,6 +176,8 @@ function SettingsInner({ initial, msg, setMsg }: { initial: Form; msg: Msg | nul
       }} />
 
       <AjustesPro />
+
+      <WebAjuste />
 
       <EquipoAjuste />
 
@@ -282,6 +296,18 @@ function AgentSignature({ saved, onSave }: { saved?: string; onSave: (png: strin
           </button>
         </>
       )}
+    </section>
+  );
+}
+
+/** Acceso a la web propia. */
+function WebAjuste() {
+  const web = useLiveQuery(async () => (await getSettings(db)).web ?? null);
+  return (
+    <section className="card" aria-label="Mi web">
+      <h2>Mi web</h2>
+      <p className="muted small">{web ? enlaceWeb(web.slug).replace('https://', '') : 'Una página con tus pisos, con enlace propio para cada uno. La publicas desde la app.'}</p>
+      <Link className="btn secondary block" to="/web">{web ? 'Ver y cambiar mi web' : 'Crear mi web'}</Link>
     </section>
   );
 }

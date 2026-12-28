@@ -1,5 +1,6 @@
 import type { InmoDB } from './db';
 import { SCHEMA_VERSION } from './db';
+import { EMPTY_SETTINGS } from './repo';
 import { conteosDe } from './copia';
 import { citaDeEvento } from '../lib/agenda';
 import type { Actividad, AgendaEvent, AgentSettings, Archivo, Attachment, Buyer, Cita, Contrato, DocSubido, Photo, Property, RemoteRequest, SignedDocument, Valoracion } from '../lib/types';
@@ -145,8 +146,11 @@ export async function importAll(db: InmoDB, backup: BackupFile): Promise<void> {
   const archivos: Archivo[] = (backup.archivos ?? []).map(({ dataUrl, ...rest }) => ({ ...rest, blob: dataUrlToBlob(dataUrl) }));
   const subidos: DocSubido[] = (backup.subidos ?? []).map(({ dataUrl, ...rest }) => ({ ...rest, blob: dataUrlToBlob(dataUrl) }));
   await db.transaction('rw', [db.subidos, db.settings, db.properties, db.photos, db.buyers, db.documents, db.attachments, db.contratos, db.actividades, db.valoraciones, db.archivos, db.solicitudes, db.citas, db.meta], async () => {
+    const web = (await db.settings.get('agent'))?.web;
     await Promise.all([db.settings.clear(), db.properties.clear(), db.photos.clear(), db.buyers.clear(), db.documents.clear(), db.attachments.clear(), db.contratos.clear(), db.actividades.clear(), db.valoraciones.clear(), db.archivos.clear(), db.citas.clear(), db.subidos.clear()]);
-    if (backup.settings) await db.settings.put(backup.settings);
+    // Una copia anterior a la web no la conoce: se conserva la de este móvil para poder seguir cambiándola.
+    const ajustes = backup.settings ?? (web ? { ...EMPTY_SETTINGS } : null);
+    if (ajustes) await db.settings.put(web && !ajustes.web ? { ...ajustes, web } : ajustes);
     await db.properties.bulkPut(backup.properties);
     await db.buyers.bulkPut(backup.buyers);
     await db.documents.bulkPut(backup.documents);

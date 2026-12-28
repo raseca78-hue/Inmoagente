@@ -10,6 +10,7 @@ import { Loading, NotFound, Screen } from '../components/Layout';
 import { BlobImage } from '../components/PhotoThumb';
 import { Attachments } from '../components/Attachments';
 import { MatchesForProperty } from '../components/Matches';
+import { EnMiWeb } from '../components/EnMiWeb';
 import { FichaButton } from '../components/FichaButton';
 import { ContratosDe } from '../components/ContratosDe';
 import { Seguimiento } from '../components/Seguimiento';
@@ -156,6 +157,8 @@ export default function PropertyDetail() {
       </section>
 
       <FichaButton property={p} />
+
+      <EnMiWeb property={p} fotos={photos} />
 
       <MatchesForProperty property={p} />
 

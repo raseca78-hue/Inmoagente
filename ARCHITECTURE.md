@@ -49,3 +49,8 @@ Todo funciona sin conexión: datos en IndexedDB y la app en caché del service w
 
 ## InmoAgente Pro
 `ios/App/App/Tienda.swift` (StoreKit 2) dice si hay suscripción y enseña la pantalla de Apple; `src/lib/pro.ts` lo une con las pantallas y `src/db/limites.ts` cuenta el uso. Las pantallas que crean algo van dentro de `<ConHueco>`; donde el alta es un botón se llama a `exigirHueco`. Las pruebas de navegador (compiladas con `VITE_SERVIDOR`) tienen Pro abierto salvo con `inmoagente-simular-gratis`.
+
+## Mi web
+- `webs/` es un Worker aparte (`inmoweb`) para que las páginas públicas no compartan origen, almacenamiento ni service worker con la app. Un Durable Object por web guarda la configuración, los pisos y las fotos (en trozos). Las páginas se generan en el servidor (`webs/pagina.ts`) y todo texto pasa por `esc`; la CSP no permite scripts ni estilos en línea.
+- `src/lib/web.ts` decide qué se publica (`pisoPublico`, `configPublica`). `src/db/web.ts` compara huellas con el servidor: manda lo que cambia, quita lo que sobra. `SincroWeb` lo lanza 2 s después de cada cambio.
+- La clave de la web está en `settings.web` (va en la copia de seguridad, no en el equipo). `property.web` sí se comparte con la agencia. Al borrar una web, su dirección queda reservada a su clave.

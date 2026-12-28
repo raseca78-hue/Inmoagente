@@ -1,0 +1,20 @@
+# Webs de las inmobiliarias, aparte de la app. Publicar: npx wrangler deploy -c wrangler.webs.toml
+name = "inmoweb"
+main = "webs/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[assets]
+directory = "./webs/publico"
+
+[[durable_objects.bindings]]
+name = "WEB"
+class_name = "Web"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Web"]
+
+[vars]
+# Dominios propios, por ejemplo: '{"rscinmobiliaria.es":"rsc-inmobiliaria"}'
+DOMINIOS = "{}"

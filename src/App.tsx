@@ -34,6 +34,8 @@ import CitaDetail from './screens/CitaDetail';
 import SubirDocumento from './screens/SubirDocumento';
 import SubidoDetail from './screens/SubidoDetail';
 import ValoracionScreen from './screens/ValoracionScreen';
+import MiWeb from './screens/MiWeb';
+import { SincroWeb } from './components/EnMiWeb';
 import Equipo, { SincroEquipo, UnirseEquipo } from './screens/Equipo';
 
 function ScrollToTop() {
@@ -50,6 +52,7 @@ export default function App() {
       <ScrollToTop />
       <PuenteNativo />
       <SincroEquipo />
+      <SincroWeb />
       <Bloqueo>
       <div className="app">
         <Routes>
@@ -75,6 +78,7 @@ export default function App() {
           <Route path="/subir" element={<SubirDocumento />} />
           <Route path="/subidos/:id" element={<SubidoDetail />} />
           <Route path="/ajustes" element={<Settings />} />
+          <Route path="/web" element={<MiWeb />} />
           <Route path="/equipo" element={<Equipo />} />
           <Route path="/equipo/unirse" element={<UnirseEquipo />} />
           <Route path="/firmar" element={<RemoteSign />} />

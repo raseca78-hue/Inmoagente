@@ -1,4 +1,5 @@
 import type { Buzon } from './buzon';
+import type { Certificado, ColorWeb, EstadoWeb } from './web-tipos';
 import type { ContractKind, DatosContrato, Parte } from './contratos';
 
 export interface AgentSettings {
@@ -24,6 +25,29 @@ export interface AgentSettings {
   claveMovil?: string;
   /** Hasta la 0.10: clave de PresuFirma. Solo se usa para borrar los PDF que se subieron allí. */
   clavePdf?: string;
+  /** Web propia con los pisos publicados. */
+  web?: WebAjustes;
+}
+
+/** Web del agente: su dirección, la clave para cambiarla (solo la tiene este móvil) y sus textos. */
+export interface WebAjustes {
+  slug: string;
+  clave: string;
+  lema: string;
+  intro: string;
+  sobre: string;
+  gastos: string;
+  color: ColorWeb;
+}
+
+/** Un piso publicado en la web. */
+export interface PropertyWeb {
+  /** Web en la que está (en una agencia puede ser la de otra persona). */
+  slug: string;
+  titulo: string;
+  certificado: Certificado;
+  estado: EstadoWeb;
+  desde: string;
 }
 
 /** Qué ha pasado con un enlace de firma desde que se envió (ver lib/envios.ts). */
@@ -99,6 +123,8 @@ export interface Property {
   refAgencia?: string;
   /** Piso de un particular que se quiere captar: todavía no es de la cartera. */
   paraCaptar?: boolean;
+  /** Publicado en la web del agente. */
+  web?: PropertyWeb;
   createdAt: string;
   updatedAt: string;
 }
@@ -145,7 +171,7 @@ export interface AgendaEvent {
 export type DocumentKind = 'encargo' | 'visita';
 
 /** Datos del agente congelados en el momento de la firma. */
-export type AgentSnapshot = Omit<AgentSettings, 'id' | 'textosRevisados' | 'contratosRevisados' | 'firmaAgentePng' | 'logoPng' | 'clavePdf' | 'claveMovil'>;
+export type AgentSnapshot = Omit<AgentSettings, 'id' | 'textosRevisados' | 'contratosRevisados' | 'firmaAgentePng' | 'logoPng' | 'clavePdf' | 'claveMovil' | 'web'>;
 
 export interface SignedDocument {
   id: string;
@@ -443,7 +469,9 @@ export type ConteosCopia = Record<string, number>;
 
 /** Datos de este móvil que no van en la copia de seguridad. */
 export interface MetaCopia {
-  id: 'copia';
+  id: 'copia' | 'web';
+  /** Solo «web»: clave de la web que se está creando. */
+  clave?: string;
   /** Cuándo se hizo la última copia (ISO). */
   at?: string;
   conteos?: ConteosCopia;

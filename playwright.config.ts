@@ -18,12 +18,19 @@ export default defineConfig({
     acceptDownloads: true,
     screenshot: 'only-on-failure',
   },
-  webServer: {
+  webServer: [{
     // El servidor de verdad (worker/index.ts) en local: sirve la app y la firma a distancia.
     command: 'rm -rf .wrangler-e2e && npx wrangler dev --port 4173 --assets dist-e2e --persist-to .wrangler-e2e --show-interactive-dev-session=false',
     url: 'http://localhost:4173',
     reuseExistingServer: false,
     timeout: 120_000,
     env: { WRANGLER_SEND_METRICS: 'false', CI: '1' },
-  },
+  }, {
+    // Las webs de las inmobiliarias (webs/index.ts), en otra dirección, como en producción.
+    command: 'rm -rf .wrangler-e2e-webs && npx wrangler dev -c wrangler.webs.toml --port 4174 --inspector-port 9331 --persist-to .wrangler-e2e-webs --show-interactive-dev-session=false',
+    url: 'http://localhost:4174/estatico/web.css',
+    reuseExistingServer: false,
+    timeout: 120_000,
+    env: { WRANGLER_SEND_METRICS: 'false', CI: '1' },
+  }],
 });
