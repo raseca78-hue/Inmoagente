@@ -1,5 +1,8 @@
 # Cambios
 
+## Webs (servidor), 30 de diciembre de 2026
+- RSC Inmobiliaria tiene portada propia (`webs/rsc.ts` y `webs/publico/estatico/rsc`): buscador, galería, valorador, zonas y preguntas. Los pisos y los datos siguen llegando de la app. Las demás webs no cambian.
+
 ## 1.6.0 — sin publicar · Mi web
 - **Web propia** (Ajustes › Mi web): portada con los pisos, filtros, página de cada piso con galería y WhatsApp, enlace para propietarios, aviso legal y privacidad. Se eligen dirección, textos y color; sale el logo de Ajustes. Va incluida en Pro (o en una agencia).
 - **Publicar en mi web** en cada piso: título, certificado energético y estado (disponible, reservado, vendido o alquilado), con vista de cómo sale. Avisa si el título o la descripción dicen la calle o el teléfono del propietario.

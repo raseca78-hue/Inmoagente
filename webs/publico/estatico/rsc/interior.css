@@ -1,0 +1,8 @@
+/* Fichas y textos legales de RSC: la base es web.css; aquí van sus colores y letras. */
+@font-face{font-family:Archivo;font-weight:400 800;font-display:swap;src:url(archivo.woff2) format("woff2")}
+@font-face{font-family:"Libre Caslon Text";font-weight:700;font-display:swap;src:url(caslon-700.woff2) format("woff2")}
+body.rsc{--c:#17352a;--c2:#24503f;--sol:#f2c14e;--gris:#e9efe9;--tinta:#1c2420;--suave:#5a6a61;--raya:#d8e0d8;background:#fbfaf6;font-family:Archivo,system-ui,sans-serif}
+.rsc h1,.rsc h2,.rsc h3{font-family:"Libre Caslon Text",Georgia,serif;font-weight:700}
+.rsc .boton{border-radius:999px;font-family:inherit;font-weight:700}
+.rsc .top{background:#fbfaf6}.rsc .carril img,.rsc .compra{border-radius:18px}.rsc .op,.rsc .cuenta{border-radius:999px}
+.rsc .marca img{mix-blend-mode:multiply}

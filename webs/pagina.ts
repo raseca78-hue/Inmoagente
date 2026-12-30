@@ -7,6 +7,8 @@ export interface Sitio {
   /** Comienzo de las rutas: «/rsc-inmobiliaria», o vacío con dominio propio. */
   base: string;
   origen: string;
+  /** Web de RSC: lleva sus colores y letras (ver rsc.ts). */
+  rsc?: boolean;
 }
 
 const V = '1';
@@ -16,17 +18,17 @@ const miles = (n: number, dec = 0) => {
   return e.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (d ? `,${d}` : '');
 };
 export const precio = (p: WebPiso) => p.precioCents === undefined ? 'Consultar precio' : `${miles(p.precioCents / 100, p.precioCents % 100 ? 2 : 0)} €${p.operacion === 'alquiler' ? '/mes' : ''}`;
-const metros = (n: number) => `${String(n).replace('.', ',')} m²`;
+export const metros = (n: number) => `${String(n).replace('.', ',')} m²`;
 const parrafos = (t: string) => t.split(/\n+/).map((x) => x.trim()).filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join('');
-const estado = (p: WebPiso) => p.estado === 'reservado' ? 'Reservado' : p.estado === 'cerrado' ? (p.operacion === 'venta' ? 'Vendido' : 'Alquilado') : p.operacion === 'venta' ? 'Se vende' : 'Se alquila';
-const foto = (s: Sitio, sha: string) => `${s.base}/foto/${sha}`;
-const enlace = (s: Sitio, p: WebPiso) => `${s.base}/${rutaPiso(p)}`;
+export const estado = (p: WebPiso) => p.estado === 'reservado' ? 'Reservado' : p.estado === 'cerrado' ? (p.operacion === 'venta' ? 'Vendido' : 'Alquilado') : p.operacion === 'venta' ? 'Se vende' : 'Se alquila';
+export const foto = (s: Sitio, sha: string) => `${s.base}/foto/${sha}`;
+export const enlace = (s: Sitio, p: WebPiso) => `${s.base}/${rutaPiso(p)}`;
 
 export function numeroWhatsApp(tel: string): string {
   const d = tel.replace(/\D/g, '').replace(/^00/, '');
   return d.length === 9 ? `34${d}` : d;
 }
-const wa = (s: Sitio, texto: string) => `https://wa.me/${numeroWhatsApp(s.config.telefono)}?text=${encodeURIComponent(texto)}`;
+export const wa = (s: Sitio, texto: string) => `https://wa.me/${numeroWhatsApp(s.config.telefono)}?text=${encodeURIComponent(texto)}`;
 
 function marco(s: Sitio, o: { titulo: string; descripcion: string; ruta: string; imagen?: string }, cuerpo: string): string {
   const c = s.config;
@@ -38,8 +40,8 @@ function marco(s: Sitio, o: { titulo: string; descripcion: string; ruta: string;
 <meta property="og:type" content="website"><meta property="og:locale" content="es_ES"><meta property="og:site_name" content="${esc(c.nombre)}">
 <meta property="og:title" content="${esc(o.titulo)}"><meta property="og:description" content="${esc(o.descripcion)}"><meta property="og:url" content="${esc(s.origen + o.ruta)}">
 ${o.imagen ? `<meta property="og:image" content="${esc(s.origen + foto(s, o.imagen))}"><meta name="twitter:card" content="summary_large_image">` : ''}
-<link rel="icon" href="${c.logo ? esc(foto(s, c.logo)) : '/estatico/casa.svg'}"><link rel="stylesheet" href="/estatico/web.css?v=${V}"><script src="/estatico/web.js?v=${V}" defer></script></head>
-<body class="c-${c.color}">
+<link rel="icon" href="${c.logo ? esc(foto(s, c.logo)) : '/estatico/casa.svg'}"><link rel="stylesheet" href="/estatico/web.css?v=${V}">${s.rsc ? '<link rel="stylesheet" href="/estatico/rsc/interior.css?v=1">' : ''}<script src="/estatico/web.js?v=${V}" defer></script></head>
+<body class="c-${c.color}${s.rsc ? ' rsc' : ''}">
 <header class="top"><div class="ancho"><a class="marca" href="${s.base || '/'}">${c.logo ? `<img src="${esc(foto(s, c.logo))}" alt="${esc(c.nombre)}">` : esc(c.nombre)}</a>
 <nav aria-label="Principal"><a href="${s.base}/#viviendas">Viviendas</a>${c.captar ? `<a href="${s.base}/#vender">Vender</a>` : ''}<a href="${s.base}/#contacto">Contacto</a></nav></div></header>
 ${cuerpo}
@@ -48,7 +50,7 @@ ${cuerpo}
 }
 
 const ORDEN = { disponible: 0, reservado: 1, cerrado: 2 };
-const ordenar = (l: WebPiso[]) => [...l].sort((a, b) => ORDEN[a.estado] - ORDEN[b.estado] || b.desde.localeCompare(a.desde));
+export const ordenar = (l: WebPiso[]) => [...l].sort((a, b) => ORDEN[a.estado] - ORDEN[b.estado] || b.desde.localeCompare(a.desde));
 
 function ficha(s: Sitio, p: WebPiso): string {
   const m = [p.habitaciones ? `${p.habitaciones} dorm.` : p.tipo, p.banos ? `${p.banos} ${p.banos === 1 ? 'baño' : 'baños'}` : '', p.m2 ? metros(p.m2) : ''].filter(Boolean).join(' · ');
@@ -99,11 +101,11 @@ const quien = (c: WebConfig) => `${esc(c.titular)}${c.nombre === c.titular ? '' 
 
 export function avisoLegal(s: Sitio): string {
   const c = s.config;
-  return legal(s, 'Aviso legal', 'aviso-legal', `<h2>Titular</h2><p>${quien(c)}.</p><h2>Anuncios</h2><p>La información de cada inmueble es orientativa y se basa en lo que facilita la propiedad. No forma parte de ningún contrato.${c.gastos ? ` ${esc(c.gastos)}` : ''}</p><h2>Contenido</h2><p>Los textos, el logo y las fotos no se pueden copiar sin permiso.</p>`);
+  return legal(s, 'Aviso legal', 'aviso-legal', `<h2>Titular</h2><p>${quien(c)}.</p><h2>Anuncios</h2><p>La información de cada inmueble es orientativa y se basa en lo que facilita la propiedad. No forma parte de ningún contrato.${c.gastos ? ` ${esc(c.gastos)}` : ''}</p>${s.rsc ? '<h2>Valorador</h2><p>La valoración de la web es una estimación orientativa. No es una tasación oficial ni una oferta de compra.</p>' : ''}<h2>Contenido</h2><p>Los textos, el logo y las fotos no se pueden copiar sin permiso.</p>`);
 }
 export function privacidad(s: Sitio): string {
   const c = s.config;
-  return legal(s, 'Política de privacidad', 'privacidad', `<h2>Responsable</h2><p>${quien(c)}.</p><h2>Qué datos y para qué</h2><p>Los que nos das por teléfono, correo, WhatsApp o el formulario, para contestarte y ayudarte a comprar, vender o alquilar.</p><h2>Por qué podemos usarlos</h2><p>Porque nos das tu consentimiento o porque nos pides un servicio.</p><h2>Cuánto tiempo</h2><p>Mientras dure la gestión y, después, los plazos que marque la ley.</p><h2>Con quién se comparten</h2><p>Con nadie más, salvo obligación legal. Si escribes por WhatsApp se aplican también sus condiciones. La web está alojada en Cloudflare, que trata la dirección IP de quien la visita para poder mostrarla.</p><h2>Tus derechos</h2><p>Puedes pedir ver, corregir o borrar tus datos, limitar su uso, oponerte o llevártelos, escribiendo a ${esc(c.email)}. También puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p><h2>Cookies</h2><p>Esta web no usa cookies de seguimiento ni de publicidad.</p>`);
+  return legal(s, 'Política de privacidad', 'privacidad', `<h2>Responsable</h2><p>${quien(c)}.</p><h2>Qué datos y para qué</h2><p>Los que nos das por teléfono, correo, WhatsApp o el formulario, para contestarte y ayudarte a comprar, vender o alquilar.</p><h2>Por qué podemos usarlos</h2><p>Porque nos das tu consentimiento o porque nos pides un servicio.</p><h2>Cuánto tiempo</h2><p>Mientras dure la gestión y, después, los plazos que marque la ley.</p><h2>Con quién se comparten</h2><p>Con nadie más, salvo obligación legal. Si escribes por WhatsApp se aplican también sus condiciones. La web está alojada en Cloudflare, que trata la dirección IP de quien la visita para poder mostrarla.</p><h2>Tus derechos</h2><p>Puedes pedir ver, corregir o borrar tus datos, limitar su uso, oponerte o llevártelos, escribiendo a ${esc(c.email)}. También puedes reclamar ante la Agencia Española de Protección de Datos (aepd.es).</p>${s.rsc ? '<h2>Valorador y formularios</h2><p>La valoración se calcula en tu navegador. Los formularios preparan un mensaje de WhatsApp o de correo y no se envía nada hasta que tú lo envías.</p>' : ''}<h2>Cookies</h2><p>Esta web no usa cookies de seguimiento ni de publicidad.</p>`);
 }
 
 export function noEncontrada(s?: Sitio): string {

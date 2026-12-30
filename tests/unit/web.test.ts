@@ -192,6 +192,26 @@ describe('web del agente', () => {
   });
 });
 
+describe('portada propia de RSC', () => {
+  it('sale en su dirección con los pisos de la app, sin datos privados ni código, y no en las demás', async () => {
+    await crearWeb(db, 'rsc-inmobiliaria', textos);
+    let h = await html('/rsc-inmobiliaria');
+    expect(h).toContain('Estamos preparando los primeros anuncios');
+    const id = await saveProperty(db, piso);
+    await addPhotos(db, id, [jpg(3), jpg(5)]);
+    await publicarPiso(db, id, pub);
+    h = await html('/rsc-inmobiliaria');
+    expect(h).toContain('¿Cuánto vale tu casa hoy?');
+    expect(h).toContain('data-zona="interior" data-tipo="piso" data-precio="197000" data-n="2"');
+    expect(h).toContain('Certificado energético: <b>E</b>');
+    for (const x of ['Atardecer', '9872023VH', 'Manolo', '655', 'dueno@', 'Lucía Titular', '<script>alert', '<aquí>', ' style=']) expect(h).not.toContain(x);
+    const interior = await html(new URL(enlacePiso((await db.properties.get(id))!)).pathname);
+    expect(interior).toContain('/estatico/rsc/interior.css');
+    await crearWeb(new InmoDB(`web-x-${n++}`), 'otra-casa', textos).catch(() => undefined);
+    expect(await html('/otra-casa')).not.toContain('/estatico/rsc/');
+  });
+});
+
 describe('avisos antes de publicar', () => {
   const p = { ...piso, id: 'x', createdAt: '', updatedAt: '' } as Property;
   it('detecta la calle y el teléfono del propietario', () => {

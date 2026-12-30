@@ -17,6 +17,7 @@
  */
 import { CERTIFICADOS, COLORES_WEB, ESTADOS_WEB, MAX_FOTOS_WEB, MAX_PISOS_WEB, slugValido, type WebConfig, type WebPiso } from '../src/lib/web-tipos';
 import { avisoLegal, noEncontrada, paginaPiso, portada, privacidad, type Sitio } from './pagina';
+import { portadaRsc, SLUG_RSC } from './rsc';
 
 export interface Env {
   WEB: DurableObjectNamespace;
@@ -274,8 +275,8 @@ async function pagina(url: URL, env: Env, partes: string[]): Promise<Response> {
   if (b) return html(noEncontrada(), 404);
   const r = await web.fetch('https://web/sitio');
   if (!r.ok) return html(noEncontrada(), 404);
-  const s = { ...((await r.json()) as Pick<Sitio, 'config' | 'pisos'>), base: propio ? '' : `/${slug}`, origen: url.origin } satisfies Sitio;
-  if (!a) return html(portada(s));
+  const s = { ...((await r.json()) as Pick<Sitio, 'config' | 'pisos'>), base: propio ? '' : `/${slug}`, origen: url.origin, rsc: slug === SLUG_RSC } satisfies Sitio;
+  if (!a) return html(s.rsc ? portadaRsc(s) : portada(s));
   if (a === 'aviso-legal') return html(avisoLegal(s));
   if (a === 'privacidad') return html(privacidad(s));
   const piso = s.pisos.find((p) => a === p.id.slice(0, 8) || a.endsWith(`-${p.id.slice(0, 8)}`));
