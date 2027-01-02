@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { addActividad, marcarHecho } from '../db/actividades';
 import { db } from '../db/db';
@@ -37,6 +37,7 @@ export default function Responder() {
   const [indicaciones, setIndicaciones] = useState('');
   const [respuesta, setRespuesta] = useState('');
   const [busy, setBusy] = useState(false);
+  const parar = useRef<AbortController | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
   const [verDatos, setVerDatos] = useState(false);
@@ -84,16 +85,24 @@ export default function Responder() {
   const preparar = async () => {
     if (busy) return;
     if (!mensaje.trim() && !indicaciones.trim()) return setError('Escribe qué ha preguntado el cliente o qué quieres decirle.');
+    const c = new AbortController();
+    parar.current = c;
     setBusy(true);
     setError(null);
     setCopiado(false);
     try {
-      setRespuesta(completar(await pedirRespuesta(await getClaveMovil(db), peticion), cliente.nombre, agente));
+      const t = await pedirRespuesta(await getClaveMovil(db), peticion, c.signal);
+      if (!c.signal.aborted) setRespuesta(completar(t, cliente.nombre, agente));
     } catch (e) {
-      setError(e instanceof CloudError ? e.message : 'No se ha podido preparar la respuesta. Inténtalo otra vez.');
+      if (!c.signal.aborted) setError(e instanceof CloudError ? e.message : 'No se ha podido preparar la respuesta. Inténtalo otra vez.');
     } finally {
-      setBusy(false);
+      if (parar.current === c) setBusy(false);
     }
+  };
+  const cancelar = () => {
+    parar.current?.abort();
+    parar.current = null;
+    setBusy(false);
   };
   const copiar = async () => {
     try {
@@ -128,7 +137,8 @@ export default function Responder() {
         <button type="button" className="link-btn" style={{ alignSelf: 'flex-start', padding: 0 }} aria-expanded={verDatos} onClick={() => setVerDatos(!verDatos)}>{verDatos ? 'Ocultar lo que se manda' : 'Ver lo que se manda a la IA'}</button>
         {verDatos && <pre className="small" data-testid="se-manda" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', margin: 0, font: 'inherit', fontSize: 13 }}>{[peticion.inmueble, peticion.mensaje, peticion.indicaciones].filter(Boolean).join('\n\n')}</pre>}
         <ErrorBox message={error} />
-        <button type="button" className={`btn ${respuesta ? 'secondary' : 'primary'} block`} onClick={preparar} disabled={busy}>{busy ? 'Escribiendo…' : respuesta ? 'Preparar otra' : 'Preparar respuesta'}</button>
+        <button type="button" className={`btn ${respuesta ? 'secondary' : 'primary'} block`} onClick={preparar} disabled={busy}>{busy ? 'Escribiendo… (unos 10 segundos)' : respuesta ? 'Preparar otra' : 'Preparar respuesta'}</button>
+        {busy && <button type="button" className="btn secondary block" onClick={cancelar}>Cancelar</button>}
       </section>
       {respuesta && (
         <section className="card" aria-label="Respuesta preparada">

@@ -1,7 +1,7 @@
 /** Web del agente: qué se publica de cada piso y de la inmobiliaria (lo demás no sale del móvil). */
 import { makeCaptacionLink } from './captacion';
 import { sha256 } from './equipo-cripto';
-import { WEB_URL } from './nativo';
+import { PUENTE_URL } from './nativo';
 import type { AgentSettings, AgentSnapshot, Property } from './types';
 import { rutaPiso, type EstadoWeb, type WebConfig, type WebPiso } from './web-tipos';
 
@@ -55,7 +55,7 @@ export async function configPublica(s: AgentSettings, agente: AgentSnapshot, log
     telefono: agente.telefono, email: agente.email, lema: w.lema.trim(), intro: w.intro.trim(), sobre: w.sobre.trim(), gastos: w.gastos.trim(), color: w.color,
     ...(logo ? { logo } : {}),
     // En la app de iPhone el formulario está en la web pública, no dentro de la app.
-    captar: await makeCaptacionLink(agente, `${WEB_URL}/`),
+    captar: await makeCaptacionLink(agente, `${PUENTE_URL}/`),
   };
 }
 

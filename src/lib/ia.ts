@@ -1,5 +1,6 @@
 /** Respuestas preparadas con IA: qué se manda (sin datos personales) y cómo se completa lo que vuelve. */
-import { CloudError, SERVIDOR } from './cloud';
+import { CloudError } from './cloud';
+import { pedir, SERVIDOR } from './servidores';
 import { HUECO_AGENTE, HUECO_NOMBRE, MAX_INDICACIONES, MAX_INMUEBLE, MAX_MENSAJE, sinContactos, type PeticionIA } from './ia-tipos';
 import { precioPiso, formatCents } from './money';
 import type { Actividad, Buyer, Property } from './types';
@@ -79,12 +80,16 @@ export function completar(texto: string, nombre: string, agente: string): string
     .replaceAll(HUECO_AGENTE, agente || 'tu agente inmobiliario').trim();
 }
 
-export async function pedirRespuesta(claveMovil: string, p: PeticionIA): Promise<string> {
+/** Algo más de lo que espera el servidor a la IA. */
+const ESPERA = 60_000;
+
+export async function pedirRespuesta(claveMovil: string, p: PeticionIA, cancelar?: AbortSignal): Promise<string> {
   let r: Response;
   try {
-    r = await fetch(`${SERVIDOR}/ia/respuesta`, { method: 'POST', headers: { Authorization: `Bearer ${claveMovil}`, 'Content-Type': 'application/json' }, body: JSON.stringify(p) });
-  } catch {
-    throw new CloudError('No hay conexión. Comprueba que tienes internet y vuelve a intentarlo.');
+    r = await pedir(`${SERVIDOR}/ia/respuesta`, { method: 'POST', headers: { Authorization: `Bearer ${claveMovil}`, 'Content-Type': 'application/json' }, body: JSON.stringify(p) }, ESPERA, cancelar);
+  } catch (e) {
+    if (e instanceof CloudError) throw e;
+    throw new CloudError('Se ha cortado la conexión mientras escribía. Vuelve a intentarlo.');
   }
   const b = (await r.json().catch(() => ({}))) as { texto?: string; error?: string };
   if (!r.ok || !b.texto) throw new CloudError(b.error ?? 'No se ha podido preparar la respuesta. Inténtalo otra vez.');

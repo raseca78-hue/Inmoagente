@@ -1,0 +1,10 @@
+# Puente hacia el servidor de InmoAgente (Cloudflare Worker «inmoagente»), para cuando las operadoras cortan Cloudflare.
+[build]
+  publish = "public"
+  command = ""
+
+[[redirects]]
+  from = "/*"
+  to = "https://inmoagente.aulavia.workers.dev/:splat"
+  status = 200
+  force = true

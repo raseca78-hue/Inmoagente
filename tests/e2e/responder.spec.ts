@@ -41,3 +41,19 @@ test('preparar la respuesta a un cliente con IA, revisarla y apuntarla', async (
   await expect(page.getByText('Le he contestado:', { exact: false })).toBeVisible();
   expect(errores).toEqual([]);
 });
+
+test('si la conexión se queda colgada, avisa y se puede cancelar', async ({ page }) => {
+  await page.goto('/#/compradores/nuevo');
+  await page.getByLabel('Nombre y apellidos *').fill('Luis Prueba');
+  await page.getByRole('button', { name: /Guardar/ }).click();
+  await page.getByRole('link', { name: 'Preparar respuesta' }).click();
+  await page.getByRole('button', { name: 'Aceptar y continuar' }).click();
+  await page.getByRole('textbox', { name: 'Qué ha dicho el cliente' }).fill('¿Sigue libre?');
+  await page.route('**/estado', () => undefined); // nunca contesta
+  await page.getByRole('button', { name: 'Preparar respuesta' }).click();
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.getByRole('button', { name: 'Preparar respuesta' })).toBeEnabled();
+  await page.getByRole('button', { name: 'Preparar respuesta' }).click();
+  await expect(page.getByText('No se puede llegar al servidor', { exact: false })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole('button', { name: 'Preparar respuesta' })).toBeEnabled();
+});

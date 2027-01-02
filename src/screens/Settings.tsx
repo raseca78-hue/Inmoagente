@@ -15,7 +15,7 @@ import { salir } from '../db/equipo';
 import { logoToPng } from '../lib/browser';
 import { formatDateTime } from '../lib/dates';
 import { DIAS_FIRMA, diasFirma } from '../lib/envios';
-import { bloqueoActivo, desbloquear, ponerBloqueo, tipoBloqueo, WEB_URL } from '../lib/nativo';
+import { bloqueoActivo, desbloquear, ponerBloqueo, tipoBloqueo, PUENTE_URL } from '../lib/nativo';
 import { checkEmail, checkNif, checkPhone, clean, type FieldErrors } from '../lib/validation';
 import type { AgentSettings } from '../lib/types';
 
@@ -198,8 +198,8 @@ function SettingsInner({ initial, msg, setMsg }: { initial: Form; msg: Msg | nul
       </section>
       <section className="card" aria-label="Ayuda y privacidad">
         <h2>Ayuda y privacidad</h2>
-        <a className="btn secondary block" href={`${WEB_URL}/soporte`} target="_blank" rel="noopener noreferrer">Ayuda y contacto</a>
-        <a className="btn secondary block" href={`${WEB_URL}/privacidad`} target="_blank" rel="noopener noreferrer">Política de privacidad</a>
+        <a className="btn secondary block" href={`${PUENTE_URL}/soporte`} target="_blank" rel="noopener noreferrer">Ayuda y contacto</a>
+        <a className="btn secondary block" href={`${PUENTE_URL}/privacidad`} target="_blank" rel="noopener noreferrer">Política de privacidad</a>
         <a className="btn secondary block" href={CONDICIONES} target="_blank" rel="noopener noreferrer">Condiciones de uso</a>
       </section>
       <p className="muted small" style={{ textAlign: 'center' }}>InmoAgente v{__APP_VERSION__}</p>

@@ -8,6 +8,7 @@
  * - Las fotos y los PDF se suben una sola vez, por su huella.
  */
 import { SERVIDOR } from '../lib/cloud';
+import { pedir } from '../lib/servidores';
 import { aBase64url, aleatorio, cifrarBytes, cifrarJson, claveNueva, deBase64url, descifrarBytes, descifrarJson, sha256 } from '../lib/equipo-cripto';
 import type { ConexionEquipo, DatosInvitacion, ResumenEquipo, RolEquipo, Sincro } from '../lib/equipo-tipos';
 import type { InmoDB } from './db';
@@ -41,7 +42,7 @@ export class EquipoError extends Error {
 interface Respuesta { hasta: number; mas: boolean; cambios: { t: string; k: string; v?: string; d?: boolean }[] }
 
 type Fetch = typeof fetch;
-let red: Fetch = (...a) => fetch(...a);
+let red: Fetch = (u, init) => pedir(String(u), init);
 /** Para las pruebas: otra forma de llegar al servidor. */
 export function usarRed(f: Fetch): void {
   red = f;

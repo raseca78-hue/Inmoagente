@@ -73,7 +73,7 @@ test('gratis: dos pisos, tres documentos, y lo guardado se sigue viendo', async 
 test('páginas de ayuda y privacidad, enlazadas desde Ajustes', async ({ page }) => {
   await page.goto('/#/ajustes');
   const card = page.getByRole('region', { name: 'Ayuda y privacidad' });
-  await expect(card.getByRole('link', { name: 'Política de privacidad' })).toHaveAttribute('href', 'https://inmoagente.aulavia.workers.dev/privacidad');
+  await expect(card.getByRole('link', { name: 'Política de privacidad' })).toHaveAttribute('href', 'https://inmoagente-app.netlify.app/privacidad');
   for (const [ruta, titulo] of [['/privacidad', 'Política de privacidad'], ['/soporte', 'Ayuda de InmoAgente']]) {
     await page.goto(ruta);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(titulo);

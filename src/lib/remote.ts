@@ -10,7 +10,7 @@
  * Los datos van después del «#» del enlace, así que nunca llegan al servidor de la web.
  */
 import type { Buzon } from './buzon';
-import { esNativa, WEB_URL } from './nativo';
+import { esNativa, PUENTE_URL } from './nativo';
 import type { Point } from './signature';
 import { leerCaducidad } from './envios';
 import type { AgentSnapshot, EncargoProperty, RemoteRequest } from './types';
@@ -130,7 +130,7 @@ export interface ReturnLinkData {
 
 /** Dirección de la app (sin «#»). En la app de iPhone es la de la versión web: ahí firman los clientes. */
 export function appBaseUrl(): string {
-  if (esNativa()) return `${WEB_URL}/`;
+  if (esNativa()) return `${PUENTE_URL}/`;
   return location.origin + location.pathname;
 }
 

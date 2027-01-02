@@ -3,14 +3,10 @@
  * al servidor de InmoAgente (worker/index.ts). Cada móvil crea su propia clave: solo él puede borrar lo que sube.
  * La clave de lectura solo viaja en el enlace, detrás del «#»: ni el servidor ni nadie sin el enlace puede leerlos.
  */
-import { WEB_URL } from './nativo';
+import { CloudError, pedir } from './servidores';
 import type { Remoto } from './types';
 
-
-export class CloudError extends Error {}
-
-/** Servidor de firma a distancia: el de InmoAgente o el fijado al compilar (VITE_SERVIDOR, para pruebas). */
-export const SERVIDOR: string = ((import.meta.env?.VITE_SERVIDOR as string | undefined) ?? WEB_URL).replace(/\/+$/, '');
+export { CloudError, SERVIDOR } from './servidores';
 
 /** Servidor que se usaba hasta la 0.10. Los enlaces ya enviados siguen funcionando. */
 export const SERVIDOR_ANTIGUO = 'https://presufirma.aulavia.workers.dev';
@@ -60,8 +56,9 @@ export function validServerUrl(u: string): boolean {
 async function request(url: string, init: RequestInit, what: string): Promise<Response> {
   let res: Response;
   try {
-    res = await fetch(url, init);
-  } catch {
+    res = await pedir(url, init);
+  } catch (e) {
+    if (e instanceof CloudError) throw e;
     throw new CloudError(`No hay conexión con el servidor. Comprueba que tienes internet y vuelve a intentarlo (${what}).`);
   }
   if (res.ok) return res;
@@ -93,7 +90,7 @@ export async function deleteRemote(r: Remoto, claves: { claveMovil?: string; cla
   const clave = r.server === SERVIDOR_ANTIGUO ? claves.clavePdf : claves.claveMovil;
   if (!clave) return;
   try {
-    await fetch(`${r.server}/pdf/${r.fileId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${clave}` } });
+    await pedir(`${r.server}/pdf/${r.fileId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${clave}` } });
   } catch {
     // Sin conexión: caducará solo.
   }

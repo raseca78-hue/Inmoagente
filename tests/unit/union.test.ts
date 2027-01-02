@@ -10,7 +10,7 @@ import { mesDe } from '../../src/lib/agenda';
 import { calcularAvisos } from '../../src/lib/avisos';
 import { buildFicha } from '../../src/lib/ficha';
 import { matchPropertyBuyer } from '../../src/lib/matching';
-import { rutaDeEnlace, WEB_URL } from '../../src/lib/nativo';
+import { PUENTE_URL, rutaDeEnlace, WEB_URL } from '../../src/lib/nativo';
 import type { Buyer, Property } from '../../src/lib/types';
 
 const evento = { id: 'e1', titulo: 'Notaría', tipo: 'otro' as const, startsAt: '2026-12-20T09:00:00.000Z', notas: 'Llevar DNI', propertyId: 'p1', createdAt: '2026-12-02', updatedAt: '2026-12-02' };
@@ -95,6 +95,7 @@ describe('avisos del iPhone', () => {
 describe('enlaces que abren la app', () => {
   it('solo los de recibir y solo de nuestra dirección', () => {
     expect(rutaDeEnlace(`${WEB_URL}/#/recibir?d=abc_-1`)).toBe('/recibir?d=abc_-1');
+    expect(rutaDeEnlace(`${PUENTE_URL}/#/recibir?d=abc_-1`)).toBe('/recibir?d=abc_-1');
     expect(rutaDeEnlace('inmoagente://abrir#/recibir-piso?d=abc')).toBe('/recibir-piso?d=abc');
     expect(rutaDeEnlace('https://malo.com/#/recibir?d=abc')).toBeNull();
     expect(rutaDeEnlace(`${WEB_URL}.malo.com/#/recibir?d=abc`)).toBeNull();

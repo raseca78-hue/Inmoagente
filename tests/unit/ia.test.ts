@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import worker, { Buzon, type Env } from '../../worker/index';
 import { TOPE_DIARIO } from '../../worker/ia';
 import { completar, datosInmueble, nombreDePila, pedirRespuesta, peticionIA, sinDatos, textoDeConsulta, ultimaConsulta } from '../../src/lib/ia';
+import { olvidarServidor, pedir, servidorVivo, SIN_SERVIDOR } from '../../src/lib/servidores';
+import { PUENTE_URL, WEB_URL } from '../../src/lib/nativo';
 import { sinContactos } from '../../src/lib/ia-tipos';
 import type { Actividad, Buyer, Property } from '../../src/lib/types';
 
@@ -63,6 +65,7 @@ describe('servidor', () => {
   let env: Env;
   const buena = { mensaje: '¿Tiene cargas?', indicaciones: '', inmueble: 'Precio: 1 €' };
   beforeEach(() => {
+    olvidarServidor();
     pedidos = [];
     contesta = () => Response.json({ choices: [{ message: { content: '«Hola {nombre}, lo consulto.»' } }] });
     const objetos = new Map<string, Buzon>();
@@ -100,6 +103,28 @@ describe('servidor', () => {
     await expect(pedirRespuesta(clave, buena)).rejects.toThrow(/no ha contestado nada/);
     env.IA_CLAVE = undefined;
     await expect(pedirRespuesta(clave, buena)).rejects.toThrow(/no están activadas/);
+  });
+  it('si una dirección se queda colgada, usa la otra; si se cuelgan todas, lo dice en segundos', async () => {
+    const colgada = (i?: RequestInit) => new Promise<Response>((_, mal) => i!.signal!.addEventListener('abort', () => mal(new DOMException('x', 'AbortError'))));
+    vi.stubGlobal('fetch', (u: string, i?: RequestInit) => (String(u).startsWith('https://b.') ? Promise.resolve(new Response('ok')) : colgada(i)));
+    expect(await servidorVivo(['https://a.es', 'https://b.es'])).toBe('https://b.es');
+    olvidarServidor();
+    vi.useFakeTimers();
+    const r = expect(servidorVivo(['https://a.es', 'https://c.es'])).rejects.toThrow(SIN_SERVIDOR);
+    await vi.advanceTimersByTimeAsync(8300);
+    await r;
+    vi.useRealTimers();
+  });
+  it('con Cloudflare cortado, las peticiones van por el puente; lo que no cabe se avisa', async () => {
+    const idas: string[] = [];
+    vi.stubGlobal('fetch', (u: string, i?: RequestInit) => {
+      if (String(u).startsWith(WEB_URL)) return new Promise((_, mal) => i!.signal!.addEventListener('abort', () => mal(new DOMException('x', 'AbortError'))));
+      idas.push(String(u));
+      return Promise.resolve(new Response('ok'));
+    });
+    expect((await pedir(`${WEB_URL}/pdf/abc`)).ok).toBe(true);
+    expect(idas).toEqual([`${PUENTE_URL}/estado`, `${PUENTE_URL}/pdf/abc`]);
+    await expect(pedir(`${WEB_URL}/pdf`, { method: 'POST', body: new Uint8Array(8_000_001) })).rejects.toThrow('muy grande');
   });
   it('tiene tope por conexión y tope total', async () => {
     const pide = (ip: string) => worker.fetch(new Request('https://x/ia/respuesta', { method: 'POST', headers: { Authorization: `Bearer ${clave}`, 'CF-Connecting-IP': ip }, body: JSON.stringify(buena) }) as never, env);

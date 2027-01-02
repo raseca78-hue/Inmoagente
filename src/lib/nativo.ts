@@ -11,6 +11,11 @@ export const aparato = (): string => (esAndroid() ? 'móvil' : 'iPhone');
 
 /** Dirección pública de InmoAgente: ahí firman los clientes y ahí está el servidor de firma a distancia. */
 export const WEB_URL = 'https://inmoagente.aulavia.workers.dev';
+/**
+ * La misma web y el mismo servidor, a través de Netlify: se ve también cuando las operadoras cortan Cloudflare (días de
+ * fútbol). Es la que va en los enlaces que se mandan a clientes y compañeros. El puente está en puente/netlify.toml.
+ */
+export const PUENTE_URL = 'https://inmoagente-app.netlify.app';
 
 export async function copiarTexto(text: string): Promise<void> {
   if (esNativa()) await Clipboard.write({ string: text });
@@ -81,5 +86,5 @@ export async function escanearNativo(): Promise<Blob[] | 'no-disponible'> {
 export function rutaDeEnlace(url: string): string | null {
   const m = /#(\/(?:recibir|recibir-piso)\?d=[A-Za-z0-9_-]+)$/.exec(url);
   if (!m) return null;
-  return url.startsWith(`${WEB_URL}/`) || url.startsWith('inmoagente://') ? m[1] : null;
+  return url.startsWith(`${WEB_URL}/`) || url.startsWith(`${PUENTE_URL}/`) || url.startsWith('inmoagente://') ? m[1] : null;
 }

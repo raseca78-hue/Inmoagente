@@ -13,6 +13,7 @@
 - «Borrar todo» quita también la web de internet. Restaurar una copia antigua no pierde la web.
 - Servidor nuevo y separado de la app (`webs/`, `wrangler.webs.toml`).
 - **Preparar respuesta** (en «Para hoy» y en la ficha del cliente, con Pro): la IA lee los datos del piso y lo que pregunta el cliente y deja la respuesta escrita en su idioma. El agente la revisa y la envía por WhatsApp o la copia. La app quita antes nombres, teléfonos, emails, DNI y dirección, y enseña lo que se manda. El servicio de IA se puede cambiar sin tocar la app (`worker/ia.ts`).
+- **Dos direcciones para el servidor**: si la operadora corta Cloudflare (días de fútbol), la app usa sola un puente en Netlify (`puente/`). Ninguna petición se queda colgada: avisa en segundos y «Preparar respuesta» se puede cancelar. Los enlaces a clientes salen con la dirección del puente.
 - **Importar consultas** (Clientes): entiende los correos de Idealista tal como llegan, sin etiquetas, y varios pegados seguidos. Reconoce el piso por el código o la referencia del anuncio, no duplica clientes (mismo teléfono o email), apunta el mensaje en el seguimiento del cliente y del piso, y lo pone en «Para hoy» con WhatsApp preparado. Teléfonos extranjeros con su prefijo.
 
 ## 1.5.0 — 21/12/2026 · Modo equipo
