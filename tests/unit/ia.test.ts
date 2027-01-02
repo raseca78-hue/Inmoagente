@@ -86,7 +86,7 @@ describe('servidor', () => {
 
   it('pide la respuesta y limpia contactos que se hayan colado', async () => {
     expect(await pedirRespuesta(clave, { ...buena, mensaje: '¿Cargas? 600 11 22 33' })).toBe('Hola {nombre}, lo consulto.');
-    expect(pedidos[0]).toMatchObject({ clave: 'Bearer secreta', body: { model: 'modelo' } });
+    expect(pedidos[0]).toMatchObject({ clave: 'Bearer secreta', body: { model: 'modelo', max_completion_tokens: 3000, reasoning_effort: 'low' } });
     expect(pedidos[0].body.messages[1].content).toContain('¿Cargas? [teléfono]');
   });
   it('sin activar, sin clave, vacío o con fallo de la IA, lo dice claro', async () => {

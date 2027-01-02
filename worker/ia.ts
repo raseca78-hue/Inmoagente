@@ -13,14 +13,16 @@ import { dentroDelLimite, json, movil, objeto, type Env } from './index';
 
 const ESPERA = 50_000;
 const MAX_RESPUESTA = 1500;
+/** Techo de lo que puede escribir (y pensar) la IA en cada respuesta: lo que más cuesta. */
+const MAX_TOKENS = 3000;
 /** Tope diario de toda la app: pone techo al gasto aunque alguien abuse. */
-export const TOPE_DIARIO = 200;
+export const TOPE_DIARIO = 60;
 
 export const INSTRUCCIONES = `Escribes, en nombre de un agente inmobiliario de España, la respuesta a un cliente interesado en un inmueble. El agente la revisará y la enviará por WhatsApp.
 
 Reglas:
 - Devuelve solo el texto del mensaje, sin comillas, títulos ni explicaciones.
-- Empieza con «Hola ${HUECO_NOMBRE},» y, si te presentas, di «soy ${HUECO_AGENTE}». Deja esos huecos tal cual, con las llaves.
+- Empieza saludando a ${HUECO_NOMBRE} y preséntate como ${HUECO_AGENTE}, en el idioma de la respuesta (en español: «Hola ${HUECO_NOMBRE}, soy ${HUECO_AGENTE}.»). Deja esos dos huecos tal cual, con las llaves.
 - Escribe en el idioma en que escribe el cliente; si no está claro, en español de España. Tutea, con cercanía y corrección.
 - Breve: entre 2 y 6 frases. Sin emojis ni frases de anuncio.
 - Contesta a lo que pregunta usando solo los datos del inmueble y las indicaciones del agente. Si falta un dato, di que lo consultas y se lo confirmas. Nunca lo inventes.
@@ -65,6 +67,8 @@ export async function ia(req: Request, env: Env, path: string): Promise<Response
       signal: AbortSignal.timeout(ESPERA),
       body: JSON.stringify({
         model: env.IA_MODELO,
+        max_completion_tokens: MAX_TOKENS,
+        reasoning_effort: 'low',
         messages: [
           { role: 'system', content: INSTRUCCIONES },
           { role: 'user', content: `INMUEBLE\n${inmueble || 'No se sabe por cuál pregunta.'}\n\nLO QUE DICE EL CLIENTE\n${mensaje || '(nada apuntado)'}\n\nINDICACIONES DEL AGENTE\n${indicaciones || '(ninguna)'}` },
@@ -79,7 +83,9 @@ export async function ia(req: Request, env: Env, path: string): Promise<Response
     console.log(`ia: respuesta ${r.status}`);
     return json({ error: r.status === 429 ? 'La IA está ocupada. Espera un minuto y vuelve a intentarlo.' : 'La IA no ha podido contestar. Inténtalo más tarde.' }, 502);
   }
-  const d = (await r.json().catch(() => null)) as { choices?: { message?: { content?: unknown } }[] } | null;
+  const d = (await r.json().catch(() => null)) as { choices?: { message?: { content?: unknown } }[]; usage?: { prompt_tokens?: number; completion_tokens?: number } } | null;
+  // Para saber cuánto cuesta. Solo números, nunca el texto.
+  console.log(`ia: tokens ${d?.usage?.prompt_tokens ?? '?'} + ${d?.usage?.completion_tokens ?? '?'}`);
   const sale = d?.choices?.[0]?.message?.content;
   const limpio = typeof sale === 'string' ? sale.trim().replace(/^["«“]([\s\S]*)["»”]$/, '$1').trim() : '';
   return limpio ? json({ texto: limpio.slice(0, MAX_RESPUESTA) }) : json({ error: 'La IA no ha contestado nada. Inténtalo otra vez.' }, 502);
