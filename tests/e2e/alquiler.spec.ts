@@ -38,9 +38,12 @@ test('alquiler de principio a fin', async ({ page }) => {
   // Consulta de un portal pegada tal cual
   await page.goto('/#/compradores/importar');
   await page.getByLabel('Texto de la consulta').fill('Nuevo mensaje de idealista\nNombre: Lucía Gómez\nTeléfono: +34 611 222 333\nEmail: lucia@ejemplo.es\nhttps://www.idealista.com/inmueble/123/\nMensaje: Busco alquilar para enero');
-  await page.getByRole('button', { name: 'Leer y crear comprador' }).click();
-  await expect(page.getByLabel('Nombre y apellidos *')).toHaveValue('Lucía Gómez');
+  await page.getByRole('button', { name: 'Leer', exact: true }).click();
+  await expect(page.getByLabel('Nombre *')).toHaveValue('Lucía Gómez');
   await expect(page.getByLabel('Teléfono')).toHaveValue('611 222 333');
+  await page.getByRole('button', { name: 'Guardar el cliente' }).click();
+  await expect(page.getByRole('heading', { name: 'Lucía Gómez' })).toBeVisible();
+  await page.getByRole('link', { name: 'Editar comprador' }).click();
   await page.getByLabel('Zonas').fill('Zahara');
   await page.getByRole('button', { name: 'Guardar comprador' }).click();
   await expect(page.getByRole('heading', { name: 'Pisos que le encajan (1)' })).toBeVisible();

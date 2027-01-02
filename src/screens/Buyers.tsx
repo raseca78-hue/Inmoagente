@@ -25,11 +25,11 @@ export default function Buyers() {
         <div className="empty">
           <p>Apunta aquí a los compradores y lo que buscan.</p>
           <Link to="/compradores/nuevo" className="btn primary">Añadir comprador</Link>
-          <Link to="/compradores/importar" className="btn secondary">Importar una consulta</Link>
+          <Link to="/compradores/importar" className="btn secondary">Importar consultas</Link>
         </div>
       )}
       {filtered && buyers && buyers.length > 0 && filtered.length === 0 && <p className="muted">Ningún comprador coincide con «{q}».</p>}
-      {buyers && buyers.length > 0 && <Link to="/compradores/importar" className="btn secondary block">Importar una consulta (Idealista…)</Link>}
+      {buyers && buyers.length > 0 && <Link to="/compradores/importar" className="btn secondary block">Importar consultas (Idealista…)</Link>}
       <div className="list">
         {filtered?.map((b) => (
           <Link key={b.id} to={`/compradores/${b.id}`} className="card-link">

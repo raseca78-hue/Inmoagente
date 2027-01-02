@@ -12,6 +12,7 @@
 - Solo el móvil que crea la web puede cambiarla. En una agencia, los demás ven y copian los enlaces.
 - «Borrar todo» quita también la web de internet. Restaurar una copia antigua no pierde la web.
 - Servidor nuevo y separado de la app (`webs/`, `wrangler.webs.toml`).
+- **Importar consultas** (Clientes): entiende los correos de Idealista tal como llegan, sin etiquetas, y varios pegados seguidos. Reconoce el piso por el código o la referencia del anuncio, no duplica clientes (mismo teléfono o email), apunta el mensaje en el seguimiento del cliente y del piso, y lo pone en «Para hoy» con WhatsApp preparado. Teléfonos extranjeros con su prefijo.
 
 ## 1.5.0 — 21/12/2026 · Modo equipo
 - **Agencia compartida** (Ajustes › Equipo): el director crea la agencia e invita a su equipo con un enlace de un solo uso que caduca a los 7 días. Todos ven y cambian los mismos pisos, fotos, clientes, agenda, seguimientos, valoraciones, contratos y documentos. Hasta 25 personas.

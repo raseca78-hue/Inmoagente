@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { db } from '../db/db';
+import { respuestaConsulta } from '../db/consultas';
 import { actividadesDe, addActividad, deleteActividad, marcarHecho, posponer } from '../db/actividades';
 import { RepoError } from '../db/repo';
 import { addDays, diaText, formatShort, todayMadrid } from '../lib/dates';
@@ -117,7 +118,8 @@ export function ParaHoy() {
     const items = await db.actividades.where('[hecho+recordarEl]').between([0, ''], [0, hoy], true, true).toArray();
     const buyers = await db.buyers.bulkGet(items.map((a) => a.buyerId ?? ''));
     const props = await db.properties.bulkGet(items.map((a) => a.propertyId ?? ''));
-    return { hoy, items: items.map((a, i) => ({ a, b: buyers[i], p: props[i] })) };
+    const ag = await db.settings.get('agent');
+    return { hoy, agente: ag?.titular || ag?.nombreComercial || '', items: items.map((a, i) => ({ a, b: buyers[i], p: props[i] })) };
   });
   if (!data || data.items.length === 0) return null;
   return (
@@ -138,7 +140,7 @@ export function ParaHoy() {
             {p && b && <span className="muted small">{p.titulo}</span>}
             <div className="btn-row">
               {tel ? <a className="btn secondary" href={`tel:${tel.replace(/\s/g, '')}`}>Llamar</a> : <span />}
-              {tel ? <a className="btn secondary" href={waUrl(tel, '')} target="_blank" rel="noopener noreferrer">WhatsApp</a> : <span />}
+              {tel ? <a className="btn secondary" href={waUrl(tel, respuestaConsulta(a, nombre, data.agente, p?.titulo))} target="_blank" rel="noopener noreferrer">WhatsApp</a> : <span />}
             </div>
             <div className="btn-row">
               <button type="button" className="btn primary" onClick={() => marcarHecho(db, a.id)}>Hecho</button>
