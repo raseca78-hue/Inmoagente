@@ -16,7 +16,7 @@ export const nombreEstado = (e: EstadoWeb, operacion?: Property['operacion']): s
 const llano = (s: string) => ` ${s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `;
 
 /** Nombre de la calle, sin «calle», número ni piso. */
-function calle(direccion: string): string {
+export function calle(direccion: string): string {
   const s = llano(direccion.split(/[,\d]/)[0]).trim().replace(/^(calle|cl|c|avenida|avda|av|plaza|pza|pl|paseo|camino|carretera|ctra|urbanizacion|urb)\s+/, '').replace(/\s+(n|no|num|numero)$/, '');
   return s.length >= 4 ? s : '';
 }

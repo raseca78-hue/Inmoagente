@@ -20,7 +20,7 @@ export default defineConfig({
   },
   webServer: [{
     // El servidor de verdad (worker/index.ts) en local: sirve la app y la firma a distancia.
-    command: 'rm -rf .wrangler-e2e && npx wrangler dev --port 4173 --assets dist-e2e --persist-to .wrangler-e2e --show-interactive-dev-session=false',
+    command: 'rm -rf .wrangler-e2e && npx wrangler dev --port 4173 --var IA_URL:http://localhost:4175/v1/chat/completions --var IA_CLAVE:prueba --assets dist-e2e --persist-to .wrangler-e2e --show-interactive-dev-session=false',
     url: 'http://localhost:4173',
     reuseExistingServer: false,
     timeout: 120_000,
@@ -32,5 +32,10 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 120_000,
     env: { WRANGLER_SEND_METRICS: 'false', CI: '1' },
+  }, {
+    // Una IA de mentira para «Preparar respuesta»: contesta siempre lo mismo y enseña lo último que le han pedido.
+    command: 'node tests/ia-falsa.mjs',
+    url: 'http://localhost:4175/ultimo',
+    reuseExistingServer: false,
   }],
 });

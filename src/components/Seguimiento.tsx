@@ -142,6 +142,7 @@ export function ParaHoy() {
               {tel ? <a className="btn secondary" href={`tel:${tel.replace(/\s/g, '')}`}>Llamar</a> : <span />}
               {tel ? <a className="btn secondary" href={waUrl(tel, respuestaConsulta(a, nombre, data.agente, p?.titulo))} target="_blank" rel="noopener noreferrer">WhatsApp</a> : <span />}
             </div>
+            {b && <Link to={`/compradores/${b.id}/responder?aviso=${a.id}`} className="btn secondary block">Preparar respuesta</Link>}
             <div className="btn-row">
               <button type="button" className="btn primary" onClick={() => marcarHecho(db, a.id)}>Hecho</button>
               <button type="button" className="btn secondary" onClick={() => posponer(db, a.id, 1)}>Mañana</button>

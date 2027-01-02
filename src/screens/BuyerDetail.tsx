@@ -64,6 +64,7 @@ export default function BuyerDetail() {
         {b.anuncio && <p className="small" style={{ overflowWrap: 'anywhere' }}>Preguntó por: {/^https?:\/\//.test(b.anuncio) ? <a href={b.anuncio} target="_blank" rel="noopener noreferrer">{b.anuncio}</a> : b.anuncio}</p>}
         {b.notas && <p className="small" style={{ whiteSpace: 'pre-line' }}>{b.notas}</p>}
       </section>
+      <Link to={`/compradores/${id}/responder`} className="btn primary block">Preparar respuesta</Link>
       <Link to={`/agenda/nueva?comprador=${id}`} className="btn secondary block">Dar cita</Link>
       <MatchesForBuyer buyer={b} />
       <Seguimiento buyerId={b.id} />

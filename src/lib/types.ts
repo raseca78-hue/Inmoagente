@@ -469,7 +469,8 @@ export type ConteosCopia = Record<string, number>;
 
 /** Datos de este móvil que no van en la copia de seguridad. */
 export interface MetaCopia {
-  id: 'copia' | 'web';
+  /** «ia»: cuándo se aceptó usar las respuestas con IA (en «at»). */
+  id: 'copia' | 'web' | 'ia';
   /** Solo «web»: clave de la web que se está creando. */
   clave?: string;
   /** Cuándo se hizo la última copia (ISO). */

@@ -51,7 +51,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .muted { color: var(--muted); font-size: 14px; }
 .small { font-size: 13px; }
-.badge { align-self: flex-start; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+.badge { align-self: flex-start; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); max-width: 100%; }
 .badge.warn { background: var(--warn-bg); color: var(--warn); }
 .badge.mal { background: #fbe9e7; color: #7c1d14; }
 .badge.ok { background: var(--ok-bg); color: var(--ok); }

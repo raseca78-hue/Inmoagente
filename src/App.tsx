@@ -15,6 +15,7 @@ import Buyers from './screens/Buyers';
 import BuyerForm from './screens/BuyerForm';
 import BuyerImport from './screens/BuyerImport';
 import BuyerDetail from './screens/BuyerDetail';
+import Responder from './screens/Responder';
 import VisitaFlow from './screens/VisitaFlow';
 import DocumentView from './screens/DocumentView';
 import Settings from './screens/Settings';
@@ -72,6 +73,7 @@ export default function App() {
           <Route path="/compradores/importar" element={<BuyerImport />} />
           <Route path="/compradores/nuevo" element={<BuyerForm />} />
           <Route path="/compradores/:id" element={<BuyerDetail />} />
+          <Route path="/compradores/:id/responder" element={<Responder />} />
           <Route path="/compradores/:id/editar" element={<BuyerForm />} />
           <Route path="/visitas/nueva" element={<ConHueco tipo="firma" titulo="Hoja de visita" back="/"><VisitaFlow /></ConHueco>} />
           <Route path="/documentos/:id" element={<DocumentView />} />

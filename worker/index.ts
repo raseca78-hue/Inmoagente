@@ -1,4 +1,5 @@
 import { equipo } from './equipo';
+import { ia } from './ia';
 export { Agencia } from './equipo';
 /**
  * Servidor de InmoAgente (Cloudflare Worker). Sirve también la versión web (carpeta dist).
@@ -17,6 +18,7 @@ export { Agencia } from './equipo';
  * - DELETE /buzon/:id   → la app del agente lo borra al guardar la firma
  * - GET    /estado      → { ok }
  * - /equipo/…            modo equipo (ver worker/equipo.ts)
+ * - POST /ia/respuesta   respuesta a un cliente preparada con IA (ver worker/ia.ts)
  */
 export interface Env {
   DATOS: KVNamespace;
@@ -26,6 +28,10 @@ export interface Env {
   ASSETS: Fetcher;
   /** Identificador de la app de iPhone (equipo.paquete), para que los enlaces de firma se abran en ella. */
   APP_ID: string;
+  /** Respuestas con IA: servicio compatible con «chat/completions», modelo y clave (secreto). Sin clave, no están activadas. */
+  IA_URL?: string;
+  IA_MODELO?: string;
+  IA_CLAVE?: string;
 }
 
 const DIA = 86_400;
@@ -33,7 +39,7 @@ const TTL = 120 * DIA;
 const MAX_PDF = 20 * 1024 * 1024;
 const MAX_FIRMA = 200 * 1024;
 /** Tope diario por conexión: de sobra para un agente y suficiente para frenar abusos. */
-const LIMITE = { pdf: 40, buzon: 100, agencia: 5, unirse: 30 } as const;
+const LIMITE = { pdf: 40, buzon: 100, agencia: 5, unirse: 30, ia: 40 } as const;
 
 /** Un objeto por buzón (y por contador diario). Atiende de uno en uno y siempre da lo último guardado. */
 export class Buzon {
@@ -91,7 +97,7 @@ export async function sha256Hex(text: string): Promise<string> {
 }
 
 /** Huella de la clave del móvil, o null si no trae una válida. */
-async function movil(req: Request): Promise<string | null> {
+export async function movil(req: Request): Promise<string | null> {
   const m = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.get('Authorization') ?? '');
   return m ? sha256Hex(m[1]) : null;
 }
@@ -115,6 +121,8 @@ export async function cuerpo(req: Request, max: number): Promise<ArrayBuffer | R
 async function api(req: Request, env: Env, path: string): Promise<Response | null> {
   if (path === '/estado') return json({ ok: true });
   if (path === '/equipo' || path.startsWith('/equipo/')) return equipo(req, env, path);
+
+  if (path.startsWith('/ia/')) return ia(req, env, path);
 
   if (path === '/pdf' && req.method === 'POST') {
     const dueno = await movil(req);
